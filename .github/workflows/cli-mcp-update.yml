@@ -1,0 +1,74 @@
+name: Windows CLI update test
+
+on:
+  push:
+    branches: [ci/mcp-update-unlock]
+  workflow_dispatch:
+
+concurrency:
+  group: cli-mcp-update-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows CLI
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2.9.2
+      # The bundled shader compiler is downloaded from a pinned GitHub
+      # release. Authenticate that request to avoid the shared anonymous
+      # rate limit; curl drops the header on off-site redirects.
+      - name: GitHub token for curl
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          d="$RUNNER_TEMP/curlhome"
+          mkdir -p "$d"
+          printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN" > "$d/.curlrc"
+          cp "$d/.curlrc" "$d/_curlrc"
+          echo "CURL_HOME=$d" >> "$GITHUB_ENV"
+      - name: Test replaceable MCP executable
+        run: cargo test --release --no-default-features --lib mcp::tests::an_mcp_image_leaves_the_configured_executable_replaceable -- --exact
+      - name: Build mb3d CLI
+        run: cargo build --release --bin mb3d
+      - name: Verify an update while MCP is running
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'mb3d-live-update'
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          $exe = Join-Path $dir 'mb3d.exe'
+          Copy-Item target/release/mb3d.exe $exe
+          $start = [Diagnostics.ProcessStartInfo]::new()
+          $start.FileName = $exe
+          $start.ArgumentList.Add('mcp')
+          $start.UseShellExecute = $false
+          $start.CreateNoWindow = $true
+          $start.RedirectStandardInput = $true
+          $start.RedirectStandardOutput = $true
+          $start.RedirectStandardError = $true
+          $process = [Diagnostics.Process]::Start($start)
+          for ($i = 0; $i -lt 100 -and -not (Get-ChildItem $dir -Filter '.mb3d-mcp-running-*.exe'); $i++) {
+            Start-Sleep -Milliseconds 50
+          }
+          if ($process.HasExited) { throw 'mb3d mcp exited before the update test' }
+          if (-not (Get-ChildItem $dir -Filter '.mb3d-mcp-running-*.exe')) { throw 'the running image was not moved aside' }
+          Copy-Item target/release/mb3d.exe $exe -Force
+          if ($process.HasExited) { throw 'replacing mb3d.exe stopped the MCP server' }
+          $process.StandardInput.Close()
+          if (-not $process.WaitForExit(10000)) {
+            $process.Kill($true)
+            throw 'mb3d mcp did not close after its input ended'
+          }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mb3d-mcp-update-windows-x64
+          path: target/release/mb3d.exe
+          archive: false
+          if-no-files-found: error
