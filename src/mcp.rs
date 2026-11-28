@@ -16,6 +16,84 @@ use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+/// Keeps the private name of a running MCP executable. On Windows the file is
+/// removed when possible; if the image is still locked, the next MCP start
+/// removes it after this process has gone.
+pub struct ReplaceableExecutable {
+    #[cfg(windows)]
+    running: Option<std::path::PathBuf>,
+}
+
+impl Drop for ReplaceableExecutable {
+    fn drop(&mut self) {
+        #[cfg(windows)]
+        if let Some(path) = self.running.take() {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+}
+
+/// On Windows, lets an installed `mb3d.exe mcp` be replaced while the MCP
+/// server is running. Windows permits a mapped executable to be renamed but
+/// not overwritten: move this process's image to a private sibling and put an
+/// identical, unused file back at the configured path. New assistant
+/// connections and an update both continue to find `mb3d.exe` there.
+///
+/// Elsewhere, and for commands other than the long-lived MCP server, this is
+/// a no-op.
+pub fn replaceable_executable(enable: bool) -> ReplaceableExecutable {
+    #[cfg(windows)]
+    {
+        let running = enable.then(make_executable_replaceable).flatten();
+        ReplaceableExecutable { running }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = enable;
+        ReplaceableExecutable {}
+    }
+}
+
+#[cfg(windows)]
+fn make_executable_replaceable() -> Option<std::path::PathBuf> {
+    let original = std::env::current_exe().ok().and_then(|p| std::fs::canonicalize(p).ok())?;
+    make_path_replaceable(&original, std::process::id())
+}
+
+#[cfg(windows)]
+fn make_path_replaceable(original: &std::path::Path, pid: u32) -> Option<std::path::PathBuf> {
+    let dir = original.parent()?;
+    let stem = original.file_stem()?.to_string_lossy();
+    let prefix = format!(".{stem}-mcp-running-");
+    // A running image cannot be removed. Dead images left by a forced stop can
+    // and do go here, without a process list or a stale-PID assumption.
+    if let Ok(files) = std::fs::read_dir(dir) {
+        for file in files.flatten() {
+            let name = file.file_name();
+            let name = name.to_string_lossy();
+            if name.starts_with(&prefix) && name.ends_with(".exe") {
+                let _ = std::fs::remove_file(file.path());
+            }
+        }
+    }
+    let running = dir.join(format!("{prefix}{pid}.exe"));
+    let staged = dir.join(format!(".{stem}-mcp-stage-{pid}.exe"));
+    let _ = std::fs::remove_file(&staged);
+    std::fs::copy(original, &staged).ok()?;
+    if std::fs::rename(original, &running).is_err() {
+        let _ = std::fs::remove_file(&staged);
+        return None;
+    }
+    if std::fs::rename(&staged, original).is_err() {
+        // Best effort rollback: never deliberately leave the configured path
+        // missing, even on a read-only folder or an over-eager virus scanner.
+        let _ = std::fs::rename(&running, original);
+        let _ = std::fs::remove_file(&staged);
+        return None;
+    }
+    Some(running)
+}
+
 /// The protocol versions this side speaks (the newest first).
 const PROTOCOLS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 /// The previews returned to the assistant: at most this wide or high.
@@ -831,6 +909,33 @@ mod tests {
 
     fn ask(opt: &Options, line: &str) -> Value {
         handle(opt, &json::parse(line).unwrap()).unwrap()
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn an_mcp_image_leaves_the_configured_executable_replaceable() {
+        let dir = std::env::temp_dir().join(format!("mb3d-mcp-replace-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let exe = dir.join("mb3d.exe");
+        std::fs::write(&exe, b"old program").unwrap();
+        // What a forcibly stopped older MCP process can leave behind.
+        let stale = dir.join(".mb3d-mcp-running-1.exe");
+        std::fs::write(&stale, b"stale").unwrap();
+
+        let running = make_path_replaceable(&exe, 42).expect("the executable was moved aside");
+        assert_eq!(std::fs::read(&exe).unwrap(), b"old program");
+        assert_eq!(std::fs::read(&running).unwrap(), b"old program");
+        assert!(!stale.exists());
+        // An update replaces the configured path without touching the image
+        // from which the MCP server continues to run.
+        std::fs::write(&exe, b"new program").unwrap();
+        assert_eq!(std::fs::read(&exe).unwrap(), b"new program");
+        assert_eq!(std::fs::read(&running).unwrap(), b"old program");
+
+        std::fs::remove_file(exe).unwrap();
+        std::fs::remove_file(running).unwrap();
+        std::fs::remove_dir(dir).unwrap();
     }
 
     /// The line runs alike in every shell: no `--`, the program quoted on

@@ -8,6 +8,12 @@ use std::process::ExitCode;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::Instant;
 
+/// How long a command that has otherwise finished waits for a graphics-card
+/// shader compile at most. A driver that hangs must not leave `mb3d.exe`
+/// behind forever (and, on Windows, keep an update from replacing it).
+#[cfg(feature = "gpu")]
+const GPU_EXIT_WAIT: std::time::Duration = std::time::Duration::from_secs(300);
+
 const USAGE: &str = "\
 mb3d - Mandelbulb3D renderer (Rust port)
 
@@ -107,6 +113,14 @@ EXIT STATUS:
 ";
 
 fn main() -> ExitCode {
+    // An assistant keeps `mb3d mcp` running. On Windows its executable would
+    // then keep the installed mb3d.exe from being replaced by a new release.
+    // Run that server from a private name while a replaceable copy remains at
+    // the configured path. Keep the guard until every shutdown step is done.
+    let mut start_args = std::env::args_os().skip(1);
+    let mcp_server = start_args.next().is_some_and(|a| a == "mcp")
+        && !start_args.any(|a| matches!(a.to_str(), Some("--setup" | "--remove" | "--help" | "-h")));
+    let _mcp_executable = mb3d::mcp::replaceable_executable(mcp_server);
     #[cfg(feature = "gpu")]
     mb3d::gpu::use_own_driver_cache();
     // a panic goes to mb3d_crash.txt as well (see crash.rs): a swarm
@@ -120,12 +134,7 @@ fn main() -> ExitCode {
         mb3d::vr::set_camera_tag(false);
     }
     let r = run();
-    // a shader still compiling in the background is finished and cached
-    // before the program ends, however long it takes (see
-    // gpu::wait_compiles); MB3D_COMPILE_WAIT_SECS limits the wait
-    #[cfg(feature = "gpu")]
-    mb3d::gpu::wait_compiles(mb3d::gpu::compile_wait_limit());
-    match r {
+    let code = match r {
         Ok(()) => {
             mb3d::log::end("the run ended");
             ExitCode::SUCCESS
@@ -136,7 +145,14 @@ fn main() -> ExitCode {
             mb3d::log::end(&format!("the run ended with exit status {}", EXIT.load(Ordering::Relaxed)));
             ExitCode::from(EXIT.load(Ordering::Relaxed))
         }
-    }
+    };
+    // A shader still compiling in the background is finished and cached
+    // before the program ends. The wait is bounded so a stuck driver cannot
+    // leave a CLI process behind forever; MB3D_COMPILE_WAIT_SECS overrides it.
+    // This follows the desktop program's shutdown policy.
+    #[cfg(feature = "gpu")]
+    mb3d::gpu::wait_compiles(mb3d::gpu::compile_wait_limit().or(Some(GPU_EXIT_WAIT)));
+    code
 }
 
 /// The exit status of an error (see EXIT STATUS in the help): 2 while the
