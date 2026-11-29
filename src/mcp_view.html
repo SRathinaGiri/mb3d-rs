@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<!-- The picture view of `mb3d mcp` (MCP Apps, ui://mb3d/picture.html): the
+     assistant's app (Claude's desktop app, claude.ai) shows this page in
+     the chat under a call of render, variations or preview_folder, and
+     hands it the call's result; the page shows the pictures in it, so the
+     user sees what the assistant sees.  No network: the pictures come as
+     data: URLs inside the result. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; }
+  body { font: 13px system-ui, sans-serif; color: #888; }
+  #pictures { display: flex; flex-wrap: wrap; gap: 8px; }
+  #pictures img { display: block; max-width: 100%; height: auto; border-radius: 8px; }
+  #wait { padding: 8px 2px; }
+</style>
+</head>
+<body>
+<div id="wait">Waiting for the picture…</div>
+<div id="pictures"></div>
+<script>
+(function () {
+  var next = 1;
+  var pending = {};
+  function send(m) { window.parent.postMessage(m, "*"); }
+  function request(method, params) {
+    var id = next++;
+    return new Promise(function (ok, fail) {
+      pending[id] = { ok: ok, fail: fail };
+      send({ jsonrpc: "2.0", id: id, method: method, params: params });
+    });
+  }
+  function notify(method, params) { send({ jsonrpc: "2.0", method: method, params: params }); }
+  // (the content's own size: the document's would be at least the frame's,
+  // so the frame could never grow smaller again)
+  function size() {
+    var r = document.body.getBoundingClientRect();
+    notify("ui/notifications/size-changed", { width: Math.ceil(r.width), height: Math.ceil(r.height) });
+  }
+  function show(result) {
+    var box = document.getElementById("pictures");
+    var wait = document.getElementById("wait");
+    box.textContent = "";
+    var items = (result && result.content) || [];
+    var n = 0;
+    items.forEach(function (c) {
+      if (c && c.type === "image" && typeof c.data === "string") {
+        var img = document.createElement("img");
+        img.alt = "mb3d picture";
+        img.onload = size;
+        img.src = "data:" + (c.mimeType || "image/png") + ";base64," + c.data;
+        box.appendChild(img);
+        n++;
+      }
+    });
+    wait.textContent = n ? "" : (result && result.isError ? "No picture: the call failed." : "No picture in this answer.");
+    wait.style.display = n ? "none" : "block";
+    size();
+  }
+  window.addEventListener("message", function (e) {
+    var m = e.data;
+    if (e.source !== window.parent || !m || m.jsonrpc !== "2.0") return;
+    if (m.id !== undefined && m.method === undefined) {
+      var p = pending[m.id];
+      if (!p) return;
+      delete pending[m.id];
+      if (m.error) p.fail(m.error); else p.ok(m.result);
+      return;
+    }
+    if (m.method === "ui/notifications/tool-result") show(m.params);
+    else if (m.method === "ui/resource-teardown" || m.method === "ping") send({ jsonrpc: "2.0", id: m.id, result: {} });
+  });
+  if (window.ResizeObserver) new ResizeObserver(size).observe(document.body);
+  request("ui/initialize", {
+    protocolVersion: "2026-01-26",
+    clientInfo: { name: "mb3d picture", version: "1" },
+    appCapabilities: { availableDisplayModes: ["inline"] },
+    capabilities: {}
+  }).then(function () {
+    notify("ui/notifications/initialized", {});
+    size();
+  }, function () {
+    notify("ui/notifications/initialized", {});
+  });
+})();
+</script>
+</body>
+</html>

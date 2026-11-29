@@ -20,6 +20,13 @@ use std::time::{Duration, Instant};
 const PROTOCOLS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 /// The previews returned to the assistant: at most this wide or high.
 const THUMB: usize = 512;
+/// The page an app that knows MCP Apps (Claude's desktop app, claude.ai)
+/// shows in the chat under render, variations and preview_folder: it shows
+/// the call's pictures to the user too.  Without it the picture reaches
+/// only the assistant (issue 39: "Where is the picture? I cannot see it!").
+const VIEW_URI: &str = "ui://mb3d/picture.html";
+const VIEW_MIME: &str = "text/html;profile=mcp-app";
+const VIEW_HTML: &str = include_str!("mcp_view.html");
 
 pub struct Options {
     pub output: PathBuf,
@@ -194,7 +201,7 @@ fn handle(opt: &Options, req: &Value) -> Option<Value> {
                 id,
                 obj([
                     ("protocolVersion", s(version)),
-                    ("capabilities", obj([("tools", obj([("listChanged", Value::Bool(false))]))])),
+                    ("capabilities", obj([("tools", obj([("listChanged", Value::Bool(false))])), ("resources", Value::Obj(Vec::new()))])),
                     ("serverInfo", obj([("name", s("mb3d")), ("title", s("Mandelbulb3D (mb3d-rs)")), ("version", s(env!("CARGO_PKG_VERSION")))])),
                     ("instructions", s(INSTRUCTIONS)),
                 ]),
@@ -202,6 +209,17 @@ fn handle(opt: &Options, req: &Value) -> Option<Value> {
         }
         "ping" => result_reply(id, Value::Obj(Vec::new())),
         "tools/list" => result_reply(id, obj([("tools", tools())])),
+        "resources/list" => result_reply(
+            id,
+            obj([("resources", Value::Arr(vec![obj([("uri", s(VIEW_URI)), ("name", s("mb3d picture")), ("description", s("Shows the pictures of render, variations and preview_folder in the chat")), ("mimeType", s(VIEW_MIME))])]))]),
+        ),
+        "resources/read" => match params.get("uri").and_then(Value::as_str) {
+            Some(VIEW_URI) => result_reply(
+                id,
+                obj([("contents", Value::Arr(vec![obj([("uri", s(VIEW_URI)), ("mimeType", s(VIEW_MIME)), ("text", s(VIEW_HTML)), ("_meta", obj([("ui", obj([("prefersBorder", Value::Bool(false))]))]))])]))]),
+            ),
+            other => error_reply(id, -32002, &format!("no resource {}", other.unwrap_or(""))),
+        },
         "tools/call" => {
             let name = params.get("name").and_then(Value::as_str).unwrap_or("").to_string();
             let args = params.get("arguments").cloned().unwrap_or(Value::Obj(Vec::new()));
@@ -247,6 +265,14 @@ fn tool(name: &str, title: &str, description: &str, input: Value) -> Value {
     obj([("name", s(name)), ("title", s(title)), ("description", s(description)), ("inputSchema", input)])
 }
 
+/// A tool whose answer holds pictures: the app shows them with the view
+/// (`_meta.ui.resourceUri`; the flat key for apps of early 2026).
+fn with_view(t: Value) -> Value {
+    let Value::Obj(mut fields) = t else { return t };
+    fields.push(("_meta".into(), obj([("ui", obj([("resourceUri", s(VIEW_URI))])), ("ui/resourceUri", s(VIEW_URI))])));
+    Value::Obj(fields)
+}
+
 fn tools() -> Value {
     Value::Arr(vec![
         tool(
@@ -269,7 +295,7 @@ fn tools() -> Value {
                 &["file"],
             ),
         ),
-        tool(
+        with_view(tool(
             "render",
             "Render a picture",
             "Calculates the picture of a parameter file (with its shadows, ambient occlusion and other effects) and saves it as PNG in the output folder; the answer shows it (at most 512 pixels). `preview: true` renders a quick small one (640 wide) to judge a change. Without width/height the file's own size is used. Above the size limit (4K by default) ask the user first and pass `confirm_large: true`.",
@@ -284,13 +310,13 @@ fn tools() -> Value {
                 ],
                 &["file"],
             ),
-        ),
-        tool(
+        )),
+        with_view(tool(
             "variations",
             "Make random variations",
             "Breeds 15 random variations of a parameter file (Mandelbulb3D's MutaGen: other formulas, values, iterations) and shows them on one sheet. Each is saved as a parameter file in a folder in the output folder; render one of them to see it large.",
             schema(&[("file", "string", "the parameter file"), ("seed", "number", "a number for repeatable variations; optional")], &["file"]),
-        ),
+        )),
         tool(
             "scene_guide",
             "How to change scene settings",
@@ -303,12 +329,12 @@ fn tools() -> Value {
             "Without a name: the names of all formulas (built-in and from the formula folder). With a name: that formula's settings and their default values.",
             schema(&[("name", "string", "a formula name; optional")], &[]),
         ),
-        tool(
+        with_view(tool(
             "preview_folder",
             "Preview the files of a folder",
             "Small previews of the parameter files in a folder (up to 24, newest first) on one numbered sheet, with the list of files.",
             schema(&[("folder", "string", "the folder (a full path)"), ("count", "number", "how many (default 12, at most 24)")], &["folder"]),
-        ),
+        )),
         tool(
             "recent_pictures",
             "What the user worked on lately",
@@ -893,6 +919,20 @@ mod tests {
         let list = ask(&opt, r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#);
         let Some(Value::Arr(tools)) = list.get("result").and_then(|r| r.get("tools")) else { panic!() };
         assert_eq!(tools.len(), 9);
+        // the tools with pictures name the view, and the view is there
+        let view = |t: &Value| t.get("_meta").and_then(|m| m.get("ui")).and_then(|u| u.get("resourceUri")).and_then(Value::as_str).map(String::from);
+        let with: Vec<&str> = tools.iter().filter(|t| view(t).is_some()).filter_map(|t| t.get("name").and_then(Value::as_str)).collect();
+        assert_eq!(with, ["render", "variations", "preview_folder"]);
+        assert!(tools.iter().filter_map(view).all(|u| u == VIEW_URI));
+        let read = ask(&opt, r#"{"jsonrpc":"2.0","id":5,"method":"resources/read","params":{"uri":"ui://mb3d/picture.html"}}"#);
+        let Some(Value::Arr(contents)) = read.get("result").and_then(|r| r.get("contents")) else { panic!("{}", read.to_json()) };
+        assert_eq!(contents[0].get("mimeType").and_then(Value::as_str), Some(VIEW_MIME));
+        let html = contents[0].get("text").and_then(Value::as_str).unwrap();
+        assert!(html.starts_with("<!DOCTYPE html>") && html.contains("ui/notifications/tool-result"));
+        let listed = ask(&opt, r#"{"jsonrpc":"2.0","id":6,"method":"resources/list"}"#);
+        assert!(listed.to_json().contains(VIEW_URI));
+        let unknown = ask(&opt, r#"{"jsonrpc":"2.0","id":7,"method":"resources/read","params":{"uri":"ui://mb3d/nope"}}"#);
+        assert!(unknown.get("error").is_some());
         let bad = ask(&opt, r#"{"jsonrpc":"2.0","id":3,"method":"nope"}"#);
         assert_eq!(bad.get("error").and_then(|e| e.get("code")).and_then(Value::as_f64), Some(-32601.0));
         let missing = ask(&opt, r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"render","arguments":{"file":"/nonexistent.m3p"}}}"#);
