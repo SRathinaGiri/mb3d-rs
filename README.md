@@ -7,7 +7,7 @@
 <!-- languages:end -->
 
 <!-- latest:start -->
-**Latest release: [v0.3.20](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.20)** (28 Nov 2026, 11:14 UTC) · [Download](#download) · [What's new](docs/UPDATES.md)
+**Latest release: [v0.3.21](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.21)** (29 Nov 2026, 19:59 UTC) · [Download](#download) · [What's new](docs/UPDATES.md)
 <!-- latest:end -->
 
 mb3d-rs is [Mandelbulb3D](https://github.com/thargor6/mb3d) (MB3D), the
@@ -1542,6 +1542,17 @@ Each commit links to its full description and code on GitHub; the downloads
 of a release are on its page. Times are in UTC.
 
 <!-- updates:start -->
+### [v0.3.21](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.21) · 29 Nov 2026, 19:59 UTC
+
+| Commit | What it does |
+|---|---|
+| [`3d091b9`](https://github.com/thr32423/mb3d-rs/commit/3d091b91ce4957286cd6a25d502cf01db7140818) | Version number and release notes of this release |
+| [`bc59a1a`](https://github.com/thr32423/mb3d-rs/commit/bc59a1a96f4ecef7fddf45888c8d2c72618c13f5) | mb3d mcp: the pictures of render, variations and preview_folder show in the chat too (issue 39: Claude's desktop app gave a tool's picture only to the assistant, the user saw text). MCP Apps: the three tools name the view ui://mb3d/picture.html (_meta.ui.resourceUri), the server lists and serves it (resources/list, resources/read, text/html;profile=mcp-app); the page (src/mcp_view.html) takes the call's result from the app and shows its pictures, no network. Apps without MCP Apps ignore it |
+| [`272a4ca`](https://github.com/thr32423/mb3d-rs/commit/272a4ca3cd4e4759f2d7acfab39664751264c301) | Fern Fractals page: mb3d-rs, not the original Mandelbulb3D, is the program the app is the iPad version of (title, scenes, licence) |
+| [`eb6ffdc`](https://github.com/thr32423/mb3d-rs/commit/eb6ffdccb272bc5376bee46b37cb948177051cc4) | Fern Fractals page for users (docs/FERN_FRACTALS.md): what the iPad app is (mb3d-rs's engine with an interface made for the iPad), the TestFlight link and how to join, what it can do, six screenshots of the renamed app on a 13-inch iPad (docs/img/fern) |
+| [`f442373`](https://github.com/thr32423/mb3d-rs/commit/f442373783859e70b63e6aa2e907b7a0440ededb) | iPad app: renamed Fern Fractals ("Fern" alone is taken on the App Store), with a new icon: a Barnsley fern, glowing green on dark green, drawn by ios/icon/fern_icon.py (the loxodrome icon's scene is gone). The name under the icon, the About text, the privacy manifest's note and the privacy page (which now says that the app is the iPad version of mb3d-rs: the same rendering engine with a user interface made for iOS); the two showcase scenes are Fern 1 - Coral dusk and Fern 2 - Dunes. The bundle ID, the product name and the signing profile keep their names |
+| [`67ac504`](https://github.com/thr32423/mb3d-rs/commit/67ac5045ecede333874f6ab7dd832b436e95fc5a) | README: Updates for v0.3.20 |
+
 ### [v0.3.20](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.20) · 28 Nov 2026, 11:14 UTC
 
 | Commit | What it does |
@@ -1591,30 +1602,7 @@ of a release are on its page. Times are in UTC.
 | [`c098fbb`](https://github.com/thr32423/mb3d-rs/commit/c098fbb789e3426c48ba1ae6f8d193ddc1e0a23e) | iPad app: the rail and the panels over the navigation stack, not in it (a panel's title and Close went into the main toolbar) |
 | [`edc7a7c`](https://github.com/thr32423/mb3d-rs/commit/edc7a7c224126b5c78454a1df93a7c4562e8dd6e) | iPad app: interface redone. Picture over the whole screen, settings on a rail with a panel, quick previews while a value changes, numbers dragged, light ball, palette strip, formula cards and list, scenes as pictures, keyframe strip, variations full screen, menu commands, dark. Engine: variations with a strength, the navigator's axes |
 
-### [v0.3.18](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.18) · 27 Nov 2026, 20:04 UTC
-
-| Commit | What it does |
-|---|---|
-| [`81e1a75`](https://github.com/thr32423/mb3d-rs/commit/81e1a752181936965341940ed5be873d31212cb9) | Version number and release notes of this release |
-| [`70a8b84`](https://github.com/thr32423/mb3d-rs/commit/70a8b845ca5affe82f2ac204ffbfaa8ca42ab7c5) | README: shining colours and light through thin parts |
-| [`39ad9f0`](https://github.com/thr32423/mb3d-rs/commit/39ad9f0835ca50828db29d804743814d28686369) | Toast also for a stopped calculation |
-| [`aa7cc4c`](https://github.com/thr32423/mb3d-rs/commit/aa7cc4c7eeaa4c290265d714e76f075fce28e0d8) | Toasts also for the end of long jobs (animation frames or video, big render tiles, mesh, slices, splats, fly-through) and an animation's or big render's stop; Mb3d::warn renamed notify; new text: Animation: all {} frames rendered (18 languages) |
-| [`4f36132`](https://github.com/thr32423/mb3d-rs/commit/4f361322e73a57436d41f59b63c2d65ca26a54bb) | Toasts only for warnings and errors (Mb3d::warn); routine lines (welcome, saved, done, loaded, copied) stay in the message memo |
-| [`97a37fa`](https://github.com/thr32423/mb3d-rs/commit/97a37fae20db3bd96f6c7329d7198a5598509311) | Card's reflection march: a task may end its march early (ReflectTask::max_len, word 20); the subsurface rays end at 3 depths and at the shadow's length (ApolloBalloons full HD: the pass on the card 13.2 s -> 10.6 s) |
-| [`f2fdf7f`](https://github.com/thr32423/mb3d-rs/commit/f2fdf7fc77094344806c26e4da205b0a076f700e) | Subsurface: faster on the CPU (ApolloBalloons full HD 54.5 s -> 14.9 s): the thickness march ends after 3 depths, a light march without the pixel's hit values, the shadow by the whole DE, no shadow where the light would not be seen |
-| [`20ed4b6`](https://github.com/thr32423/mb3d-rs/commit/20ed4b64df762ea9b82c43d129dbca0993d5b8f8) | Subsurface: TECHNICAL.md section, MCP scene guide |
-| [`912c343`](https://github.com/thr32423/mb3d-rs/commit/912c34383887d110322b5308f66fea32678c7886) | Subsurface: Monte Carlo, graphics card, shadow beyond the part |
-| [`d01d4c8`](https://github.com/thr32423/mb3d-rs/commit/d01d4c8dfd8d8a0bff10a677acc07e114aff9ba7) | Subsurface: controls in Post processing, section Material (Subsurface, Depth), labels and hints in 18 languages |
-| [`cc846a8`](https://github.com/thr32423/mb3d-rs/commit/cc846a83a7774386f3e4b4fb0c02a1237e55f022) | Subsurface scattering, step 1: light through thin parts |
-| [`ce4ca5c`](https://github.com/thr32423/mb3d-rs/commit/ce4ca5c7326185bbefebb3d1a88d02011f4d4e30) | Reflection pass: set the pixel of a repainted surface (emission light was lost on surfaces with reflections) |
-| [`452b134`](https://github.com/thr32423/mb3d-rs/commit/452b1344138b045c78ab92d7d69072781eb05af2) | Emission, step 3: controls, the reflection pass, a test, the notes. Post processing, section Material: Emission (ten numbers, one per palette colour) and Light rays (labels and hints in 18 languages, the stage "emission light" in the bar); the reflection pass keeps the emission light on the surface its rays start from (SrTracer::shade_own), what the rays hit only shines; the rays go to the card only when its shader for them is compiled (a scene new to the card: on the CPU at once, the compile meanwhile; before, the pass waited some 20 s for it); the calculation apart from its cache (emission::calculate), with a test on the default bulb (the shining parts light the surfaces next to them, the same every time, 8 and 32 rays within 15 %). TECHNICAL.md (Emission: parts of the surface as light sources), the scene guide of the MCP server. Without emission the pictures are the same to the bit (DEcomb1) |
-| [`c188ee2`](https://github.com/thr32423/mb3d-rs/commit/c188ee246d43fa34bed93e30f13a032aa3085a74) | Emission, step 2: the shining parts light what is around them in the painting (src/emission.rs, the stage "emission light" before the painting when the material has material_light_rays > 0). Every shining pixel is a light sample (place, normal, colour times emission, the area of surface it shows); each pixel sends material_light_rays rays aimed at samples, each kept among 8 candidates drawn by power for what it would give the pixel (resampled importance sampling), and as many searching rays over the half space above its surface for the shining parts the picture does not show (in gaps, behind other parts), which count where no light sample lies. The rays run through the card's reflection march or on the CPU through the pixel march (Marcher::march_ray_from); the light is smoothed along the surface (a trous filter on depth and normal) and added in the shading as a light's diffuse part (LightVals::emit_light, the pixel's own surface only). Kept while the picture, the palette and the material stay the same (a repaint with other lights does not calculate it again). The default bulb with its first colour shining, 600 x 450, 8 + 8 rays: 0.6 s on the CPU, 0.8 s on the card, the two within 1 % in the rays that arrive, and the picture close to Monte Carlo's of 200 s. The whole picture only (not tiles), not inside rendering. MB3D_EMISSION_TIMING=1 prints the stages. The way differs from Mandelbulb3D SE's (64 rays searching per pixel; credit for the idea in the module's text) |
-| [`66d22d8`](https://github.com/thr32423/mb3d-rs/commit/66d22d8fdac15a7695210e9acf73fd1fbcd03f19) | Emission per palette colour, step 1: the surface material has an emission strength for each of the palette's ten colours (Material::emission, text key material_emission = ten numbers, written only when a colour shines; blended between keyframes), on top of the glow that makes the whole surface shine: where the surface has that colour it shines in it, between two colours as the colours blend (LightVals::emission_at on CalcColors' palette search, now LightVals::palette_place). The painting adds it as the glow was added; Monte Carlo adds it at every hit of a path, so the shining parts light what is around them there. No controls in the windows yet (the Post processing window keeps the values), no light cast in the painting yet. The idea of light sources chosen by palette colour is Mandelbulb3D SE's (its emissive dIFS with an opacity per colour, by Glenn Olander, github.com/Rodrigo-Spacecraft/Mandelbulb3D-SE); nothing of its code is used: here any surface can shine, in its own colour. Without emission the pictures are the same to the bit (DEcomb1) |
-| [`3eb3568`](https://github.com/thr32423/mb3d-rs/commit/3eb356853ba3678cc249d7c337eac14b7326be6f) | Orbit Trap privacy policy |
-| [`6a10ddd`](https://github.com/thr32423/mb3d-rs/commit/6a10ddd76f7a71e9a53b6b000d9365608409c5a9) | README: Updates for v0.3.17 |
-| [`02ddec0`](https://github.com/thr32423/mb3d-rs/commit/02ddec095e39074cc132b7c73d63e07320a91949) | Save stereo previews as 16-bit PNG and show message toasts |
-
-All 131 releases, back to v0.1.0: [the whole list](docs/UPDATES.md).
+All 132 releases, back to v0.1.0: [the whole list](docs/UPDATES.md).
 <!-- updates:end -->
 
 ## For developers
