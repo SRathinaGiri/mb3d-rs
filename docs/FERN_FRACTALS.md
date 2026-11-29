@@ -1,11 +1,11 @@
-# Fern Fractals: Mandelbulb3D on the iPad
+# Fern Fractals: mb3d-rs on the iPad
 
 <img src="../ios/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png" alt="Fern Fractals icon" width="128" align="right">
 
 **Fern Fractals** is the iPad version of
 [mb3d-rs](https://github.com/thr32423/mb3d-rs). It uses the same rendering
 engine as the desktop program, with a user interface made for the iPad:
-open a Mandelbulb3D scene, move through it with your fingers, change the
+open a scene, move through it with your fingers, change the
 formulas, lights and colours, and render.
 
 It is free, has no ads, collects no data and works without a network
@@ -30,7 +30,7 @@ days; TestFlight offers each new version as it comes out.
 
 ![Dunes](img/fern/scene-dunes.jpg)
 
-- **Open your scenes**: Mandelbulb3D parameter files (.m3p) and pictures
+- **Open your scenes**: scene files (.m3p) and pictures
   (.m3i) from the Files app, the examples that come with the app, or MB3D
   text pasted from the forums.
 - **Fly through them**: one finger looks around, two fingers slide, a
@@ -66,11 +66,11 @@ days; TestFlight offers each new version as it comes out.
 - Big pictures and Monte Carlo renders take longer than on a desktop
   computer, partly because iPadOS does not let apps compile formulas while
   running, as the desktop program does.
-- Scenes made on the iPad open in the desktop program and in the original
-  Mandelbulb3D, and the other way round.
+- Scenes made on the iPad open in mb3d-rs on your computer, and the other
+  way round.
 - Privacy: the app collects nothing. See the
   [privacy page](ORBIT_TRAP_PRIVACY.md).
 
 Fern Fractals is free software under the GNU Lesser General Public License
-2.1, as Mandelbulb3D is. The source code is in this repository, in the
+2.1, as mb3d-rs is. The source code is in this repository, in the
 [`ios`](../ios) folder.
