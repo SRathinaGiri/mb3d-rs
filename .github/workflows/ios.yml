@@ -93,13 +93,13 @@ jobs:
           }
           all() { # prefix
             for i in 1 2; do
-              scene=$(ls ios/showcase | grep "^Orbit Trap $i - " | sed 's/\.m3p$//')
+              scene=$(ls ios/showcase | grep "^Fern $i - " | sed 's/\.m3p$//')
               shot "$1-$i-scene" "$scene"
             done
-            shot "$1-3-lighting" "Orbit Trap 1 - Coral dusk" -page lighting
-            shot "$1-4-colours" "Orbit Trap 2 - Dunes" -page colours
-            shot "$1-5-effects" "Orbit Trap 1 - Coral dusk" -page effects
-            shot "$1-6-variations" "Orbit Trap 2 - Dunes" -sheet variations
+            shot "$1-3-lighting" "Fern 1 - Coral dusk" -page lighting
+            shot "$1-4-colours" "Fern 2 - Dunes" -page colours
+            shot "$1-5-effects" "Fern 1 - Coral dusk" -page effects
+            shot "$1-6-variations" "Fern 2 - Dunes" -sheet variations
           }
           all portrait
           xcrun simctl terminate "$udid" io.github.thr32423.orbittrap || true

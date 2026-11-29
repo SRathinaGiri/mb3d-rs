@@ -29,8 +29,8 @@ struct LicencesView: View {
             List {
                 Section {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(verbatim: "Orbit Trap \(version)").font(.headline)
-                        Text(verbatim: "Orbit Trap is a port of Mandelbulb3D (MB3D) to the iPad, built on the mb3d-rs engine. It is free software under the GNU Lesser General Public License 2.1, as MB3D is; the whole source code is on GitHub.")
+                        Text(verbatim: "Fern Fractals \(version)").font(.headline)
+                        Text(verbatim: "Fern Fractals is a port of Mandelbulb3D (MB3D) to the iPad, built on the mb3d-rs engine. It is free software under the GNU Lesser General Public License 2.1, as MB3D is; the whole source code is on GitHub.")
                             .font(.callout)
                     }
                     Link(destination: URL(string: "https://github.com/thr32423/mb3d-rs")!) {

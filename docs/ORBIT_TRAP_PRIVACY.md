@@ -1,6 +1,10 @@
-# Orbit Trap – privacy
+# Fern Fractals – privacy
 
-Orbit Trap does not collect, store or send any personal data.
+Fern Fractals is the iPad version of
+[mb3d-rs](https://github.com/thr32423/mb3d-rs): it uses the same rendering
+engine, with a user interface made for iOS.
+
+Fern Fractals does not collect, store or send any personal data.
 
 - No account, no sign-in.
 - No analytics, advertising or tracking.
@@ -11,4 +15,4 @@ Orbit Trap does not collect, store or send any personal data.
 
 Questions: tharsys@proton.me
 
-Last updated: 27 November 2026
+Last updated: 29 November 2026
