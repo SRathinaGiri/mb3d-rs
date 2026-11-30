@@ -129,7 +129,30 @@
     return ((result && result.content) || []).filter(function (c) { return c && c.type === "image" && typeof c.data === "string"; });
   }
   function src(c) { return "data:" + (c.mimeType || "image/png") + ";base64," + c.data; }
-  function meta(result) { return result && result._meta && result._meta.mb3d; }
+  function meta(result) {
+    var m = result && ((result._meta && result._meta.mb3d) || (result.structuredContent && result.structuredContent.mb3d));
+    return m || guess(result);
+  }
+  function texts(result) {
+    return ((result && result.content) || []).filter(function (c) { return c && c.type === "text"; }).map(function (c) { return c.text; }).join("\n");
+  }
+  // an app that passes no _meta: what the result is, from the call's
+  // arguments and the answer's text (the same the assistant reads)
+  function guess(result) {
+    if (!result || result.isError) return null;
+    var t = texts(result);
+    if (/^15 variations/.test(t)) {
+      var members = [];
+      t.split("\n").forEach(function (l) {
+        var m = /^\s*(\d+)\. (.+?\.m3p) \u2014 /.exec(l);
+        if (m) members.push({ n: +m[1], file: m[2] });
+      });
+      return members.length ? { kind: "variations", source: args.file, members: members } : null;
+    }
+    if (/^Rendered /.test(t) && args.file) return { kind: "picture", file: args.file, controls: null };
+    if (/^(Navigator:|Moved |Turned |The Navigator|The main window|Opened )/.test(t)) return { kind: "navigator" };
+    return null;
+  }
   function base(path) { return String(path || "").split(/[\\/]/).pop(); }
 
   // ---- what the result shows ---------------------------------------------
@@ -155,6 +178,18 @@
     { key: "zoom", label: "Zoom", min: -1, max: 2, step: 0.05, log: true, fmt: function (v) { return Math.pow(2, v).toFixed(2) + "×"; } }
   ];
   function showPicture(img, m) {
+    if (!m.controls) {
+      m.controls = {};
+      tool("describe_scene", { file: m.file }).then(function (r) {
+        var t = texts(r);
+        SL.forEach(function (d) {
+          var x = new RegExp("^" + d.key + " = ([-0-9.eE+]+)", "m").exec(t);
+          state.controls[d.key] = x ? +x[1] : 0;
+        });
+        state.zoom0 = state.controls.zoom || 1;
+        syncSliders();
+      }).catch(function () {});
+    }
     var c = m.controls || {};
     state = { kind: "picture", file: m.file, controls: c, zoom0: c.zoom || 1, img: img };
     history = [];
