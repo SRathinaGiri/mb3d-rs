@@ -46,7 +46,9 @@ change_scene writes a copy with changes; render calculates a picture (preview: t
 small one) and shows it to you, so you can judge it and adjust. Read scene_guide once before \
 changing settings: it says which keys do what (light colours, brightness, fog, detail, camera) \
 and how to change lights and formulas. recent_pictures lists what the user calculated or opened \
-lately in the desktop program, recent_log what happened there; preview_folder shows the files \
+lately in the desktop program, recent_log what happened there; navigator flies the Navigator of \
+the open program window and shows its picture (for spoken wishes like 'fly closer, look left'); \
+preview_folder shows the files \
 of a folder; formula_help lists formulas and their settings. Pictures and files are written \
 only into the output folder named in the answers. Renders above the size limit need the user's \
 agreement: ask, then pass confirm_large: true.";
@@ -225,19 +227,23 @@ fn handle(opt: &Options, req: &Value) -> Option<Value> {
             let args = params.get("arguments").cloned().unwrap_or(Value::Obj(Vec::new()));
             crate::log::info("mcp", &format!("tool {name} {}", args.to_json()));
             let t0 = Instant::now();
-            let r = call(opt, &name, &args);
+            let r = call_with_meta(opt, &name, &args);
             let secs = t0.elapsed().as_secs_f64();
-            let (content, is_error) = match r {
-                Ok(c) => {
+            let (content, meta, is_error) = match r {
+                Ok((c, m)) => {
                     crate::log::info("mcp", &format!("tool {name} done in {secs:.1} s"));
-                    (c, false)
+                    (c, m, false)
                 }
                 Err(e) => {
                     crate::log::warn("mcp", &format!("tool {name}: {e}"));
-                    (vec![text(&e)], true)
+                    (vec![text(&e)], None, true)
                 }
             };
-            result_reply(id, obj([("content", Value::Arr(content)), ("isError", Value::Bool(is_error))]))
+            let mut res = vec![("content".to_string(), Value::Arr(content)), ("isError".to_string(), Value::Bool(is_error))];
+            if let Some(m) = meta {
+                res.push(("_meta".to_string(), m));
+            }
+            result_reply(id, Value::Obj(res))
         }
         _ => error_reply(id, -32601, &format!("unknown method {method}")),
     })
@@ -353,6 +359,46 @@ fn tools() -> Value {
                 &[],
             ),
         ),
+        with_view(tool(
+            "navigator",
+            "Fly the Navigator in the open program",
+            "Drives the Navigator of the Mandelbulb3D window the user has open (it opens with the main window's view when it is closed) and shows you its picture afterwards. action: open, look (the picture and position only), move (direction forward, back, left, right, up, down; steps, default 1, each a step of the Navigator's width that shrinks near the surface; fine: an eighth), turn (direction left, right, up, down, roll_left, roll_right; degrees, default the Navigator's angle), reset (the main window's view again), to_main (the Navigator's view into the main window), calculate (the main window's Calculate 3D, its picture in the answer), load (file: a parameter file opened in the main window and calculated, e.g. one you changed or rendered; the scene open before stays in the program's History). For spoken wishes: 'fly closer' is move forward, 'look left' turn left. Change one thing at a time and look at the picture before the next step.",
+            schema(
+                &[
+                    ("action", "string", "open, look, move, turn, reset, to_main, calculate or load"),
+                    ("file", "string", "load: the parameter file (.m3p, .m3i, .m3s; a full path)"),
+                    ("direction", "string", "for move: forward, back, left, right, up, down; for turn: left, right, up, down, roll_left, roll_right"),
+                    ("steps", "number", "move: how many steps (1 to 50, default 1)"),
+                    ("fine", "boolean", "move: an eighth of a step"),
+                    ("degrees", "number", "turn: the angle (default the Navigator's own)"),
+                ],
+                &["action"],
+            ),
+        )),
+        app_only(tool(
+            "adjust",
+            "The picture panel's sliders",
+            "Called by mb3d's picture panel, not by the assistant: the scene with the panel's values (finish_exposure, finish_warmth, depth_fog, zoom; fly_x, fly_y: a tapped point, fractions of the picture) as a copy in the output folder, and its quick picture.",
+            schema(
+                &[
+                    ("file", "string", "the scene the panel shows"),
+                    ("finish_exposure", "number", "exposure in stops"),
+                    ("finish_warmth", "number", "-1 (blue) to 1 (orange)"),
+                    ("depth_fog", "number", "fog with distance (0 = none)"),
+                    ("zoom", "number", "larger = closer"),
+                    ("fly_x", "number", "a tapped point: 0 (left) to 1 (right)"),
+                    ("fly_y", "number", "a tapped point: 0 (top) to 1 (bottom)"),
+                    ("width", "number", "the picture's width (160 to 1280, default 640)"),
+                ],
+                &["file"],
+            ),
+        )),
+        app_only(tool(
+            "thumbnail",
+            "A variation's small picture",
+            "Called by mb3d's picture panel, not by the assistant: the small picture of a variation (a parameter file of a variations folder).",
+            schema(&[("file", "string", "the variation's parameter file")], &["file"]),
+        )),
     ])
 }
 
@@ -390,6 +436,25 @@ fn free_path(dir: &Path, stem: &str, ext: &str) -> PathBuf {
 
 fn stem_of(file: &str) -> String {
     Path::new(file).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "picture".into())
+}
+
+/// A tool's answer with what the picture panel is told beside it
+/// (`_meta`; the assistant gets the same content as before).
+fn call_with_meta(opt: &Options, name: &str, a: &Value) -> Result<(Vec<Value>, Option<Value>), String> {
+    match name {
+        "render" => {
+            let file = arg_str(a, "file").ok_or("file is missing")?;
+            let (sc, _) = load(file)?;
+            let ctl = controls(&sc);
+            let c = render_scene(opt, sc, a, file, true)?;
+            Ok((c, Some(panel_meta(vec![("kind", s("picture")), ("file", s(file)), ("controls", ctl)]))))
+        }
+        "variations" => variations(opt, a).map(|(c, m)| (c, Some(m))),
+        "adjust" => adjust(opt, a).map(|(c, m)| (c, Some(m))),
+        "thumbnail" => thumbnail(opt, a).map(|c| (c, None)),
+        "navigator" => call(opt, name, a).map(|c| (c, Some(panel_meta(vec![("kind", s("navigator"))])))),
+        _ => call(opt, name, a).map(|c| (c, None)),
+    }
 }
 
 fn call(opt: &Options, name: &str, a: &Value) -> Result<Vec<Value>, String> {
@@ -433,7 +498,7 @@ fn call(opt: &Options, name: &str, a: &Value) -> Result<Vec<Value>, String> {
         "scene_guide" => Ok(vec![text(GUIDE)]),
         "formula_help" => formula_help(a),
         "preview_folder" => preview_folder(opt, a),
-        "variations" => variations(opt, a),
+        "variations" => variations(opt, a).map(|(c, _)| c),
         "recent_pictures" => {
             let n = arg_num(a, "count").unwrap_or(10.0).clamp(1.0, 100.0) as usize;
             let mut lines = Vec::new();
@@ -446,6 +511,15 @@ fn call(opt: &Options, name: &str, a: &Value) -> Result<Vec<Value>, String> {
                 lines.push(format!("{} UTC  {what}  {}", e.when(), e.path.display()));
             }
             Ok(vec![text(&if lines.is_empty() { "Nothing in the History yet.".into() } else { lines.join("\n") })])
+        }
+        "navigator" => {
+            let action = crate::remote::Action::parse(a)?;
+            let (t, pic) = crate::remote::request(&action)?;
+            let mut out = vec![text(&t)];
+            if let Some(png) = pic {
+                out.push(obj([("type", s("image")), ("data", s(json::base64(&png))), ("mimeType", s("image/jpeg"))]));
+            }
+            Ok(out)
         }
         "recent_log" => {
             let n = arg_num(a, "lines").unwrap_or(40.0).clamp(1.0, 500.0) as usize;
@@ -572,7 +646,13 @@ fn formulas(sc: &Scene) -> String {
 
 fn render(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
     let file = arg_str(a, "file").ok_or("file is missing")?;
-    let (mut sc, _) = load(file)?;
+    let (sc, _) = load(file)?;
+    render_scene(opt, sc, a, file, true)
+}
+
+/// Renders a scene as `render` does; `save`: the PNG into the output
+/// folder (the panel's quick pictures are not kept).
+fn render_scene(opt: &Options, mut sc: Scene, a: &Value, file: &str, save: bool) -> Result<Vec<Value>, String> {
     let preview = a.get("preview").and_then(Value::as_bool).unwrap_or(false);
     let (w0, h0) = (sc.width.max(1) as f64, sc.height.max(1) as f64);
     // the size: the file's, a preview's, or the one asked for (MB3D's own
@@ -612,20 +692,125 @@ fn render(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
     let rgb = crate::render::paint(&sc, &p, &g);
     let secs = t0.elapsed().as_secs_f64();
     let (pw, ph) = (sc.width as usize, sc.height as usize);
-    let default_stem = format!("{} {pw}x{ph}{}", stem_of(file), if preview { " preview" } else { "" });
-    let stem = clean(arg_str(a, "name").unwrap_or(&default_stem));
-    let path = free_path(&opt.output, &stem, "png");
-    crate::png::write_rgb(&path.to_string_lossy(), pw, ph, &rgb).map_err(|e| format!("{}: {e}", path.display()))?;
     #[cfg(feature = "gpu")]
     let on = if crate::gpu::enabled() { format!(" ({})", crate::gpu::last_status()) } else { " (on the CPU)".to_string() };
     #[cfg(not(feature = "gpu"))]
     let on = " (on the CPU)".to_string();
-    let t = format!("Rendered {pw} x {ph} in {secs:.1} s{on}; saved as {}", path.display());
+    let t = if save {
+        let default_stem = format!("{} {pw}x{ph}{}", stem_of(file), if preview { " preview" } else { "" });
+        let stem = clean(arg_str(a, "name").unwrap_or(&default_stem));
+        let path = free_path(&opt.output, &stem, "png");
+        crate::png::write_rgb(&path.to_string_lossy(), pw, ph, &rgb).map_err(|e| format!("{}: {e}", path.display()))?;
+        format!("Rendered {pw} x {ph} in {secs:.1} s{on}; saved as {}", path.display())
+    } else {
+        format!("Rendered {pw} x {ph} in {secs:.1} s{on}")
+    };
     crate::log::info("mcp", &t);
     Ok(vec![text(&t), image(&rgb, pw, ph)])
 }
 
-fn variations(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
+// ---------------------------------------------------------------------------
+// the picture panel (MCP Apps): what it is told beside a result (`_meta`,
+// not seen by the assistant) and the tools only it calls
+
+/// The panel's sliders: the scene keys and their values now (0 when the
+/// scene does not set them).
+const CONTROLS: [&str; 4] = ["finish_exposure", "finish_warmth", "depth_fog", "zoom"];
+
+fn controls(sc: &Scene) -> Value {
+    let t = sc.to_text();
+    let get = |k: &str| {
+        t.lines()
+            .filter_map(|l| l.split_once('='))
+            .find(|(key, _)| key.trim() == k)
+            .and_then(|(_, v)| v.trim().split(',').next()?.trim().parse::<f64>().ok())
+            .unwrap_or(0.0)
+    };
+    Value::Obj(CONTROLS.iter().map(|k| (k.to_string(), Value::Num(get(k)))).collect())
+}
+
+/// The `_meta` of a result the panel shows.
+fn panel_meta(fields: Vec<(&str, Value)>) -> Value {
+    obj([("mb3d", Value::Obj(fields.into_iter().map(|(k, v)| (k.to_string(), v)).collect()))])
+}
+
+/// A tool only the panel calls (`visibility: app`: the assistant does not
+/// see it in apps that know MCP Apps).
+fn app_only(t: Value) -> Value {
+    let Value::Obj(mut fields) = t else { return t };
+    fields.push(("_meta".into(), obj([("ui", obj([("resourceUri", s(VIEW_URI)), ("visibility", Value::Arr(vec![s("app")]))]))])));
+    Value::Obj(fields)
+}
+
+/// The panel's sliders and a tap on its picture: the scene with those
+/// values (and the camera turned to the tapped point and flown half the
+/// way there), kept as the panel's own copy in the output folder
+/// (`… tuned.m3p`, written over on every change; the user's file stays
+/// as it is), and its quick picture.
+fn adjust(opt: &Options, a: &Value) -> Result<(Vec<Value>, Value), String> {
+    let file = arg_str(a, "file").ok_or("file is missing")?;
+    let (mut sc, _) = load(file)?;
+    let mut changes = Vec::new();
+    for k in CONTROLS {
+        if let Some(v) = arg_num(a, k).filter(|v| v.is_finite()) {
+            let v = match k {
+                "finish_exposure" => v.clamp(-4.0, 4.0),
+                "finish_warmth" => v.clamp(-1.0, 1.0),
+                "depth_fog" => v.clamp(0.0, 255.0).round(),
+                _ => v.clamp(1e-6, 1e12),
+            };
+            changes.push(format!("{k} = {v}"));
+        }
+    }
+    if !changes.is_empty() {
+        sc = sc.apply(&changes.join("\n"))?;
+    }
+    if let (Some(fx), Some(fy)) = (arg_num(a, "fly_x"), arg_num(a, "fly_y")) {
+        if !(0.0..=1.0).contains(&fx) || !(0.0..=1.0).contains(&fy) {
+            return Err("fly_x and fly_y are fractions of the picture (0 to 1)".into());
+        }
+        // as the iPad's double tap: turn to the point, fly half the way
+        let (w, h) = (sc.width.max(1), sc.height.max(1));
+        let mut nav = crate::navigate::Navigator::new(&sc);
+        let fov = nav.fov();
+        nav.turn((fy - 0.5) * fov, -(fx - 0.5) * fov * w as f64 / h as f64, 0.0);
+        nav.fly(50.0);
+        sc = nav.view(w, h);
+    }
+    std::fs::create_dir_all(&opt.output).map_err(|e| format!("{}: {e}", opt.output.display()))?;
+    // the panel's own copy: written over when the panel started from it
+    let src = Path::new(file);
+    let own = src.parent().is_some_and(|d| d == opt.output) && stem_of(file).ends_with(" tuned") && src.extension().is_some_and(|e| e == "m3p");
+    let dest = if own { src.to_path_buf() } else { free_path(&opt.output, &clean(&format!("{} tuned", stem_of(file))), "m3p") };
+    std::fs::write(&dest, crate::m3p::write(&sc)).map_err(|e| format!("{}: {e}", dest.display()))?;
+    let ctl = controls(&sc);
+    let width = arg_num(a, "width").unwrap_or(640.0).clamp(160.0, 1280.0).round();
+    let args = obj([("width", Value::Num(width))]);
+    let mut content = render_scene(opt, sc, &args, &dest.to_string_lossy(), false)?;
+    if let Some(Value::Obj(f)) = content.first_mut() {
+        if let Some((_, Value::Str(t))) = f.iter_mut().find(|(k, _)| k == "text") {
+            t.push_str(&format!("; the scene is kept as {}", dest.display()));
+        }
+    }
+    let meta = panel_meta(vec![("kind", s("picture")), ("file", s(dest.display().to_string())), ("controls", ctl)]);
+    Ok((content, meta))
+}
+
+/// A variation's small picture (saved beside its parameter file by
+/// `variations`), for the panel's grid. Only files of the output folder.
+fn thumbnail(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
+    let file = arg_str(a, "file").ok_or("file is missing")?;
+    let png = Path::new(file).with_extension("png");
+    let out = opt.output.canonicalize().map_err(|e| format!("{}: {e}", opt.output.display()))?;
+    let real = png.canonicalize().map_err(|_| format!("{}: no picture", png.display()))?;
+    if !real.starts_with(&out) {
+        return Err("only pictures of the output folder".into());
+    }
+    let data = std::fs::read(&real).map_err(|e| format!("{}: {e}", real.display()))?;
+    Ok(vec![obj([("type", s("image")), ("data", s(json::base64(&data))), ("mimeType", s("image/png"))])])
+}
+
+fn variations(opt: &Options, a: &Value) -> Result<(Vec<Value>, Value), String> {
     let file = arg_str(a, "file").ok_or("file is missing")?;
     let (sc, _) = load(file)?;
     let seed = arg_num(a, "seed").map(|v| v as u64).unwrap_or_else(|| {
@@ -637,6 +822,7 @@ fn variations(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
     let size = 160usize;
     let ph = (size as f64 * sc.height as f64 / sc.width.max(1) as f64).round().max(2.0) as usize;
     let mut previews = Vec::new();
+    let mut members = Vec::new();
     let mut lines = Vec::new();
     let mut err = None;
     let t0 = Instant::now();
@@ -653,6 +839,8 @@ fn variations(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
         let img = crate::mutagen::preview(&m.scene, size, ph, false, threads)
             .map(|(rgb, w, h)| if (w, h) == (size, ph) { rgb } else { vec![0; size * ph * 3] })
             .unwrap_or_else(|_| vec![0; size * ph * 3]);
+        let _ = crate::png::write_rgb(&p.with_extension("png").to_string_lossy(), size, ph, &img);
+        members.push(obj([("n", Value::Num(i as f64)), ("file", s(p.display().to_string()))]));
         previews.push(img);
         lines.push(format!("{i:2}. {} — {}", p.display(), crate::mutagen::caption(&m.scene)));
     };
@@ -667,7 +855,8 @@ fn variations(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
         t0.elapsed().as_secs_f64(),
         lines.join("\n")
     );
-    Ok(vec![text(&t), image(&sheet, sw, sh)])
+    let meta = panel_meta(vec![("kind", s("variations")), ("source", s(file)), ("members", Value::Arr(members))]);
+    Ok((vec![text(&t), image(&sheet, sw, sh)], meta))
 }
 
 // ---------------------------------------------------------------------------
@@ -918,11 +1107,18 @@ mod tests {
         assert!(handle(&opt, &json::parse(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#).unwrap()).is_none());
         let list = ask(&opt, r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#);
         let Some(Value::Arr(tools)) = list.get("result").and_then(|r| r.get("tools")) else { panic!() };
-        assert_eq!(tools.len(), 9);
+        assert_eq!(tools.len(), 12);
         // the tools with pictures name the view, and the view is there
         let view = |t: &Value| t.get("_meta").and_then(|m| m.get("ui")).and_then(|u| u.get("resourceUri")).and_then(Value::as_str).map(String::from);
         let with: Vec<&str> = tools.iter().filter(|t| view(t).is_some()).filter_map(|t| t.get("name").and_then(Value::as_str)).collect();
-        assert_eq!(with, ["render", "variations", "preview_folder"]);
+        assert_eq!(with, ["render", "variations", "preview_folder", "navigator", "adjust", "thumbnail"]);
+        // the panel's own tools are hidden from the assistant
+        let app_only: Vec<&str> = tools
+            .iter()
+            .filter(|t| t.get("_meta").and_then(|m| m.get("ui")).and_then(|u| u.get("visibility")).is_some_and(|v| v.to_json() == r#"["app"]"#))
+            .filter_map(|t| t.get("name").and_then(Value::as_str))
+            .collect();
+        assert_eq!(app_only, ["adjust", "thumbnail"]);
         assert!(tools.iter().filter_map(view).all(|u| u == VIEW_URI));
         let read = ask(&opt, r#"{"jsonrpc":"2.0","id":5,"method":"resources/read","params":{"uri":"ui://mb3d/picture.html"}}"#);
         let Some(Value::Arr(contents)) = read.get("result").and_then(|r| r.get("contents")) else { panic!("{}", read.to_json()) };
@@ -975,6 +1171,75 @@ mod tests {
         let args = json::parse(&format!(r#"{{"file":{},"width":400}}"#, s(f.to_string_lossy()).to_json())).unwrap();
         let e = call(&opt, "render", &args).unwrap_err();
         assert!(e.contains("confirm_large"), "{e}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_panel_gets_its_extras_beside_unchanged_answers() {
+        let dir = std::env::temp_dir().join(format!("mb3d-mcp-panel-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("box.m3s");
+        let mut sc = Scene::preset("Amazing Box").unwrap();
+        sc.width = 64;
+        sc.height = 48;
+        std::fs::write(&f, sc.to_text()).unwrap();
+        let opt = Options { output: dir.join("AI"), ..Options::default() };
+        let q = |t: &str| s(t).to_json();
+        let tool = |name: &str, args: String| {
+            ask(&opt, &format!(r#"{{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{{"name":"{name}","arguments":{args}}}}}"#))
+                .get("result")
+                .cloned()
+                .unwrap()
+        };
+        let kinds = |r: &Value| match r.get("content") {
+            Some(Value::Arr(c)) => c.iter().filter_map(|i| i.get("type").and_then(Value::as_str).map(String::from)).collect::<Vec<_>>(),
+            _ => Vec::new(),
+        };
+        // render: what the assistant gets is as before (a text, a picture);
+        // the panel's file and slider values ride in _meta
+        let r = tool("render", format!(r#"{{"file":{}}}"#, q(&f.to_string_lossy())));
+        assert_eq!(kinds(&r), ["text", "image"], "{}", r.to_json());
+        assert_eq!(r.get("isError").and_then(Value::as_bool), Some(false));
+        let m = r.get("_meta").and_then(|m| m.get("mb3d")).unwrap();
+        assert_eq!(m.get("kind").and_then(Value::as_str), Some("picture"));
+        assert_eq!(m.get("file").and_then(Value::as_str), Some(f.to_string_lossy().as_ref()));
+        let zoom = m.get("controls").and_then(|c| c.get("zoom")).and_then(Value::as_f64).unwrap();
+        assert!((zoom - sc.zoom).abs() < 1e-9, "{zoom}");
+        // a plain tool has no _meta
+        let g = tool("scene_guide", "{}".into());
+        assert!(g.get("_meta").is_none());
+        // adjust: a copy in the output folder with the values, the user's
+        // file untouched; from the copy it writes over the copy
+        let before = std::fs::read(&f).unwrap();
+        let r = tool("adjust", format!(r#"{{"file":{},"depth_fog":40,"finish_warmth":0.5,"width":160}}"#, q(&f.to_string_lossy())));
+        assert_eq!(kinds(&r), ["text", "image"], "{}", r.to_json());
+        let copy = r.get("_meta").and_then(|m| m.get("mb3d")).and_then(|m| m.get("file")).and_then(Value::as_str).unwrap().to_string();
+        assert!(copy.ends_with("box tuned.m3p"), "{copy}");
+        assert_eq!(std::fs::read(&f).unwrap(), before);
+        let (tuned, _) = load(&copy).unwrap();
+        let t = tuned.to_text();
+        assert!(t.lines().any(|l| l.replace(' ', "") == "depth_fog=40"), "{t}");
+        let r = tool("adjust", format!(r#"{{"file":{},"fly_x":0.5,"fly_y":0.5,"width":160}}"#, q(&copy)));
+        let again = r.get("_meta").and_then(|m| m.get("mb3d")).and_then(|m| m.get("file")).and_then(Value::as_str).unwrap();
+        assert_eq!(again, copy, "the panel's copy is written over");
+        let (flown, _) = load(&copy).unwrap();
+        assert!(flown.mid != tuned.mid || flown.zoom != tuned.zoom || flown.z_start != tuned.z_start, "the camera flew");
+        let bad = tool("adjust", format!(r#"{{"file":{},"fly_x":3,"fly_y":0.5}}"#, q(&copy)));
+        assert_eq!(bad.get("isError").and_then(Value::as_bool), Some(true));
+        // variations: the sheet as before, the members for the grid in
+        // _meta, each with its small picture for `thumbnail`
+        let r = tool("variations", format!(r#"{{"file":{},"seed":7}}"#, q(&f.to_string_lossy())));
+        assert_eq!(kinds(&r), ["text", "image"], "{}", r.to_json());
+        let Some(Value::Arr(members)) = r.get("_meta").and_then(|m| m.get("mb3d")).and_then(|m| m.get("members")).cloned() else { panic!("{}", r.to_json()) };
+        assert_eq!(members.len(), 15);
+        let first = members[0].get("file").and_then(Value::as_str).unwrap().to_string();
+        let r = tool("thumbnail", format!(r#"{{"file":{}}}"#, q(&first)));
+        assert_eq!(kinds(&r), ["image"], "{}", r.to_json());
+        // thumbnail reads nothing outside the output folder
+        std::fs::write(dir.join("box.png"), b"x").unwrap();
+        let r = tool("thumbnail", format!(r#"{{"file":{}}}"#, q(&f.to_string_lossy())));
+        assert_eq!(r.get("isError").and_then(Value::as_bool), Some(true));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

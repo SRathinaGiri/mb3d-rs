@@ -1768,3 +1768,87 @@ fn form_key_down(app: &mut Mb3d, ui: &mut Ui, key: u16, shift: bool) {
     };
     navigate(app, ui, t, shift);
 }
+
+// ---------------------------------------------------------------------------
+// the AI assistant's requests (`crate::remote`, `super::remote`)
+// ---------------------------------------------------------------------------
+
+/// Carries out an action of the assistant's `navigator` tool on the open
+/// Navigator (the main window's Calculate 3D for `Calculate`); the answer's
+/// text.
+pub fn remote(app: &mut Mb3d, ui: &mut Ui, action: &crate::remote::Action) -> Result<String, String> {
+    use crate::remote::{move_code, turn_code, Action};
+    let what = match action {
+        Action::Open | Action::Look => String::new(),
+        Action::Reset => {
+            insert_main(app, ui);
+            "The Navigator took the main window's view again.".into()
+        }
+        Action::Move { dir, steps, fine } => {
+            let t = move_code(dir).ok_or("unknown direction")?;
+            for _ in 0..*steps {
+                navigate(app, ui, t, *fine);
+            }
+            format!("Moved {dir} {steps} step{}{}.", if *steps == 1 { "" } else { "s" }, if *fine { " (fine)" } else { "" })
+        }
+        Action::Turn { dir, degrees } => {
+            let t = turn_code(dir).ok_or("unknown direction")?;
+            let own = ui.text(F, "Edit2");
+            if let Some(d) = degrees {
+                ui.set_text(F, "Edit2", &fts_single(*d));
+            }
+            let used = ptf(&ui.text(F, "Edit2"));
+            navigate(app, ui, t, false);
+            ui.set_text(F, "Edit2", &own);
+            format!("Turned {} by {} degrees.", dir.replace('_', " "), fts_single(used))
+        }
+        Action::ToMain => {
+            view_to_main(app, ui);
+            "The Navigator's view is now the main window's (calculate to see it there).".into()
+        }
+        Action::Calculate => {
+            ui.click(MAIN, "Button2");
+            "The main window calculates its picture.".into()
+        }
+        Action::Load { file } => {
+            if app.main.calculating {
+                return Err("the main window is calculating: stop it first, or wait".into());
+            }
+            crate::remote::loadable(file)?;
+            // (loading sets the title to the file's name: empty after = not loaded)
+            let before = std::mem::take(&mut app.title);
+            super::main_form::open_file(app, ui, file);
+            if app.title.is_empty() {
+                // not opened (the window says why): the title as it was
+                app.title = before;
+                return Err(format!("{} could not be opened (the program's window says why)", file.display()));
+            }
+            ui.click(MAIN, "Button2");
+            format!("Opened {} in the main window; it calculates its picture (the scene open before is in the History).", file.display())
+        }
+    };
+    if matches!(action, Action::Calculate | Action::Load { .. }) {
+        return Ok(what);
+    }
+    Ok(format!("{what}{}{}", if what.is_empty() { "" } else { "\n" }, remote_state(app)))
+}
+
+/// The Navigator's position in words, for the assistant.
+pub fn remote_state(app: &Mb3d) -> String {
+    let sc = &app.navi.scene;
+    let de = local_de(sc).map(|d| d * app.navi.de_mul);
+    format!(
+        "Navigator: middle {:.6}, {:.6}, {:.6}; zoom {}; distance to the surface {}",
+        sc.mid[0],
+        sc.mid[1],
+        sc.mid[2],
+        crate::app::util::float_general(sc.zoom, 4),
+        de.map_or("unknown".into(), |d| crate::app::util::float_general(d, 3))
+    )
+}
+
+/// The Navigator's picture as calculated.
+pub fn remote_picture(app: &Mb3d) -> Option<(Vec<u8>, usize, usize)> {
+    let o = app.navi.eng.0.out.lock().unwrap();
+    o.rgb.as_ref().map(|r| ((**r).clone(), o.w, o.h))
+}

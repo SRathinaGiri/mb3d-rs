@@ -1,29 +1,85 @@
 <!DOCTYPE html>
-<!-- The picture view of `mb3d mcp` (MCP Apps, ui://mb3d/picture.html): the
-     assistant's app (Claude's desktop app, claude.ai) shows this page in
-     the chat under a call of render, variations or preview_folder, and
-     hands it the call's result; the page shows the pictures in it, so the
-     user sees what the assistant sees.  No network: the pictures come as
-     data: URLs inside the result. -->
+<!-- The picture panel of `mb3d mcp` (MCP Apps, ui://mb3d/picture.html): the
+     assistant's app (Claude's desktop app, claude.ai) shows it in the chat
+     under a call of render, variations, preview_folder or navigator and
+     hands it the call's result.  It shows the pictures; with the result's
+     `_meta.mb3d` it adds what fits the result: sliders and tap-to-fly for a
+     picture (the `adjust` tool), a grid to pick from for variations
+     (`thumbnail`, `variations`, `render`), direction buttons for the
+     program's Navigator (`navigator`).  It takes the app's own colours and
+     fonts (hostContext.styles).  No network: everything goes through the
+     app to mb3d; all text is set as text, never as HTML. -->
 <html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
+  :root {
+    color-scheme: light dark;
+    --fg: var(--color-text-primary, #1f1e1b);
+    --fg2: var(--color-text-secondary, #6b675e);
+    --bg2: var(--color-background-secondary, #f0eee8);
+    --line: var(--color-border-primary, rgba(0,0,0,0.14));
+    --accent: var(--color-text-info, #2f6fde);
+    --radius: var(--border-radius-md, 8px);
+    --font: var(--font-sans, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
+  }
+  :root[data-theme="dark"] {
+    --fg: var(--color-text-primary, #ecebe7);
+    --fg2: var(--color-text-secondary, #a6a299);
+    --bg2: var(--color-background-secondary, #2a2927);
+    --line: var(--color-border-primary, rgba(255,255,255,0.16));
+    --accent: var(--color-text-info, #7aa7ff);
+  }
   html, body { margin: 0; padding: 0; background: transparent; }
-  body { font: 13px system-ui, sans-serif; color: #888; }
+  body { font: 13px/1.4 var(--font); color: var(--fg); }
   #pictures { display: flex; flex-wrap: wrap; gap: 8px; }
-  #pictures img { display: block; max-width: 100%; height: auto; border-radius: 8px; }
-  #wait { padding: 8px 2px; }
+  #pictures img { display: block; max-width: 100%; height: auto; border-radius: var(--radius); }
+  .stage { position: relative; display: inline-block; max-width: 100%; }
+  .stage img { display: block; max-width: 100%; height: auto; border-radius: var(--radius); }
+  .stage.tap img { cursor: crosshair; }
+  .busy { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+          background: rgba(0,0,0,0.35); color: #fff; border-radius: var(--radius); font-weight: 600; }
+  .stage.working .busy { display: flex; }
+  .ring { position: absolute; width: 30px; height: 30px; margin: -17px 0 0 -17px; border-radius: 50%;
+          border: 2px solid #fff; box-shadow: 0 0 0 2px rgba(0,0,0,0.45); pointer-events: none; display: none; }
+  .sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px 20px; margin-top: 10px; }
+  .sliders label { display: flex; flex-direction: column; gap: 2px; color: var(--fg2); }
+  .sliders .row { display: flex; justify-content: space-between; }
+  .sliders .row span:last-child { color: var(--fg); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; margin: 0; accent-color: var(--accent); }
+  .buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  button { font: inherit; color: var(--fg); background: var(--bg2); border: 1px solid var(--line);
+           border-radius: var(--radius); padding: 6px 12px; min-height: 32px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--fg2); }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+  .grid button { position: relative; padding: 0; border: 2px solid transparent; background: var(--bg2); aspect-ratio: 16 / 10; overflow: hidden; }
+  .grid button.chosen { border-color: var(--accent); }
+  .grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .grid .n { position: absolute; left: 4px; top: 4px; font-size: 11px; font-weight: 600; color: #fff;
+             background: rgba(0,0,0,0.55); border-radius: 4px; padding: 0 5px; }
+  .pad { display: grid; grid-template-columns: repeat(3, 40px); gap: 4px; }
+  .pad button { padding: 0; min-height: 36px; }
+  .navrow { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; margin-top: 10px; }
+  #note { color: var(--fg2); margin-top: 8px; min-height: 1em; }
+  #wait { padding: 8px 2px; color: var(--fg2); }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <div id="wait">Waiting for the picture…</div>
 <div id="pictures"></div>
+<div id="panel" hidden></div>
+<div id="note"></div>
 <script>
 (function () {
-  var next = 1;
-  var pending = {};
+  "use strict";
+  var next = 1, pending = {}, args = {}, canCall = true;
+  var state = null;      // picture: {file, controls, base}; variations: {members, chosen}
+  var history = [];      // picture: earlier {file, controls, data, mime}
+
+  // ---- talking to the app ------------------------------------------------
   function send(m) { window.parent.postMessage(m, "*"); }
   function request(method, params) {
     var id = next++;
@@ -33,31 +89,255 @@
     });
   }
   function notify(method, params) { send({ jsonrpc: "2.0", method: method, params: params }); }
-  // (the content's own size: the document's would be at least the frame's,
-  // so the frame could never grow smaller again)
   function size() {
     var r = document.body.getBoundingClientRect();
     notify("ui/notifications/size-changed", { width: Math.ceil(r.width), height: Math.ceil(r.height) });
   }
-  function show(result) {
-    var box = document.getElementById("pictures");
-    var wait = document.getElementById("wait");
-    box.textContent = "";
-    var items = (result && result.content) || [];
-    var n = 0;
-    items.forEach(function (c) {
-      if (c && c.type === "image" && typeof c.data === "string") {
-        var img = document.createElement("img");
-        img.alt = "mb3d picture";
-        img.onload = size;
-        img.src = "data:" + (c.mimeType || "image/png") + ";base64," + c.data;
-        box.appendChild(img);
-        n++;
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    for (var k in (attrs || {})) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function note(t) { document.getElementById("note").textContent = t || ""; size(); }
+  // a tool of mb3d, through the app
+  function tool(name, a) {
+    return request("tools/call", { name: name, arguments: a }).then(function (r) {
+      if (r && r.isError) {
+        var t = (r.content || []).filter(function (c) { return c.type === "text"; }).map(function (c) { return c.text; }).join(" ");
+        throw new Error(t || "mb3d could not do it");
       }
+      return r;
     });
-    wait.textContent = n ? "" : (result && result.isError ? "No picture: the call failed." : "No picture in this answer.");
-    wait.style.display = n ? "none" : "block";
+  }
+  // the assistant hears what was done in the panel
+  function tell(text) {
+    request("ui/update-model-context", { content: [{ type: "text", text: text }] }).catch(function () {});
+  }
+  // a message in the chat, as the user's
+  function ask(text) {
+    return request("ui/message", { role: "user", content: { type: "text", text: text } })
+      .catch(function () { return request("ui/message", { role: "user", content: [{ type: "text", text: text }] }); })
+      .catch(function () { note("Ask Claude: " + text); });
+  }
+  function failed(e) {
+    var m = (e && (e.message || e.error && e.error.message)) || String(e);
+    if (/not.*(allow|support)|method|unknown/i.test(m)) { canCall = false; }
+    note(m);
+  }
+  function images(result) {
+    return ((result && result.content) || []).filter(function (c) { return c && c.type === "image" && typeof c.data === "string"; });
+  }
+  function src(c) { return "data:" + (c.mimeType || "image/png") + ";base64," + c.data; }
+  function meta(result) { return result && result._meta && result._meta.mb3d; }
+  function base(path) { return String(path || "").split(/[\\/]/).pop(); }
+
+  // ---- what the result shows ---------------------------------------------
+  function show(result) {
+    var m = meta(result), pics = images(result);
+    document.getElementById("wait").hidden = pics.length > 0 || (m && m.kind === "variations");
+    document.getElementById("wait").textContent = result && result.isError ? "No picture: the call failed." : "No picture in this answer.";
+    if (m && m.kind === "picture" && pics.length) return showPicture(pics[0], m);
+    if (m && m.kind === "variations") return showVariations(m);
+    if (m && m.kind === "navigator" && pics.length) return showNavigator(pics[0]);
+    var box = document.getElementById("pictures");
+    box.textContent = "";
+    pics.forEach(function (c) { var i = el("img", { alt: "mb3d picture" }); i.onload = size; i.src = src(c); box.appendChild(i); });
+    document.getElementById("panel").hidden = true;
     size();
+  }
+
+  // a picture with sliders, tap to fly, undo
+  var SL = [
+    { key: "finish_exposure", label: "Light", min: -2, max: 2, step: 0.1, fmt: function (v) { return (v > 0 ? "+" : "") + v.toFixed(1) + " stops"; } },
+    { key: "finish_warmth", label: "Warmth", min: -1, max: 1, step: 0.05, fmt: function (v) { return v === 0 ? "neutral" : (v > 0 ? "warmer " : "cooler ") + Math.abs(v).toFixed(2); } },
+    { key: "depth_fog", label: "Haze", min: 0, max: 120, step: 1, fmt: function (v) { return String(Math.round(v)); } },
+    { key: "zoom", label: "Zoom", min: -1, max: 2, step: 0.05, log: true, fmt: function (v) { return Math.pow(2, v).toFixed(2) + "×"; } }
+  ];
+  function showPicture(img, m) {
+    var c = m.controls || {};
+    state = { kind: "picture", file: m.file, controls: c, zoom0: c.zoom || 1, img: img };
+    history = [];
+    document.getElementById("pictures").textContent = "";
+    var panel = document.getElementById("panel");
+    panel.textContent = "";
+    panel.hidden = false;
+    var stage = el("div", { "class": "stage tap" });
+    var pic = el("img", { alt: "The picture; tap a place to fly there" });
+    pic.id = "pic";
+    pic.onload = size;
+    pic.src = src(img);
+    var ring = el("div", { "class": "ring" });
+    stage.appendChild(pic); stage.appendChild(ring); stage.appendChild(el("div", { "class": "busy" }, "Rendering…"));
+    pic.addEventListener("click", function (e) {
+      if (!canCall || stage.classList.contains("working")) return;
+      var r = pic.getBoundingClientRect();
+      var fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+      ring.style.left = (e.clientX - r.left) + "px"; ring.style.top = (e.clientY - r.top) + "px"; ring.style.display = "block";
+      apply({ fly_x: fx, fly_y: fy }, "flew towards the tapped point");
+    });
+    panel.appendChild(stage);
+    var sliders = el("div", { "class": "sliders" });
+    SL.forEach(function (d) {
+      var v = d.log ? 0 : (c[d.key] || 0);
+      var lab = el("label");
+      var row = el("span", { "class": "row" });
+      var val = el("span", {}, d.fmt(v));
+      row.appendChild(el("span", {}, d.label)); row.appendChild(val);
+      var inp = el("input", { type: "range", min: d.min, max: d.max, step: d.step, value: v, "aria-label": d.label });
+      inp.dataset.key = d.key;
+      inp.addEventListener("input", function () { val.textContent = d.fmt(+inp.value); });
+      inp.addEventListener("change", function () {
+        var o = {};
+        o[d.key] = d.log ? state.zoom0 * Math.pow(2, +inp.value) : +inp.value;
+        apply(o, "set " + d.label.toLowerCase() + " to " + d.fmt(+inp.value));
+      });
+      lab.appendChild(row); lab.appendChild(inp);
+      sliders.appendChild(lab);
+    });
+    panel.appendChild(sliders);
+    var bar = el("div", { "class": "buttons" });
+    var undo = el("button", { type: "button" }, "Undo"); undo.id = "undo"; undo.disabled = true;
+    undo.onclick = function () {
+      var h = history.pop(); if (!h) return;
+      state.file = h.file; state.controls = h.controls; state.img = h.img;
+      pic.src = src(h.img); ring.style.display = "none"; syncSliders(); undo.disabled = history.length === 0;
+      tell("In the mb3d panel the user went back to " + h.file + ".");
+    };
+    var full = el("button", { type: "button" }, "Render full size");
+    full.onclick = function () { ask("Render " + state.file + " at its full size."); };
+    var vars = el("button", { type: "button" }, "Variations");
+    vars.onclick = function () { run(tool("variations", { file: state.file }), "Breeding 15 variations…"); };
+    var open = el("button", { type: "button" }, "Open in Mandelbulb3D");
+    open.onclick = function () { openInProgram(state.file); };
+    [undo, full, vars, open].forEach(function (b) { bar.appendChild(b); });
+    panel.appendChild(bar);
+    note(canCall ? "Tap the picture to fly there; the sliders change the scene (a copy: your file stays as it is)." : "");
+  }
+  function syncSliders() {
+    SL.forEach(function (d) {
+      var inp = document.querySelector('input[data-key="' + d.key + '"]'); if (!inp) return;
+      var v = d.log ? Math.log2((state.controls.zoom || state.zoom0) / state.zoom0) : (state.controls[d.key] || 0);
+      inp.value = v; inp.previousSibling.lastChild.textContent = d.fmt(+inp.value);
+    });
+  }
+  function apply(change, what) {
+    var stage = document.querySelector(".stage");
+    var a = { file: state.file };
+    SL.forEach(function (d) { if (state.controls[d.key] !== undefined) a[d.key] = state.controls[d.key]; });
+    for (var k in change) a[k] = change[k];
+    stage.classList.add("working");
+    tool("adjust", a).then(function (r) {
+      var m = meta(r), p = images(r)[0];
+      if (!m || !p) throw new Error("no picture came back");
+      history.push({ file: state.file, controls: state.controls, img: state.img });
+      document.getElementById("undo").disabled = false;
+      state.file = m.file; state.controls = m.controls || state.controls; state.img = p;
+      document.getElementById("pic").src = src(p);
+      syncSliders();
+      note("");
+      tell("In the mb3d panel the user " + what + "; the scene is now " + m.file + " (" +
+        SL.map(function (d) { return d.key + " = " + (state.controls[d.key]); }).join(", ") + ").");
+    }).catch(failed).then(function () { stage.classList.remove("working"); size(); });
+  }
+  function openInProgram(file) {
+    note("Opening in Mandelbulb3D…");
+    tool("navigator", { action: "load", file: file }).then(function (r) {
+      var t = ((r.content || []).filter(function (c) { return c.type === "text"; })[0] || {}).text;
+      note(t || "Opened in Mandelbulb3D.");
+      tell("The user opened " + file + " in the Mandelbulb3D window.");
+    }).catch(failed);
+  }
+  function run(p, waiting) {
+    note(waiting);
+    return p.then(function (r) { show(r); note(""); }).catch(failed);
+  }
+
+  // variations: pick one, breed from it, render it, open it
+  function showVariations(m) {
+    state = { kind: "variations", members: m.members || [], chosen: -1 };
+    document.getElementById("pictures").textContent = "";
+    var panel = document.getElementById("panel");
+    panel.textContent = ""; panel.hidden = false;
+    var grid = el("div", { "class": "grid" });
+    state.members.forEach(function (mem, i) {
+      var b = el("button", { type: "button", "aria-label": "Variation " + mem.n });
+      var im = el("img", { alt: "" });
+      b.appendChild(im); b.appendChild(el("span", { "class": "n" }, String(mem.n)));
+      b.onclick = function () {
+        state.chosen = i;
+        Array.prototype.forEach.call(grid.children, function (c, j) { c.classList.toggle("chosen", j === i); });
+        ["breed", "large", "openv"].forEach(function (id) { document.getElementById(id).disabled = false; });
+        tell("In the mb3d panel the user chose variation " + mem.n + ": " + mem.file);
+      };
+      grid.appendChild(b);
+    });
+    panel.appendChild(grid);
+    var bar = el("div", { "class": "buttons" });
+    var breed = el("button", { type: "button" }, "Breed from it"); breed.id = "breed";
+    breed.onclick = function () { var mem = state.members[state.chosen]; run(tool("variations", { file: mem.file }), "Breeding from variation " + mem.n + "…"); };
+    var large = el("button", { type: "button" }, "Render it"); large.id = "large";
+    large.onclick = function () { var mem = state.members[state.chosen]; run(tool("render", { file: mem.file, preview: true }), "Rendering variation " + mem.n + "…"); };
+    var openv = el("button", { type: "button" }, "Open in Mandelbulb3D"); openv.id = "openv";
+    openv.onclick = function () { openInProgram(state.members[state.chosen].file); };
+    [breed, large, openv].forEach(function (b) { b.disabled = true; bar.appendChild(b); });
+    panel.appendChild(bar);
+    note("Tap a variation to choose it.");
+    // the small pictures, one after the other
+    var i = 0;
+    (function nextThumb() {
+      if (i >= state.members.length || !canCall) return size();
+      var k = i++, mem = state.members[k];
+      tool("thumbnail", { file: mem.file }).then(function (r) {
+        var p = images(r)[0]; if (p) grid.children[k].firstChild.src = src(p);
+      }).catch(function () {}).then(nextThumb);
+    })();
+  }
+
+  // the Navigator of the open program: fly with buttons
+  function showNavigator(img) {
+    state = { kind: "navigator" };
+    document.getElementById("pictures").textContent = "";
+    var panel = document.getElementById("panel");
+    panel.textContent = ""; panel.hidden = false;
+    var stage = el("div", { "class": "stage" });
+    var pic = el("img", { alt: "The Navigator's view" }); pic.id = "pic"; pic.onload = size; pic.src = src(img);
+    stage.appendChild(pic); stage.appendChild(el("div", { "class": "busy" }, "Flying…"));
+    panel.appendChild(stage);
+    function go(a, what) {
+      stage.classList.add("working");
+      tool("navigator", a).then(function (r) {
+        var p = images(r)[0]; if (p) pic.src = src(p);
+        tell("In the mb3d panel the user moved the Navigator: " + what + ".");
+        note("");
+      }).catch(failed).then(function () { stage.classList.remove("working"); size(); });
+    }
+    function padButton(label, a, what) { var b = el("button", { type: "button", "aria-label": what }, label); b.onclick = function () { go(a, what); }; return b; }
+    var row = el("div", { "class": "navrow" });
+    var move = el("div", { "class": "pad" });
+    move.appendChild(el("span"));
+    move.appendChild(padButton("▲", { action: "move", direction: "forward", steps: 2 }, "fly forward"));
+    move.appendChild(el("span"));
+    move.appendChild(padButton("◀", { action: "turn", direction: "left", degrees: 15 }, "turn left"));
+    move.appendChild(padButton("▼", { action: "move", direction: "back", steps: 2 }, "fly back"));
+    move.appendChild(padButton("▶", { action: "turn", direction: "right", degrees: 15 }, "turn right"));
+    var look = el("div", { "class": "buttons" });
+    look.style.marginTop = "0";
+    [["Look up", { action: "turn", direction: "up", degrees: 15 }, "look up"],
+     ["Look down", { action: "turn", direction: "down", degrees: 15 }, "look down"],
+     ["View to main", { action: "to_main" }, "view to the main window"],
+     ["Calculate", { action: "calculate" }, "calculate the main window's picture"]].forEach(function (b) { look.appendChild(padButton(b[0], b[1], b[2])); });
+    row.appendChild(move); row.appendChild(look);
+    panel.appendChild(row);
+    note("The program's Navigator: the buttons fly it, the picture is its view.");
+  }
+
+  // ---- the app's messages --------------------------------------------------
+  function theme(ctx) {
+    if (!ctx) return;
+    if (ctx.theme) document.documentElement.setAttribute("data-theme", ctx.theme);
+    var v = ctx.styles && ctx.styles.variables;
+    if (v) for (var k in v) { if (/^--[\w-]+$/.test(k) && typeof v[k] === "string") document.documentElement.style.setProperty(k, v[k]); }
   }
   window.addEventListener("message", function (e) {
     var m = e.data;
@@ -66,19 +346,22 @@
       var p = pending[m.id];
       if (!p) return;
       delete pending[m.id];
-      if (m.error) p.fail(m.error); else p.ok(m.result);
+      if (m.error) p.fail(new Error(m.error.message || "refused")); else p.ok(m.result);
       return;
     }
-    if (m.method === "ui/notifications/tool-result") show(m.params);
+    if (m.method === "ui/notifications/tool-input") args = (m.params && m.params.arguments) || {};
+    else if (m.method === "ui/notifications/tool-result") show(m.params);
+    else if (m.method === "ui/notifications/host-context-changed") theme(m.params);
     else if (m.method === "ui/resource-teardown" || m.method === "ping") send({ jsonrpc: "2.0", id: m.id, result: {} });
   });
   if (window.ResizeObserver) new ResizeObserver(size).observe(document.body);
   request("ui/initialize", {
     protocolVersion: "2026-01-26",
-    clientInfo: { name: "mb3d picture", version: "1" },
+    clientInfo: { name: "mb3d picture", version: "2" },
     appCapabilities: { availableDisplayModes: ["inline"] },
     capabilities: {}
-  }).then(function () {
+  }).then(function (r) {
+    theme(r && r.hostContext);
     notify("ui/notifications/initialized", {});
     size();
   }, function () {

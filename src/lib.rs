@@ -106,6 +106,7 @@ pub mod mutagen;
 pub mod math;
 pub mod png;
 pub mod reflect;
+pub mod remote;
 pub mod render;
 pub mod scene;
 pub mod share;

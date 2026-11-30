@@ -45,6 +45,7 @@ pub mod steps_form;
 pub mod bench_form;
 pub mod texture_form;
 pub mod droste_form;
+pub mod remote;
 pub mod util;
 pub mod voxel_form;
 
@@ -95,6 +96,7 @@ pub struct Mb3d {
     pub bench: bench_form::State,
     pub texture: texture_form::State,
     pub droste: droste_form::State,
+    pub remote: remote::State,
     pub voxel: voxel_form::State,
     pub btracer: bulbtracer_form::State,
     pub splat: splat_form::State,
@@ -352,6 +354,7 @@ impl App for Mb3d {
         steps_form::idle(self, ui);
         bench_form::idle(self, ui);
         droste_form::idle(self, ui);
+        remote::idle(self, ui);
         history_form::idle(self, ui);
         log_form::idle(self, ui);
     }
@@ -505,6 +508,7 @@ pub fn build(args: &[String]) -> Result<Option<(Ui, Mb3d)>, String> {
         bench: Default::default(),
         texture: Default::default(),
         droste: Default::default(),
+        remote: Default::default(),
         voxel: voxel_form::State::default(),
         btracer: bulbtracer_form::State::default(),
         splat: splat_form::State::default(),

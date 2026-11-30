@@ -1,0 +1,292 @@
+//! The open window driven by an AI assistant (the window's side is
+//! `app::remote`) (`crate::mcp`'s `navigator`
+//! tool): the assistant's `mb3d mcp` process writes a request file into
+//! the `Remote` folder of the data folder, the window's idle work picks it
+//! up, drives the Navigator and writes the answer with the Navigator's new
+//! view as a PNG next to it.  Nothing listens on a network; only files in
+//! the user's own data folder are read, and only the few Navigator actions
+//! below can be asked for (no paths, no settings files).  `AiWindowControl=0`
+//! in the ini file switches it off.
+
+use crate::json::{self, obj, s, Value};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant, SystemTime};
+
+/// A request older than this is left over from an earlier session.
+const STALE: Duration = Duration::from_secs(30);
+/// The longest an answer waits for the Navigator's picture.
+pub const PICTURE_WAIT: Duration = Duration::from_secs(60);
+
+/// The folder both sides use.
+pub fn folder() -> PathBuf {
+    crate::appdirs::data_folder().join("Remote")
+}
+
+/// One asked-for action.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Action {
+    /// the Navigator open with the main window's view (if it is not open)
+    Open,
+    /// the Navigator's view taken from the main window again
+    Reset,
+    /// slide: forward, back, left, right, up, down; steps of the
+    /// Navigator's step width, `fine` an eighth of it
+    Move { dir: String, steps: u32, fine: bool },
+    /// look: left, right, up, down, roll_left, roll_right, by `degrees`
+    /// (the Navigator's angle when None)
+    Turn { dir: String, degrees: Option<f64> },
+    /// only the picture and the position
+    Look,
+    /// the Navigator's view into the main window ("View to main")
+    ToMain,
+    /// the main window calculates its picture ("Calculate 3D")
+    Calculate,
+    /// a parameter file opened in the main window (as the Open dialog
+    /// does; the scene open before stays in the History) and calculated
+    Load { file: PathBuf },
+}
+
+/// The files `Load` opens: parameter files only (no animations, no big
+/// render projects, nothing the program would run).
+pub fn loadable(file: &Path) -> Result<(), String> {
+    let ext = file.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    if !["m3p", "m3i", "m3s"].contains(&ext.as_str()) {
+        return Err(format!("{}: only parameter files (.m3p, .m3i, .m3s) open in the window", file.display()));
+    }
+    if !file.is_file() {
+        return Err(format!("{}: no such file", file.display()));
+    }
+    Ok(())
+}
+
+impl Action {
+    pub fn parse(v: &Value) -> Result<Action, String> {
+        let a = v.get("action").and_then(Value::as_str).unwrap_or("").trim().to_ascii_lowercase();
+        let dir = v.get("direction").and_then(Value::as_str).unwrap_or("").trim().to_ascii_lowercase().replace([' ', '-'], "_");
+        Ok(match a.as_str() {
+            "open" => Action::Open,
+            "reset" => Action::Reset,
+            "look" | "show" | "picture" => Action::Look,
+            "to_main" | "view_to_main" => Action::ToMain,
+            "calculate" | "render" => Action::Calculate,
+            "load" | "open_file" => {
+                let file = PathBuf::from(v.get("file").and_then(Value::as_str).unwrap_or("").trim());
+                loadable(&file)?;
+                Action::Load { file }
+            }
+            "move" | "slide" => {
+                if move_code(&dir).is_none() {
+                    return Err(format!("move needs direction forward, back, left, right, up or down (not '{dir}')"));
+                }
+                let steps = v.get("steps").and_then(Value::as_f64).unwrap_or(1.0).round().clamp(1.0, 50.0) as u32;
+                let fine = v.get("fine").and_then(Value::as_bool).unwrap_or(false);
+                Action::Move { dir, steps, fine }
+            }
+            "turn" | "rotate" => {
+                if turn_code(&dir).is_none() {
+                    return Err(format!("turn needs direction left, right, up, down, roll_left or roll_right (not '{dir}')"));
+                }
+                let degrees = v.get("degrees").and_then(Value::as_f64).filter(|d| d.is_finite()).map(|d| d.clamp(-360.0, 360.0));
+                Action::Turn { dir, degrees }
+            }
+            "" => return Err("action is missing".into()),
+            other => return Err(format!("unknown action '{other}' (open, move, turn, look, reset, to_main, calculate, load)")),
+        })
+    }
+
+    /// The request's JSON (the MCP side writes it).
+    pub fn to_json(&self) -> Value {
+        match self {
+            Action::Open => obj([("action", s("open"))]),
+            Action::Reset => obj([("action", s("reset"))]),
+            Action::Look => obj([("action", s("look"))]),
+            Action::ToMain => obj([("action", s("to_main"))]),
+            Action::Calculate => obj([("action", s("calculate"))]),
+            Action::Load { file } => obj([("action", s("load")), ("file", s(file.display().to_string()))]),
+            Action::Move { dir, steps, fine } => {
+                obj([("action", s("move")), ("direction", s(dir.as_str())), ("steps", Value::Num(*steps as f64)), ("fine", Value::Bool(*fine))])
+            }
+            Action::Turn { dir, degrees } => match degrees {
+                Some(d) => obj([("action", s("turn")), ("direction", s(dir.as_str())), ("degrees", Value::Num(*d))]),
+                None => obj([("action", s("turn")), ("direction", s(dir.as_str()))]),
+            },
+        }
+    }
+}
+
+/// The Navigator's slide codes (its keys W S A D E C).
+pub fn move_code(dir: &str) -> Option<i64> {
+    Some(match dir {
+        "forward" | "forwards" | "ahead" | "in" => 5,
+        "back" | "backward" | "backwards" | "out" => 6,
+        "left" => 3,
+        "right" => 4,
+        "up" => 1,
+        "down" => 2,
+        _ => return None,
+    })
+}
+
+/// The Navigator's look codes (its keys I K J L U O).
+pub fn turn_code(dir: &str) -> Option<i64> {
+    Some(match dir {
+        "up" => 7,
+        "down" => 8,
+        "left" => 9,
+        "right" => 10,
+        "roll_left" => 11,
+        "roll_right" => 12,
+        _ => return None,
+    })
+}
+
+/// The oldest request file of the folder (stale ones removed).
+pub fn next_request(dir: &Path) -> Option<(String, Value)> {
+    let mut reqs: Vec<(SystemTime, PathBuf)> = std::fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|e| e == "req"))
+        .filter_map(|p| Some((std::fs::metadata(&p).ok()?.modified().ok()?, p)))
+        .collect();
+    reqs.sort();
+    for (t, p) in reqs {
+        let text = std::fs::read_to_string(&p).ok();
+        let _ = std::fs::remove_file(&p);
+        if SystemTime::now().duration_since(t).unwrap_or_default() > STALE {
+            continue;
+        }
+        let id = p.file_stem()?.to_string_lossy().into_owned();
+        if let Some(v) = text.and_then(|t| json::parse(&t).ok()) {
+            return Some((id, v));
+        }
+    }
+    None
+}
+
+/// Writes the answer (and the picture) for request `id`.
+pub fn answer(id: &str, r: Result<String, String>, pic: Option<(Vec<u8>, usize, usize)>) {
+    let dir = folder();
+    let mut fields: Vec<(String, Value)> = Vec::new();
+    match r {
+        Ok(t) => {
+            fields.push(("ok".into(), Value::Bool(true)));
+            fields.push(("text".into(), s(t)));
+        }
+        Err(e) => {
+            crate::log::warn("mcp", &format!("window request: {e}"));
+            fields.push(("ok".into(), Value::Bool(false)));
+            fields.push(("text".into(), s(e)));
+        }
+    }
+    if let Some((rgb, w, h)) = pic.filter(|(rgb, w, h)| *w > 0 && *h > 0 && rgb.len() >= w * h * 3) {
+        // (at most 640 pixels as JPEG: enough to judge the view, light in
+        // the assistant's context)
+        let (rgb, w, h) = crate::history::downscale(&rgb, w, h, 640, 640);
+        let png = dir.join(format!("{id}.jpg"));
+        if std::fs::write(&png, crate::jpeg::encode(w, h, &rgb, 85)).is_ok() {
+            fields.push(("picture".into(), s(png.display().to_string())));
+        }
+    }
+    let tmp = dir.join(format!("{id}.tmp"));
+    if std::fs::write(&tmp, Value::Obj(fields).to_json()).is_ok() {
+        let _ = std::fs::rename(&tmp, dir.join(format!("{id}.res")));
+    }
+}
+
+/// The MCP side: sends `action` to the open window and waits for its
+/// answer: the text and the picture (PNG bytes).
+pub fn request(action: &Action) -> Result<(String, Option<Vec<u8>>), String> {
+    let dir = folder();
+    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let id = format!("{}-{}", std::process::id(), SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_nanos());
+    let (tmp, req, res) = (dir.join(format!("{id}.tmp")), dir.join(format!("{id}.req")), dir.join(format!("{id}.res")));
+    std::fs::write(&tmp, action.to_json().to_json()).map_err(|e| format!("{}: {e}", tmp.display()))?;
+    std::fs::rename(&tmp, &req).map_err(|e| format!("{}: {e}", req.display()))?;
+    let t0 = Instant::now();
+    loop {
+        std::thread::sleep(Duration::from_millis(100));
+        if res.exists() {
+            break;
+        }
+        // not taken within a few seconds: no window is open
+        if req.exists() && t0.elapsed() > Duration::from_secs(4) {
+            let _ = std::fs::remove_file(&req);
+            return Err("the Mandelbulb3D window is not open (start the program; the Navigator is opened for you)".into());
+        }
+        if t0.elapsed() > PICTURE_WAIT + Duration::from_secs(15) {
+            return Err("the window did not answer in time".into());
+        }
+    }
+    let text = std::fs::read_to_string(&res).map_err(|e| format!("{}: {e}", res.display()))?;
+    let _ = std::fs::remove_file(&res);
+    let v = json::parse(&text)?;
+    let msg = v.get("text").and_then(Value::as_str).unwrap_or("").to_string();
+    let pic = v.get("picture").and_then(Value::as_str).map(PathBuf::from).and_then(|p| {
+        let d = std::fs::read(&p).ok();
+        let _ = std::fs::remove_file(&p);
+        d
+    });
+    if v.get("ok").and_then(Value::as_bool) == Some(true) {
+        Ok((msg, pic))
+    } else {
+        Err(msg)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn actions_parse_and_round_trip() {
+        let p = |t: &str| Action::parse(&json::parse(t).unwrap());
+        assert_eq!(p(r#"{"action":"move","direction":"Forward","steps":3}"#).unwrap(), Action::Move { dir: "forward".into(), steps: 3, fine: false });
+        assert_eq!(p(r#"{"action":"turn","direction":"roll left","degrees":15}"#).unwrap(), Action::Turn { dir: "roll_left".into(), degrees: Some(15.0) });
+        assert_eq!(p(r#"{"action":"view_to_main"}"#).unwrap(), Action::ToMain);
+        assert!(p(r#"{"action":"move","direction":"sideways"}"#).is_err());
+        assert!(p(r#"{"action":"delete"}"#).is_err());
+        // load: parameter files that are there, nothing else
+        let m3p = std::env::temp_dir().join(format!("mb3d-remote-load-{}.m3p", std::process::id()));
+        std::fs::write(&m3p, "x").unwrap();
+        let req = obj([("action", s("load")), ("file", s(m3p.display().to_string()))]);
+        assert_eq!(Action::parse(&req).unwrap(), Action::Load { file: m3p.clone() });
+        assert!(p(r#"{"action":"load","file":"/nonexistent/x.m3p"}"#).is_err());
+        let exe = m3p.with_extension("m3a");
+        std::fs::write(&exe, "x").unwrap();
+        assert!(Action::parse(&obj([("action", s("load")), ("file", s(exe.display().to_string()))])).is_err());
+        let _ = std::fs::remove_file(&m3p);
+        let _ = std::fs::remove_file(&exe);
+        assert!(p(r#"{}"#).is_err());
+        for a in [
+            Action::Open,
+            Action::Reset,
+            Action::Look,
+            Action::ToMain,
+            Action::Calculate,
+            Action::Move { dir: "up".into(), steps: 2, fine: true },
+            Action::Turn { dir: "left".into(), degrees: Some(30.0) },
+            Action::Turn { dir: "down".into(), degrees: None },
+        ] {
+            assert_eq!(Action::parse(&json::parse(&a.to_json().to_json()).unwrap()).unwrap(), a);
+        }
+        // the steps stay within reason
+        assert_eq!(p(r#"{"action":"move","direction":"back","steps":1000}"#).unwrap(), Action::Move { dir: "back".into(), steps: 50, fine: false });
+    }
+
+    #[test]
+    fn stale_and_broken_requests_are_dropped() {
+        let dir = std::env::temp_dir().join(format!("mb3d-remote-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("a.req"), "not json").unwrap();
+        std::fs::write(dir.join("b.req"), r#"{"action":"look"}"#).unwrap();
+        std::fs::write(dir.join("c.txt"), r#"{"action":"look"}"#).unwrap();
+        let (id, v) = next_request(&dir).unwrap();
+        assert_eq!(id, "b");
+        assert_eq!(v.get("action").and_then(Value::as_str), Some("look"));
+        assert!(next_request(&dir).is_none());
+        assert!(dir.join("c.txt").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
