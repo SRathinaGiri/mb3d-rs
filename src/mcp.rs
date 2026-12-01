@@ -58,7 +58,10 @@ them there, so the user sees them in the program (the window's undo goes back); 
 preview_folder shows the files \
 of a folder; formula_help lists formulas and their settings. Pictures and files are written \
 only into the output folder named in the answers. Renders above the size limit need the user's \
-agreement: ask, then pass confirm_large: true.";
+agreement: ask, then pass confirm_large: true. render with montecarlo: true path traces (softer, \
+more natural light; slower). save puts a picture or scene where the user says (png, jpg, m3p). \
+animate makes a GIF or AVI: a flight to another scene (make it with change_scene) or a turntable \
+(orbit: true).";
 
 /// What the keys of a scene do, for an assistant turning wishes into
 /// settings (the `scene_guide` tool).
@@ -318,7 +321,7 @@ fn tools() -> Value {
         with_view(tool(
             "render",
             "Render a picture",
-            "Calculates the picture of a parameter file (with its shadows, ambient occlusion and other effects) and saves it as PNG in the output folder; the answer shows it (at most 512 pixels). `preview: true` renders a quick small one (640 wide) to judge a change. Without width/height the file's own size is used. Above the size limit (4K by default) ask the user first and pass `confirm_large: true`.",
+            "Calculates the picture of a parameter file (with its shadows, ambient occlusion and other effects) and saves it as PNG in the output folder; the answer shows it (at most 512 pixels). `preview: true` renders a quick small one (640 wide) to judge a change. Without width/height the file's own size is used. Above the size limit (4K by default) ask the user first and pass `confirm_large: true`. `montecarlo: true` path traces it instead (MB3D's Monte Carlo renderer: soft light from the sky and lights, bounced light, soft shadows, reflections and transparency as the mc_ keys say); much slower, refined until `rays` per pixel (default 64, preview 16).",
             schema(
                 &[
                     ("file", "string", "the parameter file, or `window`: what is open in the program's window now, also changes not calculated yet"),
@@ -327,10 +330,46 @@ fn tools() -> Value {
                     ("height", "number", "picture height in pixels"),
                     ("name", "string", "a name for the PNG (without extension); optional"),
                     ("confirm_large", "boolean", "the user agreed to a picture above the size limit"),
+                    ("montecarlo", "boolean", "path traced (Monte Carlo) instead of the normal calculation"),
+                    ("rays", "number", "montecarlo: rays per pixel on average to stop at (more = less noise, slower; default 64, preview 16)"),
+                    ("denoise", "boolean", "montecarlo: filter the remaining noise (default true)"),
                 ],
                 &["file"],
             ),
         )),
+        tool(
+            "save",
+            "Save a picture or scene where the user says",
+            "Copies a picture (PNG or JPG) or a scene (parameter file, or `window`: the open program's scene) to the place the user named: a folder, or a full file name. The extension (or `format`) says what is written: png, jpg (a PNG is converted) or m3p (a scene, MB3D's parameter file). An existing file is not replaced: ask the user, then pass overwrite: true. The folder must exist.",
+            schema(
+                &[
+                    ("file", "string", "what to save: a picture or parameter file (e.g. one the other tools made), or `window`"),
+                    ("to", "string", "a folder, or a full file name (a full path)"),
+                    ("format", "string", "png, jpg or m3p; optional (default: the extension of `to`, else the file's own kind)"),
+                    ("overwrite", "boolean", "the user agreed to replace an existing file"),
+                ],
+                &["file", "to"],
+            ),
+        ),
+        tool(
+            "animate",
+            "Make an animation",
+            "Renders an animation as a video: a camera flight from `file` to the scene `to` (everything that differs is blended: camera, lights, colours, formula values; make `to` with change_scene, e.g. a closer zoom or a turned view), or with orbit: true a turntable around the object of `file`. The frames are saved as JPEG pictures in a folder of the output folder, and joined into an animated GIF (small, loops; default) or an AVI video (format: avi; plays in VLC, opens in video editors). The answer shows the middle frame. Large animations (many frames or big pictures) need the user's agreement: ask, then pass confirm_large: true.",
+            schema(
+                &[
+                    ("file", "string", "the scene to start from, or `window`"),
+                    ("to", "string", "the scene to fly to (a parameter file); or use orbit"),
+                    ("orbit", "boolean", "a whole turn around the object instead of a flight"),
+                    ("frames", "number", "number of frames (2 to 600, default 48)"),
+                    ("fps", "number", "frames per second (1 to 60, default 24)"),
+                    ("width", "number", "frame width in pixels (default 480; height keeps the proportions)"),
+                    ("format", "string", "gif (default) or avi"),
+                    ("name", "string", "a name for the folder and the video (without extension); optional"),
+                    ("confirm_large", "boolean", "the user agreed to a large animation"),
+                ],
+                &["file"],
+            ),
+        ),
         with_view(tool(
             "variations",
             "Make random variations",
@@ -588,6 +627,8 @@ fn call(opt: &Options, name: &str, a: &Value) -> Result<Vec<Value>, String> {
             Ok(vec![text(&t)])
         }
         "render" => render(opt, a),
+        "save" => save(a),
+        "animate" => animate(opt, a),
         "window_state" => Ok(vec![text(&crate::remote::request(&crate::remote::Action::State)?.0)]),
         "scene_guide" => Ok(vec![text(GUIDE)]),
         "formula_help" => formula_help(a),
@@ -744,9 +785,10 @@ fn render(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
     render_scene(opt, sc, a, file, true)
 }
 
-/// Renders a scene as `render` does; `save`: the PNG into the output
-/// folder (the panel's quick pictures are not kept).
-fn render_scene(opt: &Options, mut sc: Scene, a: &Value, file: &str, save: bool) -> Result<Vec<Value>, String> {
+/// The scene at the size `render` is asked for: the file's, a preview's
+/// (640 wide), or `width`/`height` (MB3D's own scaling keeps the look);
+/// above the limit for assistants only with `confirm_large`.
+fn sized(opt: &Options, mut sc: Scene, a: &Value) -> Result<Scene, String> {
     let preview = a.get("preview").and_then(Value::as_bool).unwrap_or(false);
     let (w0, h0) = (sc.width.max(1) as f64, sc.height.max(1) as f64);
     // the size: the file's, a preview's, or the one asked for (MB3D's own
@@ -775,23 +817,39 @@ fn render_scene(opt: &Options, mut sc: Scene, a: &Value, file: &str, save: bool)
         sc.width = w as i32;
         sc.height = h as i32;
     }
+    Ok(sc)
+}
+
+/// Renders a scene as `render` does; `save`: the PNG into the output
+/// folder (the panel's quick pictures are not kept).
+fn render_scene(opt: &Options, sc: Scene, a: &Value, file: &str, save: bool) -> Result<Vec<Value>, String> {
+    let preview = a.get("preview").and_then(Value::as_bool).unwrap_or(false);
+    let sc = sized(opt, sc, a)?;
     std::fs::create_dir_all(&opt.output).map_err(|e| format!("{}: {e}", opt.output.display()))?;
     let t0 = Instant::now();
     let limit = Duration::from_secs(opt.max_secs);
     let cancel = || t0.elapsed() > limit;
-    let (p, g) = crate::render::calculate_with(&sc, &|_, _| {}, &crate::render::no_stage, &cancel, 2, None, None)?;
-    if cancel() {
-        return Err(format!("stopped after the time limit of {} minutes set for assistants", opt.max_secs / 60));
-    }
-    let rgb = crate::render::paint(&sc, &p, &g);
+    let mc = a.get("montecarlo").and_then(Value::as_bool).unwrap_or(false);
+    let mut how = String::new();
+    let rgb = if mc {
+        let (rgb, h) = montecarlo(&sc, a, preview, &cancel)?;
+        how = h;
+        rgb
+    } else {
+        let (p, g) = crate::render::calculate_with(&sc, &|_, _| {}, &crate::render::no_stage, &cancel, 2, None, None)?;
+        if cancel() {
+            return Err(format!("stopped after the time limit of {} minutes set for assistants", opt.max_secs / 60));
+        }
+        crate::render::paint(&sc, &p, &g)
+    };
     let secs = t0.elapsed().as_secs_f64();
     let (pw, ph) = (sc.width as usize, sc.height as usize);
     #[cfg(feature = "gpu")]
-    let on = if crate::gpu::enabled() { format!(" ({})", crate::gpu::last_status()) } else { " (on the CPU)".to_string() };
+    let on = if mc { how.clone() } else if crate::gpu::enabled() { format!(" ({})", crate::gpu::last_status()) } else { " (on the CPU)".to_string() };
     #[cfg(not(feature = "gpu"))]
-    let on = " (on the CPU)".to_string();
+    let on = if mc { how.clone() } else { " (on the CPU)".to_string() };
     let t = if save {
-        let default_stem = format!("{} {pw}x{ph}{}", stem_of(file), if preview { " preview" } else { "" });
+        let default_stem = format!("{} {pw}x{ph}{}{}", stem_of(file), if mc { " montecarlo" } else { "" }, if preview { " preview" } else { "" });
         let stem = clean(arg_str(a, "name").unwrap_or(&default_stem));
         let path = free_path(&opt.output, &stem, "png");
         crate::png::write_rgb(&path.to_string_lossy(), pw, ph, &rgb).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -801,6 +859,238 @@ fn render_scene(opt: &Options, mut sc: Scene, a: &Value, file: &str, save: bool)
     };
     crate::log::info("mcp", &t);
     Ok(vec![text(&t), image(&rgb, pw, ph)])
+}
+
+/// The threads for the assistant's long calculations: all cores but two,
+/// so the user's computer stays usable.
+fn worker_threads() -> usize {
+    std::thread::available_parallelism().map_or(4, |n| n.get()).saturating_sub(2).max(1)
+}
+
+/// `render` with `montecarlo`: passes of MB3D's Monte Carlo renderer until
+/// `rays` per pixel on average (or the time limit, after the first pass),
+/// painted with the scene's finishing; the noise filtered unless `denoise`
+/// is false. The picture and how it went (for the answer).
+fn montecarlo(sc: &Scene, a: &Value, preview: bool, cancel: &(dyn Fn() -> bool + Sync)) -> Result<(Vec<u8>, String), String> {
+    let rays = arg_num(a, "rays").unwrap_or(if preview { 16.0 } else { 64.0 }).clamp(1.0, 4096.0);
+    let (w, h) = (sc.width.max(1) as usize, sc.height.max(1) as usize);
+    let threads = worker_threads();
+    let mut img = crate::mc::McImage::new(w, h);
+    let mut stopped = false;
+    loop {
+        match crate::mc::pass(sc, &mut img, threads, &|_, _| {}, cancel) {
+            Ok(()) => {}
+            Err(e) if e == "cancelled" => stopped = true,
+            Err(e) => return Err(e),
+        }
+        if img.passes == 0 {
+            return Err("stopped by the time limit set for assistants before the first Monte Carlo pass was done: try a smaller picture".into());
+        }
+        if stopped || cancel() || img.stats().avg_rays >= rays {
+            break;
+        }
+    }
+    let mut rgb = crate::mc::paint_finished(&img, sc);
+    let denoise = a.get("denoise").and_then(Value::as_bool).unwrap_or(true);
+    if denoise {
+        rgb = crate::denoise::dct_denoise(&rgb, w, h, crate::mc::noise_sigma(&img), threads);
+    }
+    let st = img.stats();
+    let how = format!(
+        " with Monte Carlo: {} passes, {:.0} rays per pixel{}{}",
+        img.passes,
+        st.avg_rays,
+        if denoise { ", noise filtered" } else { "" },
+        if stopped || st.avg_rays < rays { " (stopped by the time limit before the rays asked for)" } else { "" }
+    );
+    Ok((rgb, how))
+}
+
+/// RGB, 8 bits per channel, of a picture file.
+fn picture_rgb(path: &Path) -> Result<(Vec<u8>, usize, usize), String> {
+    let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let img = crate::image::decode(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+    let sh = if img.deep { 8 } else { 0 };
+    let rgb = img.data.iter().flat_map(|p| [(p[0] >> sh) as u8, (p[1] >> sh) as u8, (p[2] >> sh) as u8]).collect();
+    Ok((rgb, img.width, img.height))
+}
+
+fn ext_of(p: &Path) -> String {
+    p.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default()
+}
+
+/// The `save` tool: a picture or scene copied (converted when the kind
+/// differs) to the place the user named. Only pictures and parameter
+/// files are written, never over an existing file without `overwrite`.
+fn save(a: &Value) -> Result<Vec<Value>, String> {
+    let file = arg_str(a, "file").ok_or("file is missing")?;
+    let to = arg_str(a, "to").ok_or("to is missing: the folder or file name the user wants")?;
+    let src = Path::new(file);
+    if !src.is_file() {
+        return Err(format!("{file}: no such file"));
+    }
+    let picture = matches!(ext_of(src).as_str(), "png" | "jpg" | "jpeg" | "bmp");
+    let mut dest = PathBuf::from(to);
+    if dest.is_dir() {
+        // (into a folder: under the file's own name; the open program's
+        // scene is called "window": give a file name for another)
+        dest = dest.join(src.file_name().unwrap_or_default());
+        if dest.extension().is_none() || (!picture && ext_of(&dest) != "m3p") {
+            dest.set_extension(if picture { "png" } else { "m3p" });
+        }
+    }
+    if let Some(f) = arg_str(a, "format") {
+        dest.set_extension(f.trim_start_matches('.').to_ascii_lowercase());
+    }
+    if dest.extension().is_none() {
+        dest.set_extension(if picture { "png" } else { "m3p" });
+    }
+    let ext = ext_of(&dest);
+    let parent = dest.parent().filter(|p| !p.as_os_str().is_empty()).ok_or("give a full path (a folder or a file name with its folder)")?;
+    if !parent.is_dir() {
+        return Err(format!("{}: no such folder (it is not created: ask the user for an existing one)", parent.display()));
+    }
+    if dest.exists() && !a.get("overwrite").and_then(Value::as_bool).unwrap_or(false) {
+        return Err(format!("{} exists already: ask the user whether to replace it, then pass overwrite: true (or choose another name)", dest.display()));
+    }
+    let done = match ext.as_str() {
+        "png" | "jpg" | "jpeg" => {
+            if !picture {
+                return Err(format!("{file} is a scene, not a picture: render it first (render), then save the picture"));
+            }
+            if ext_of(src) == ext || (ext_of(src) == "jpeg" && ext == "jpg") || (ext_of(src) == "jpg" && ext == "jpeg") {
+                std::fs::copy(src, &dest).map_err(|e| format!("{}: {e}", dest.display()))?;
+            } else {
+                let (rgb, w, h) = picture_rgb(src)?;
+                if ext == "png" {
+                    crate::png::write_rgb(&dest.to_string_lossy(), w, h, &rgb).map_err(|e| format!("{}: {e}", dest.display()))?;
+                } else {
+                    std::fs::write(&dest, crate::jpeg::encode(w, h, &rgb, 92)).map_err(|e| format!("{}: {e}", dest.display()))?;
+                }
+            }
+            "picture"
+        }
+        "m3p" => {
+            if picture {
+                return Err(format!("{file} is a picture; an .m3p is a scene: give its parameter file (or `window`)"));
+            }
+            let (sc, _) = load(file)?;
+            std::fs::write(&dest, crate::m3p::write(&sc)).map_err(|e| format!("{}: {e}", dest.display()))?;
+            "scene"
+        }
+        other => return Err(format!("cannot save as .{other}: png, jpg or m3p")),
+    };
+    crate::log::info("mcp", &format!("saved {file} as {}", dest.display()));
+    Ok(vec![text(&format!("Saved the {done} as {}", dest.display()))])
+}
+
+/// The `animate` tool: the frames of a flight between two scenes (MB3D's
+/// linear interpolation of keyframes) or of a turntable, rendered at the
+/// size asked for, saved as JPEG pictures and joined into a GIF or AVI.
+fn animate(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
+    let file = arg_str(a, "file").ok_or("file is missing")?;
+    let (start, _) = load(file)?;
+    let n = arg_num(a, "frames").unwrap_or(48.0).round().clamp(2.0, 600.0) as usize;
+    let fps = arg_num(a, "fps").unwrap_or(24.0).clamp(1.0, 60.0);
+    let format = arg_str(a, "format").unwrap_or("gif").to_ascii_lowercase();
+    if format != "gif" && format != "avi" {
+        return Err("format: gif or avi".into());
+    }
+    // the size: `width` (default 480), the proportions of the scene
+    let (w0, h0) = (start.width.max(1) as f64, start.height.max(1) as f64);
+    let w = arg_num(a, "width").unwrap_or(480.0).round().clamp(32.0, 7680.0);
+    let h = (h0 * w / w0).round().max(16.0);
+    let total = n as f64 * w * h;
+    if total > 60e6 && !a.get("confirm_large").and_then(Value::as_bool).unwrap_or(false) {
+        return Err(format!(
+            "{n} frames of {w} x {h} pixels are {:.0} megapixels in all, above the 60 set for assistants: ask the user, then pass confirm_large: true (or fewer frames / a smaller width)",
+            total / 1e6
+        ));
+    }
+    if format == "gif" && (n > 240 || w > 960.0) {
+        return Err("a GIF this long or wide gets huge: use format: avi, or at most 240 frames and 960 pixels".into());
+    }
+    // the frames' scenes
+    let scenes: Vec<Scene> = if a.get("orbit").and_then(Value::as_bool).unwrap_or(false) {
+        let keys = crate::anim::orbit_keyframes(&start, 4, 1);
+        let k = keys.len().max(1);
+        (0..n)
+            .map(|i| {
+                let pos = i as f64 * k as f64 / n as f64;
+                let j = (pos.floor() as usize).min(k - 1);
+                crate::anim::interpolate_linear(&keys[j].scene, &keys[(j + 1) % k].scene, pos - j as f64)
+            })
+            .collect()
+    } else if let Some(to) = arg_str(a, "to") {
+        let (end, _) = load(to)?;
+        (0..n).map(|i| crate::anim::interpolate_linear(&start, &end, i as f64 / (n - 1) as f64)).collect()
+    } else {
+        return Err("give `to` (the scene to fly to, e.g. made with change_scene) or orbit: true".into());
+    };
+    let stem = clean(arg_str(a, "name").map(String::from).as_deref().unwrap_or(&format!("{} animation", stem_of(file))));
+    let dir = (1..10_000)
+        .map(|i| opt.output.join(if i == 1 { format!("{stem} frames") } else { format!("{stem} frames {i}") }))
+        .find(|d| !d.exists())
+        .ok_or("no free folder name for the frames")?;
+    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let t0 = Instant::now();
+    let limit = Duration::from_secs(opt.max_secs);
+    let cancel = || t0.elapsed() > limit;
+    let mut files = Vec::new();
+    let mut gif_frames: Vec<Vec<u8>> = Vec::new();
+    let mut middle: Option<(Vec<u8>, usize, usize)> = None;
+    for (i, mut sc) in scenes.into_iter().enumerate() {
+        if cancel() {
+            break;
+        }
+        let f = w / sc.width.max(1) as f64;
+        if (f - 1.0).abs() > 1e-9 {
+            sc.scale_image(f);
+        }
+        sc.width = w as i32;
+        sc.height = h as i32;
+        let (p, g) = crate::render::calculate_with(&sc, &|_, _| {}, &crate::render::no_stage, &cancel, 2, None, None)?;
+        if cancel() {
+            break;
+        }
+        let rgb = crate::render::paint(&sc, &p, &g);
+        let (pw, ph) = (sc.width as usize, sc.height as usize);
+        let path = dir.join(format!("frame{:04}.jpg", i + 1));
+        std::fs::write(&path, crate::jpeg::encode(pw, ph, &rgb, 92)).map_err(|e| format!("{}: {e}", path.display()))?;
+        files.push(path);
+        if i == n / 2 {
+            middle = Some((rgb.clone(), pw, ph));
+        }
+        if format == "gif" {
+            gif_frames.push(rgb);
+        }
+    }
+    if files.len() < 2 {
+        return Err(format!("stopped by the time limit of {} minutes set for assistants after {} frames: fewer frames or a smaller width", opt.max_secs / 60, files.len()));
+    }
+    let video = free_path(&opt.output, &stem, &format);
+    if format == "gif" {
+        let (pw, ph) = (w as usize, h as usize);
+        let frames: Vec<crate::gif::Frame> = gif_frames.iter().map(|rgb| crate::gif::Frame { rgb, w: pw, h: ph }).collect();
+        let delay = (100.0 / fps).round().clamp(2.0, 100.0) as u16;
+        std::fs::write(&video, crate::gif::encode_animation(&frames, delay)).map_err(|e| format!("{}: {e}", video.display()))?;
+    } else {
+        crate::video::frames_to_avi(&files, fps, &video, &|_, _| {}, &|| false)?;
+    }
+    let secs = t0.elapsed().as_secs_f64();
+    let cut = if files.len() < n { format!(" (stopped by the time limit after {} of {n} frames)", files.len()) } else { String::new() };
+    let t = format!(
+        "Made {} with {} frames of {w} x {h} at {fps} frames per second in {secs:.0} s{cut}; the frames are in {}. The picture is the middle frame.",
+        video.display(),
+        files.len(),
+        dir.display()
+    );
+    crate::log::info("mcp", &t);
+    let mut out = vec![text(&t)];
+    if let Some((rgb, pw, ph)) = middle {
+        out.push(image(&rgb, pw, ph));
+    }
+    Ok(out)
 }
 
 // ---------------------------------------------------------------------------
@@ -1236,7 +1526,7 @@ mod tests {
         assert!(handle(&opt, &json::parse(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#).unwrap()).is_none());
         let list = ask(&opt, r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#);
         let Some(Value::Arr(tools)) = list.get("result").and_then(|r| r.get("tools")) else { panic!() };
-        assert_eq!(tools.len(), 13);
+        assert_eq!(tools.len(), 15);
         // the tools with pictures name the view, and the view is there
         let view = |t: &Value| t.get("_meta").and_then(|m| m.get("ui")).and_then(|u| u.get("resourceUri")).and_then(Value::as_str).map(String::from);
         let with: Vec<&str> = tools.iter().filter(|t| view(t).is_some()).filter_map(|t| t.get("name").and_then(Value::as_str)).collect();
