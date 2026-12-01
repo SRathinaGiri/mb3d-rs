@@ -5,6 +5,18 @@ Every release of mb3d-rs, newest first, with the time it was published
 description and code; the downloads of a release are on its page. Back to
 the [README](../README.md).
 
+## [v0.3.23](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.23) · 1 Dec 2026, 16:44 UTC
+
+| Commit | What it does |
+|---|---|
+| [`1f5e21a`](https://github.com/thr32423/mb3d-rs/commit/1f5e21a0eb153eda32c6a7c396fc2ec6737d015b) | mcp: long description lines wrapped |
+| [`0e68973`](https://github.com/thr32423/mb3d-rs/commit/0e6897376bae92baea6cf3df62a245278f242f78) | Version number and release notes of this release |
+| [`5cd3a42`](https://github.com/thr32423/mb3d-rs/commit/5cd3a42a0e2237c2ef50d345e9cef333411cdd30) | README: what the AI assistant can do now |
+| [`bf3ec84`](https://github.com/thr32423/mb3d-rs/commit/bf3ec84978ce6fec3c489175e77fcd12b50207c8) | mb3d mcp: the window writes its state file (panel reads it, no polling in the log, a busy window is waited for); one window tool (status, apply, calculate, load, Navigator); guide around [light N] / [formula N]; panel: only the newest linked picture follows, Undo takes back its own step only, a closed program does not unlink; custom_formula tests before it installs and refuses a formula that never ends; a call can be cancelled, reports progress, and asks the user where the app can |
+| [`2d0d024`](https://github.com/thr32423/mb3d-rs/commit/2d0d02493f8e1e82788df39695390369dd0e916a) | mb3d mcp: custom_formula (a JIT formula written, compiled, test picture, optionally installed), import_map, export_3d (mesh, voxel slices, depth map), batch; animate with keyframes (smooth or linear, loop) saved as .m3a, or an .m3a/.m3k project rendered |
+| [`7c2e521`](https://github.com/thr32423/mb3d-rs/commit/7c2e521a0f98e3af90f0e28d46546fff3fc42a64) | picture panel: a change of lights or colours repaints the program's picture at once, as the Lighting window does |
+| [`3368c18`](https://github.com/thr32423/mb3d-rs/commit/3368c18cf6014b59e6cfeec50e80d84417e7b53f) | README: Updates for v0.3.22 |
+
 ## [v0.3.22](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.22) · 1 Dec 2026, 11:41 UTC
 
 | Commit | What it does |
