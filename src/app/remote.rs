@@ -187,6 +187,12 @@ pub fn apply(app: &mut Mb3d, ui: &mut Ui, changes: &str, calculate: bool) -> Res
                 }
             }
         }
+        // lights and colours repaint the picture at once, as a change in
+        // the Lighting window does (the rest waits for Calculate 3D)
+        if lighting_only(&before, &after) {
+            super::light_form::trigger_repaint(app, ui);
+            now = super::scene_log::forms_scene(app, ui);
+        }
         return Ok(crate::scene_diff::fingerprint(&now));
     }
     ui.click(super::MAIN, "Button2");
@@ -194,6 +200,14 @@ pub fn apply(app: &mut Mb3d, ui: &mut Ui, changes: &str, calculate: bool) -> Res
         "Put into the program's window, which calculates it now (its undo button goes back):\n  {}",
         ch.join("\n  ")
     ))
+}
+
+/// Whether `after` differs from `before` only in the lighting (lights,
+/// colours, fog, ambient), which the window repaints without calculating.
+fn lighting_only(before: &crate::scene::Scene, after: &crate::scene::Scene) -> bool {
+    let mut t = after.clone();
+    t.lighting = before.lighting.clone();
+    t.to_text() == before.to_text()
 }
 
 fn main_picture(app: &Mb3d) -> Option<(Vec<u8>, usize, usize)> {
