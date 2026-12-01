@@ -46,6 +46,17 @@ pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
                 answer(&id, save_scene(app, ui), None);
                 return;
             }
+            // (the panel's questions and live changes: answered at once,
+            // nothing to wait for)
+            Ok(Action::State) => {
+                let sc = super::scene_log::forms_scene(app, ui);
+                answer(&id, Ok(crate::scene_diff::fingerprint(&sc)), None);
+                return;
+            }
+            Ok(Action::Apply { changes, calculate: false }) => {
+                answer(&id, apply(app, ui, &changes, false), None);
+                return;
+            }
             Ok(action) => {
                 crate::log::info("mcp", &format!("window request {}", req.to_json()));
                 app.remote.pending = Some(Pending { id, action, done: false, text: String::new(), since: Instant::now(), finished: 0 });
@@ -138,20 +149,35 @@ fn save_scene(app: &mut Mb3d, ui: &mut Ui) -> Result<String, String> {
 /// `Action::Apply`: the changes put into the forms (with the scene they
 /// give now, also what the user changed and did not calculate), logged as
 /// the assistant's, then Calculate 3D.
-pub fn apply(app: &mut Mb3d, ui: &mut Ui, changes: &str) -> Result<String, String> {
+///
+/// Without `calculate` (the picture panel's sliders, live): only the
+/// fields, also while a picture is calculated; the answer is the
+/// fingerprint of the window's scene after it.
+pub fn apply(app: &mut Mb3d, ui: &mut Ui, changes: &str, calculate: bool) -> Result<String, String> {
     crate::remote::applicable(changes)?;
-    if app.main.calculating || app.eng.running() {
+    if calculate && (app.main.calculating || app.eng.running()) {
         return Err("the window is calculating a picture: wait until it is done, or ask the user to stop it".into());
     }
     let before = super::scene_log::forms_scene(app, ui);
     let after = before.clone().apply(changes)?;
     let ch = crate::scene_diff::changes(&before, &after);
     if ch.is_empty() {
+        if !calculate {
+            return Ok(crate::scene_diff::fingerprint(&before));
+        }
         return Err("these changes change nothing in the window's scene (check the keys with describe_scene)".into());
     }
-    app.scene = after.clone();
+    let current = std::mem::replace(&mut app.scene, after.clone());
     app.scene_to_forms(ui);
-    super::scene_log::by_assistant(app, &before, &after);
+    super::scene_log::by_assistant(app, &before, &after, calculate);
+    if !calculate {
+        // only the fields, as when the user types into them: the current
+        // scene (the one calculated, or being calculated) stays until
+        // Calculate 3D
+        app.scene = current;
+        let now = super::scene_log::forms_scene(app, ui);
+        return Ok(crate::scene_diff::fingerprint(&now));
+    }
     ui.click(super::MAIN, "Button2");
     Ok(format!(
         "Put into the program's window, which calculates it now (its undo button goes back):\n  {}",

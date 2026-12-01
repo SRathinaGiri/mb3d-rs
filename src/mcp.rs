@@ -392,7 +392,7 @@ fn tools() -> Value {
         app_only(tool(
             "adjust",
             "The picture panel's sliders",
-            "Called by mb3d's picture panel, not by the assistant: the scene with the panel's values (finish_exposure, finish_warmth, depth_fog, zoom; fly_x, fly_y: a tapped point, fractions of the picture) as a copy in the output folder, and its quick picture.",
+            "Called by mb3d's picture panel, not by the assistant: the scene with the panel's values (finish_exposure, finish_warmth, depth_fog, zoom; fly_x, fly_y: a tapped point, fractions of the picture) as a copy in the output folder, and its quick picture. With file `window` the values go into the open program's fields at once (not calculated there), and the picture is of the window's scene.",
             schema(
                 &[
                     ("file", "string", "the scene the panel shows"),
@@ -406,6 +406,12 @@ fn tools() -> Value {
                 ],
                 &["file"],
             ),
+        )),
+        app_only(tool(
+            "window_state",
+            "Whether the program's scene changed",
+            "Called by mb3d's picture panel, not by the assistant: the fingerprint of the scene in the open program's window (it changes with any setting).",
+            schema(&[], &[]),
         )),
         app_only(tool(
             "thumbnail",
@@ -458,6 +464,17 @@ fn window_file(a: &Value) -> Result<(Value, Option<String>), String> {
     Ok((Value::Obj(fields), note))
 }
 
+/// The file is the open window's scene (`file: "window"`, resolved).
+fn is_window(file: &str) -> bool {
+    Path::new(file) == crate::remote::window_file()
+}
+
+/// What the panel is told about the picture's file: `window` (and that it
+/// is linked to the open program) for the window's scene.
+fn panel_file(file: &str) -> Vec<(&'static str, Value)> {
+    if is_window(file) { vec![("file", s("window")), ("linked", Value::Bool(true))] } else { vec![("file", s(file))] }
+}
+
 fn load(file: &str) -> Result<(Scene, Vec<String>), String> {
     let p = Path::new(file);
     if !p.is_file() {
@@ -495,7 +512,9 @@ fn call_with_meta(opt: &Options, name: &str, a: &Value) -> Result<(Vec<Value>, O
             let (sc, _) = load(file)?;
             let ctl = controls(&sc);
             let c = render_scene(opt, sc, a, file, true)?;
-            Ok((c, Some(panel_meta(vec![("kind", s("picture")), ("file", s(file)), ("controls", ctl)]))))
+            let mut m = vec![("kind", s("picture")), ("controls", ctl)];
+            m.extend(panel_file(file));
+            Ok((c, Some(panel_meta(m))))
         }
         "variations" => variations(opt, a).map(|(c, m)| (c, Some(m))),
         "adjust" => adjust(opt, a).map(|(c, m)| (c, Some(m))),
@@ -525,7 +544,7 @@ fn call(opt: &Options, name: &str, a: &Value) -> Result<Vec<Value>, String> {
                 return Err("in_window takes `changes` (key = value lines), not a whole `scene`".into());
             }
             let changes = arg_str(a, "changes").ok_or("in_window needs `changes`: key = value lines")?;
-            let (t, pic) = crate::remote::request(&crate::remote::Action::Apply { changes: changes.to_string() })?;
+            let (t, pic) = crate::remote::request(&crate::remote::Action::Apply { changes: changes.to_string(), calculate: true })?;
             let mut out = vec![text(&t)];
             if let Some(jpg) = pic {
                 out.push(obj([("type", s("image")), ("data", s(json::base64(&jpg))), ("mimeType", s("image/jpeg"))]));
@@ -555,6 +574,7 @@ fn call(opt: &Options, name: &str, a: &Value) -> Result<Vec<Value>, String> {
             Ok(vec![text(&t)])
         }
         "render" => render(opt, a),
+        "window_state" => Ok(vec![text(&crate::remote::request(&crate::remote::Action::State)?.0)]),
         "scene_guide" => Ok(vec![text(GUIDE)]),
         "formula_help" => formula_help(a),
         "preview_folder" => preview_folder(opt, a),
@@ -837,6 +857,9 @@ fn adjust(opt: &Options, a: &Value) -> Result<(Vec<Value>, Value), String> {
         nav.fly(50.0);
         sc = nav.view(w, h);
     }
+    if is_window(file) {
+        return adjust_window(opt, &sc, a, file);
+    }
     std::fs::create_dir_all(&opt.output).map_err(|e| format!("{}: {e}", opt.output.display()))?;
     // the panel's own copy: written over when the panel started from it
     let src = Path::new(file);
@@ -854,6 +877,25 @@ fn adjust(opt: &Options, a: &Value) -> Result<(Vec<Value>, Value), String> {
     }
     let meta = panel_meta(vec![("kind", s("picture")), ("file", s(dest.display().to_string())), ("controls", ctl)]);
     Ok((content, meta))
+}
+
+/// `adjust` linked to the open window: the changed global keys go into
+/// its fields at once (not calculated: as if the user typed them), and
+/// the quick picture is of that scene; no copy is kept. The panel gets the
+/// window's fingerprint to tell its own changes from the user's.
+fn adjust_window(opt: &Options, sc: &Scene, a: &Value, file: &str) -> Result<(Vec<Value>, Value), String> {
+    let (window, _) = load(file)?;
+    let lines = crate::scene_diff::assignments(&window, sc);
+    let print = if lines.is_empty() {
+        crate::remote::request(&crate::remote::Action::State)?.0
+    } else {
+        crate::remote::request(&crate::remote::Action::Apply { changes: lines, calculate: false })?.0
+    };
+    let width = arg_num(a, "width").unwrap_or(640.0).clamp(160.0, 1280.0).round();
+    let content = render_scene(opt, sc.clone(), &obj([("width", Value::Num(width))]), file, false)?;
+    let mut m = vec![("kind", s("picture")), ("controls", controls(sc)), ("fingerprint", s(print.trim()))];
+    m.extend(panel_file(file));
+    Ok((content, panel_meta(m)))
 }
 
 /// A variation's small picture (saved beside its parameter file by
@@ -1167,18 +1209,18 @@ mod tests {
         assert!(handle(&opt, &json::parse(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#).unwrap()).is_none());
         let list = ask(&opt, r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#);
         let Some(Value::Arr(tools)) = list.get("result").and_then(|r| r.get("tools")) else { panic!() };
-        assert_eq!(tools.len(), 12);
+        assert_eq!(tools.len(), 13);
         // the tools with pictures name the view, and the view is there
         let view = |t: &Value| t.get("_meta").and_then(|m| m.get("ui")).and_then(|u| u.get("resourceUri")).and_then(Value::as_str).map(String::from);
         let with: Vec<&str> = tools.iter().filter(|t| view(t).is_some()).filter_map(|t| t.get("name").and_then(Value::as_str)).collect();
-        assert_eq!(with, ["render", "variations", "preview_folder", "navigator", "adjust", "thumbnail"]);
+        assert_eq!(with, ["render", "variations", "preview_folder", "navigator", "adjust", "window_state", "thumbnail"]);
         // the panel's own tools are hidden from the assistant
         let app_only: Vec<&str> = tools
             .iter()
             .filter(|t| t.get("_meta").and_then(|m| m.get("ui")).and_then(|u| u.get("visibility")).is_some_and(|v| v.to_json() == r#"["app"]"#))
             .filter_map(|t| t.get("name").and_then(Value::as_str))
             .collect();
-        assert_eq!(app_only, ["adjust", "thumbnail"]);
+        assert_eq!(app_only, ["adjust", "window_state", "thumbnail"]);
         assert!(tools.iter().filter_map(view).all(|u| u == VIEW_URI));
         let read = ask(&opt, r#"{"jsonrpc":"2.0","id":5,"method":"resources/read","params":{"uri":"ui://mb3d/picture.html"}}"#);
         let Some(Value::Arr(contents)) = read.get("result").and_then(|r| r.get("contents")) else { panic!("{}", read.to_json()) };

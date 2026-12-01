@@ -48,8 +48,11 @@ pub enum Action {
     /// calculated yet) saved as `window_file()`; nothing is changed
     Scene,
     /// `key = value` lines (as `change_scene` takes them) put into the
-    /// window's fields, then Calculate 3D
-    Apply { changes: String },
+    /// window's fields, then Calculate 3D when `calculate`
+    Apply { changes: String, calculate: bool },
+    /// only the fingerprint of the window's scene (`scene_diff::fingerprint`
+    /// of what its fields give now): the picture panel's look for changes
+    State,
 }
 
 /// The keys `Apply` refuses: they name files (the window opens only what
@@ -106,8 +109,10 @@ impl Action {
             "apply" | "set" => {
                 let changes = v.get("changes").and_then(Value::as_str).unwrap_or("").to_string();
                 applicable(&changes)?;
-                Action::Apply { changes }
+                let calculate = v.get("calculate").and_then(Value::as_bool).unwrap_or(true);
+                Action::Apply { changes, calculate }
             }
+            "state" => Action::State,
             "load" | "open_file" => {
                 let file = PathBuf::from(v.get("file").and_then(Value::as_str).unwrap_or("").trim());
                 loadable(&file)?;
@@ -129,7 +134,7 @@ impl Action {
                 Action::Turn { dir, degrees }
             }
             "" => return Err("action is missing".into()),
-            other => return Err(format!("unknown action '{other}' (open, move, turn, look, reset, to_main, calculate, load, scene, apply)")),
+            other => return Err(format!("unknown action '{other}' (open, move, turn, look, reset, to_main, calculate, load, scene, apply, state)")),
         })
     }
 
@@ -142,7 +147,8 @@ impl Action {
             Action::ToMain => obj([("action", s("to_main"))]),
             Action::Calculate => obj([("action", s("calculate"))]),
             Action::Scene => obj([("action", s("scene"))]),
-            Action::Apply { changes } => obj([("action", s("apply")), ("changes", s(changes.as_str()))]),
+            Action::Apply { changes, calculate } => obj([("action", s("apply")), ("changes", s(changes.as_str())), ("calculate", Value::Bool(*calculate))]),
+            Action::State => obj([("action", s("state"))]),
             Action::Load { file } => obj([("action", s("load")), ("file", s(file.display().to_string()))]),
             Action::Move { dir, steps, fine } => {
                 obj([("action", s("move")), ("direction", s(dir.as_str())), ("steps", Value::Num(*steps as f64)), ("fine", Value::Bool(*fine))])
@@ -287,8 +293,12 @@ mod tests {
         assert_eq!(p(r#"{"action":"view_to_main"}"#).unwrap(), Action::ToMain);
         assert_eq!(p(r#"{"action":"scene"}"#).unwrap(), Action::Scene);
         assert_eq!(Action::parse(&Action::Scene.to_json()).unwrap(), Action::Scene);
-        let ap = Action::Apply { changes: "de_stop = 2\nraystep = 0.3".into() };
+        let ap = Action::Apply { changes: "de_stop = 2\nraystep = 0.3".into(), calculate: true };
         assert_eq!(Action::parse(&ap.to_json()).unwrap(), ap);
+        let live = Action::Apply { changes: "depth_fog = 20".into(), calculate: false };
+        assert_eq!(Action::parse(&live.to_json()).unwrap(), live);
+        assert_eq!(p(r#"{"action":"apply","changes":"zoom = 2"}"#).unwrap(), Action::Apply { changes: "zoom = 2".into(), calculate: true });
+        assert_eq!(p(r#"{"action":"state"}"#).unwrap(), Action::State);
         assert!(p(r#"{"action":"apply"}"#).is_err());
         assert!(p(r#"{"action":"apply","changes":"background_image = /etc/passwd"}"#).is_err());
         assert!(p(r#"{"action":"move","direction":"sideways"}"#).is_err());

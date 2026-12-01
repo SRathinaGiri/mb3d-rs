@@ -87,11 +87,14 @@ pub fn opened(app: &mut Mb3d, path: &Path) {
     app.scene_log.dirty = None;
 }
 
-/// The assistant changed the forms from `before` to `after`.
-pub fn by_assistant(app: &mut Mb3d, before: &Scene, after: &Scene) {
+/// The assistant changed the forms from `before` to `after` (and the
+/// window calculates them when `calculated`; else they wait, as the
+/// picture panel's live changes do).
+pub fn by_assistant(app: &mut Mb3d, before: &Scene, after: &Scene, calculated: bool) {
     let ch = changes(before, after);
     if !ch.is_empty() {
-        crate::log::info("scene", &format!("changed by the AI assistant: {}", line(&ch)));
+        let how = if calculated { "changed by the AI assistant" } else { "changed from Claude's picture panel, not calculated yet" };
+        crate::log::info("scene", &format!("{how}: {}", line(&ch)));
     }
     app.scene_log.seen = Some(after.clone());
     app.scene_log.dirty = None;

@@ -104,6 +104,33 @@ pub fn changes(before: &Scene, after: &Scene) -> Vec<String> {
     out
 }
 
+/// The global keys that differ, as `key = value` lines (`after`'s
+/// values, exactly) that `Scene::apply` takes: what turns `before` into
+/// `after` outside the formula and light sections.
+pub fn assignments(before: &Scene, after: &Scene) -> String {
+    let a = entries(before);
+    let mut out = Vec::new();
+    for (p, k, v) in entries(after) {
+        if !p.is_empty() {
+            continue;
+        }
+        let same = a.iter().any(|(pp, kk, vv)| pp.is_empty() && *kk == k && tidy(vv) == tidy(&v));
+        if !same {
+            out.push(format!("{k} = {v}"));
+        }
+    }
+    out.join("\n")
+}
+
+/// A short fingerprint of a scene: equal scenes, equal fingerprints (the
+/// picture panel asks the window for it to see whether anything changed).
+pub fn fingerprint(sc: &Scene) -> String {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    sc.to_text().hash(&mut h);
+    format!("{:016x}", h.finish())
+}
+
 /// The changes as one line for the log (`; ` between them), at most
 /// `MOST` listed.
 pub fn line(ch: &[String]) -> String {
@@ -132,5 +159,11 @@ mod tests {
         assert_eq!(changes(&a, &c), vec!["[formula 1] integer power = 4 (was 8)".to_string()]);
         assert_eq!(tidy("0.20000000298023224, 1"), "0.2, 1");
         assert_eq!(tidy("#FF8000"), "#FF8000");
+        // the global keys as lines that give `b` back
+        let lines = assignments(&a, &b);
+        assert!(lines.contains("de_stop = 2.5") && !lines.contains("power"), "{lines}");
+        assert_eq!(fingerprint(&a.clone().apply(&lines).unwrap()), fingerprint(&b));
+        assert_ne!(fingerprint(&a), fingerprint(&b));
+        assert_eq!(assignments(&a, &c), "");
     }
 }

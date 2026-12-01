@@ -1807,8 +1807,8 @@ pub fn remote(app: &mut Mb3d, ui: &mut Ui, action: &crate::remote::Action) -> Re
             "The Navigator's view is now the main window's (calculate to see it there).".into()
         }
         // (answered by the window's idle work without the Navigator)
-        Action::Scene => String::new(),
-        Action::Apply { changes } => super::remote::apply(app, ui, changes)?,
+        Action::Scene | Action::State => String::new(),
+        Action::Apply { changes, calculate } => super::remote::apply(app, ui, changes, *calculate)?,
         Action::Calculate => {
             ui.click(MAIN, "Button2");
             "The main window calculates its picture.".into()

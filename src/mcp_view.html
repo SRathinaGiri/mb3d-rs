@@ -191,7 +191,8 @@
       }).catch(function () {});
     }
     var c = m.controls || {};
-    state = { kind: "picture", file: m.file, controls: c, zoom0: c.zoom || 1, img: img };
+    var linked = !!m.linked || m.file === "window" || /[\\/]Remote[\\/]window\.m3p$/.test(String(m.file || ""));
+    state = { kind: "picture", file: linked ? "window" : m.file, controls: c, zoom0: c.zoom || 1, img: img, linked: linked, print: m.fingerprint || null };
     history = [];
     document.getElementById("pictures").textContent = "";
     var panel = document.getElementById("panel");
@@ -234,6 +235,14 @@
     var bar = el("div", { "class": "buttons" });
     var undo = el("button", { type: "button" }, "Undo"); undo.id = "undo"; undo.disabled = true;
     undo.onclick = function () {
+      if (state.linked) {
+        // linked: the program's fields go back too
+        var h0 = history.pop(); if (!h0) return;
+        undo.disabled = history.length === 0;
+        var back = {};
+        SL.forEach(function (d) { if (h0.controls[d.key] !== undefined) back[d.key] = h0.controls[d.key]; });
+        return apply(back, "went back", true);
+      }
       var h = history.pop(); if (!h) return;
       state.file = h.file; state.controls = h.controls; state.img = h.img;
       pic.src = src(h.img); ring.style.display = "none"; syncSliders(); undo.disabled = history.length === 0;
@@ -245,9 +254,49 @@
     vars.onclick = function () { run(tool("variations", { file: state.file }), "Breeding 15 variations…"); };
     var open = el("button", { type: "button" }, "Open in Mandelbulb3D");
     open.onclick = function () { openInProgram(state.file); };
-    [undo, full, vars, open].forEach(function (b) { bar.appendChild(b); });
+    // (linked, the picture already is the program's)
+    [undo, full, vars].concat(state.linked ? [] : [open]).forEach(function (b) { bar.appendChild(b); });
     panel.appendChild(bar);
-    note(canCall ? "Tap the picture to fly there; the sliders change the scene (a copy: your file stays as it is)." : "");
+    note(!canCall ? "" : state.linked
+      ? "Linked with Mandelbulb3D: the sliders change its fields at once, and changes made there show here."
+      : "Tap the picture to fly there; the sliders change the scene (a copy: your file stays as it is).");
+    if (state.linked) watch();
+  }
+
+  // linked with the open program: its scene's fingerprint looked at about
+  // once a second; when the user changed something there, the sliders and
+  // the picture follow
+  var watching = null, looking = false;
+  function watch() {
+    if (watching) return;
+    watching = setInterval(function () {
+      if (!state || state.kind !== "picture" || !state.linked) { clearInterval(watching); watching = null; return; }
+      if (!canCall || looking || document.hidden) return;
+      var stage = document.querySelector(".stage");
+      if (stage && stage.classList.contains("working")) return;
+      looking = true;
+      tool("window_state", {}).then(function (r) {
+        var print = texts(r).trim();
+        if (!print || print === state.print) return;
+        if (state.print === null) { state.print = print; return; }
+        return refresh();
+      }).catch(function (e) {
+        var m = (e && e.message) || "";
+        if (/not open|does not take/i.test(m)) { state.linked = false; note("Mandelbulb3D is closed: no longer linked."); }
+      }).then(function () { looking = false; });
+    }, 1200);
+  }
+  // the program's scene as it is now: sliders and picture
+  function refresh() {
+    var stage = document.querySelector(".stage");
+    stage.classList.add("working");
+    return tool("adjust", { file: "window" }).then(function (r) {
+      var m = meta(r), p = images(r)[0];
+      if (!m || !p) return;
+      state.controls = m.controls || state.controls; state.img = p; state.print = m.fingerprint || state.print;
+      document.getElementById("pic").src = src(p);
+      syncSliders();
+    }).catch(function () {}).then(function () { stage.classList.remove("working"); size(); });
   }
   function syncSliders() {
     SL.forEach(function (d) {
@@ -256,22 +305,25 @@
       inp.value = v; inp.previousSibling.lastChild.textContent = d.fmt(+inp.value);
     });
   }
-  function apply(change, what) {
+  function apply(change, what, back) {
     var stage = document.querySelector(".stage");
     var a = { file: state.file };
-    SL.forEach(function (d) { if (state.controls[d.key] !== undefined) a[d.key] = state.controls[d.key]; });
+    // (linked: only what changed, so that the program's other values, the
+    // user's, stay as they are)
+    if (!state.linked) SL.forEach(function (d) { if (state.controls[d.key] !== undefined) a[d.key] = state.controls[d.key]; });
     for (var k in change) a[k] = change[k];
     stage.classList.add("working");
     tool("adjust", a).then(function (r) {
       var m = meta(r), p = images(r)[0];
       if (!m || !p) throw new Error("no picture came back");
-      history.push({ file: state.file, controls: state.controls, img: state.img });
-      document.getElementById("undo").disabled = false;
-      state.file = m.file; state.controls = m.controls || state.controls; state.img = p;
+      if (!back) history.push({ file: state.file, controls: state.controls, img: state.img });
+      document.getElementById("undo").disabled = history.length === 0;
+      state.file = state.linked ? "window" : m.file; state.controls = m.controls || state.controls; state.img = p;
+      if (m.fingerprint) state.print = m.fingerprint;
       document.getElementById("pic").src = src(p);
       syncSliders();
       note("");
-      tell("In the mb3d panel the user " + what + "; the scene is now " + m.file + " (" +
+      tell("In the mb3d panel the user " + what + (state.linked ? "; it is in the Mandelbulb3D window's fields now, not calculated there yet" : "") + "; the scene is now " + m.file + " (" +
         SL.map(function (d) { return d.key + " = " + (state.controls[d.key]); }).join(", ") + ").");
     }).catch(failed).then(function () { stage.classList.remove("working"); size(); });
   }
