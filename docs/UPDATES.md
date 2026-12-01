@@ -5,6 +5,26 @@ Every release of mb3d-rs, newest first, with the time it was published
 description and code; the downloads of a release are on its page. Back to
 the [README](../README.md).
 
+## [v0.3.22](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.22) · 1 Dec 2026, 11:41 UTC
+
+| Commit | What it does |
+|---|---|
+| [`e779443`](https://github.com/thr32423/mb3d-rs/commit/e779443f3773b1da8e94599e09e456b442a3bfc5) | remotecheck example needs the gui feature |
+| [`3e33fd7`](https://github.com/thr32423/mb3d-rs/commit/3e33fd7672746c2270de7cfaf1a8959aa268bd60) | Version number and release notes of this release |
+| [`ceeed1e`](https://github.com/thr32423/mb3d-rs/commit/ceeed1e5ba876a67a3243425fa59f4e21e91750a) | README, TECHNICAL: AI assistant sees and changes the open window, linked panel tabs, Monte Carlo, save, animate |
+| [`a75bb87`](https://github.com/thr32423/mb3d-rs/commit/a75bb879ce57acf952d3a944e5898d91efa0a4a2) | mb3d mcp: animate's turntable prefers the fractal's z axis when it points up in the picture (Mandelbulb-like formulas turn around z), and the answer shows the quarter frame too, so a tumble shows |
+| [`8fbaae6`](https://github.com/thr32423/mb3d-rs/commit/8fbaae6aa37b9a065625c02e8a82af6650f403fd) | mb3d mcp: save prefers itself for mb3d files and takes ~ and %USERPROFILE%; animate turns a turntable around the scene's own up (the ground's or clouds' axis, else the fractal axis nearest the picture's up; axis: view/x/y/z), instead of tumbling tilted views |
+| [`293cdd3`](https://github.com/thr32423/mb3d-rs/commit/293cdd3f2cdd57ce5103a570a79e02e438d5cf92) | mb3d mcp: render with montecarlo (path traced, refined to the rays asked for, noise filtered); save (a picture or scene where the user says: png, jpg, m3p, never over a file without overwrite); animate (a flight to another scene or a turntable, as GIF or AVI, frames kept) |
+| [`a1a19fc`](https://github.com/thr32423/mb3d-rs/commit/a1a19fc5814c7d484d40a86bb44f47b73a53bcf9) | picture panel: knows a render from its text also when a note comes first (Claude's desktop app passes no _meta), and keeps the "Linked with Mandelbulb3D" line after a change. Tested in Claude's desktop app on Windows (VM): window changes seen, panel linked both ways (lights, formulas added/renamed/removed), change_scene in_window calculates |
+| [`84580e9`](https://github.com/thr32423/mb3d-rs/commit/84580e9ce57b6e889af0dbd3f1c3f9a2e3d57264) | picture panel: every scene setting (Monte Carlo and More tabs, cutting, stereo, 4D, two objects, DEAO, background options), formulas added and removed, palette and interior colours; parser: [formula N+1] adds a formula, remove_formula = N |
+| [`206c53d`](https://github.com/thr32423/mb3d-rs/commit/206c53d1d1e93d9c43d28991d14cfcea5ddabbf4) | picture panel: the program's settings in tabs (Calculation, Camera, Formulas, Lighting, Coloring, Postprocess, Effects), live both ways with the open window; [light N] and [formula N] sections change one light or formula in place |
+| [`82a4a1c`](https://github.com/thr32423/mb3d-rs/commit/82a4a1cbe8bb20d548f4a5eac7f9230fd09723a1) | picture panel linked with the open window: its sliders and taps go into the program's fields at once (not calculated), and changes made in the program show in the panel (it looks at the window's scene fingerprint about once a second) |
+| [`88d3636`](https://github.com/thr32423/mb3d-rs/commit/88d3636af7d6f7b62228e1aba2d8c798ebe5c2a7) | scene log: what changed in the window in scene keys (not calculated yet, calculated, opened, by the AI assistant); describe_scene window lists what is not calculated; change_scene in_window puts changes into the open window and calculates them |
+| [`8e3a5e5`](https://github.com/thr32423/mb3d-rs/commit/8e3a5e5f9a7164bf550210bfac97d260615dcad0) | mb3d mcp: file "window" is the scene open in the program now, also settings changed there but not calculated; without a window answering, the last calculated picture, with a note saying so |
+| [`4404cca`](https://github.com/thr32423/mb3d-rs/commit/4404cca80b36c54c05efd85391e94d6d1f71b43c) | mcp panel: works with apps that pass no _meta to the panel for the assistant's own calls (Claude's desktop app passes only content and isError there): the kind of result from the call's arguments and the answer's text (the variations' files are listed in it), the slider values read with describe_scene. Tested in Claude's desktop app on Windows: sliders, tap to fly, variations grid, render it, Render full size (the app puts the message into the input for the user to send), Open in Mandelbulb3D, the Navigator's buttons |
+| [`06ac36f`](https://github.com/thr32423/mb3d-rs/commit/06ac36f008a9a0fb98aa250211ae89e291a449d1) | mb3d mcp: the picture panel works in the chat, and Claude can drive the open program. |
+| [`ab445cc`](https://github.com/thr32423/mb3d-rs/commit/ab445cc0e879a35e3ab20e8fc1fd486884390925) | README: Updates for v0.3.21 |
+
 ## [v0.3.21](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.21) · 29 Nov 2026, 19:59 UTC
 
 | Commit | What it does |
