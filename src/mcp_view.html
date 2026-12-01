@@ -164,7 +164,8 @@
   function guess(result) {
     if (!result || result.isError) return null;
     var t = texts(result);
-    if (/^15 variations/.test(t)) {
+    // (any line: a note can come first, e.g. about the open window)
+    if (/^15 variations/m.test(t)) {
       var members = [];
       t.split("\n").forEach(function (l) {
         var m = /^\s*(\d+)\. (.+?\.m3p) \u2014 /.exec(l);
@@ -172,8 +173,8 @@
       });
       return members.length ? { kind: "variations", source: args.file, members: members } : null;
     }
-    if (/^Rendered /.test(t) && args.file) return { kind: "picture", file: args.file, controls: null };
-    if (/^(Navigator:|Moved |Turned |The Navigator|The main window|Opened )/.test(t)) return { kind: "navigator" };
+    if (/^Rendered /m.test(t) && args.file) return { kind: "picture", file: args.file, controls: null };
+    if (/^(Navigator:|Moved |Turned |The Navigator|The main window|Opened )/m.test(t)) return { kind: "navigator" };
     return null;
   }
   function base(path) { return String(path || "").split(/[\\/]/).pop(); }
@@ -285,8 +286,7 @@
     // (linked, the picture already is the program's)
     [undo, full, vars].concat(state.linked ? [] : [open]).forEach(function (b) { bar.appendChild(b); });
     panel.appendChild(bar);
-    note(!canCall ? "" : state.linked
-      ? "Linked with Mandelbulb3D: the sliders change its fields at once, and changes made there show here."
+    note(!canCall ? "" : state.linked ? LINKED
       : "Tap the picture to fly there; the sliders change the scene (a copy: your file stays as it is).");
     if (state.linked) watch();
   }
@@ -327,6 +327,7 @@
       syncSliders();
     }).catch(function () {}).then(function () { stage.classList.remove("working"); size(); });
   }
+  var LINKED = "Linked with Mandelbulb3D: the sliders change its fields at once, and changes made there show here.";
   function syncSliders() {
     SL.forEach(function (d) {
       var inp = document.querySelector('input[data-key="' + d.key + '"]'); if (!inp) return;
@@ -352,7 +353,8 @@
       if (m.scene) { state.scene = m.scene; state.rotation = m.rotation || state.rotation; fillTab(); }
       document.getElementById("pic").src = src(p);
       syncSliders();
-      note("");
+      // (linked: the line saying so stays)
+      note(state.linked ? LINKED : "");
       tell("In the mb3d panel the user " + what + (state.linked ? "; it is in the Mandelbulb3D window's fields now, not calculated there yet" : "") + "; the scene is now " + m.file + " (" +
         SL.map(function (d) { return d.key + " = " + (state.controls[d.key]); }).join(", ") + ").");
     }).catch(failed).then(function () { stage.classList.remove("working"); size(); pump(); });
