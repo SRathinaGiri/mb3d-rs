@@ -48,6 +48,9 @@ changing settings: it says which keys do what (light colours, brightness, fog, d
 and how to change lights and formulas. recent_pictures lists what the user calculated or opened \
 lately in the desktop program, recent_log what happened there; navigator flies the Navigator of \
 the open program window and shows its picture (for spoken wishes like 'fly closer, look left'); \
+file: \"window\" in describe_scene, change_scene, render and variations is the scene open in the \
+program now, with the user's changes there not calculated yet: use it when the user speaks of \
+the picture they have open or settings they just changed in the program; \
 preview_folder shows the files \
 of a folder; formula_help lists formulas and their settings. Pictures and files are written \
 only into the output folder named in the answers. Renders above the size limit need the user's \
@@ -227,7 +230,13 @@ fn handle(opt: &Options, req: &Value) -> Option<Value> {
             let args = params.get("arguments").cloned().unwrap_or(Value::Obj(Vec::new()));
             crate::log::info("mcp", &format!("tool {name} {}", args.to_json()));
             let t0 = Instant::now();
-            let r = call_with_meta(opt, &name, &args);
+            let r = window_file(&args).and_then(|(args, note)| {
+                let (mut c, m) = call_with_meta(opt, &name, &args)?;
+                if let Some(n) = note {
+                    c.insert(0, text(&n));
+                }
+                Ok((c, m))
+            });
             let secs = t0.elapsed().as_secs_f64();
             let (content, meta, is_error) = match r {
                 Ok((c, m)) => {
@@ -285,7 +294,7 @@ fn tools() -> Value {
             "describe_scene",
             "Describe a parameter file",
             "The settings of a Mandelbulb3D parameter file (.m3p, .m3i or text parameters) as `key = value` lines: size, camera, formulas and their values, lights, colours, quality. Use the same keys with change_scene.",
-            schema(&[("file", "string", "the parameter file (a full path)")], &["file"]),
+            schema(&[("file", "string", "the parameter file (a full path), or `window`: what is open in the program's window now, also changes not calculated yet")], &["file"]),
         ),
         tool(
             "change_scene",
@@ -293,7 +302,7 @@ fn tools() -> Value {
             "Writes a copy of a parameter file with changes (the file itself stays as it is): `changes` are `key = value` lines of global keys; or `scene` is the whole scene text from describe_scene, edited (needed for lights and formulas; see scene_guide). The copy goes into the output folder; its path and the changed lines are in the answer.",
             schema(
                 &[
-                    ("file", "string", "the parameter file to start from"),
+                    ("file", "string", "the parameter file to start from, or `window`: what is open in the program's window now, also changes not calculated yet"),
                     ("changes", "string", "`key = value` lines of global keys"),
                     ("scene", "string", "the whole edited scene text (instead of changes)"),
                     ("name", "string", "a name for the copy (without extension); optional"),
@@ -307,7 +316,7 @@ fn tools() -> Value {
             "Calculates the picture of a parameter file (with its shadows, ambient occlusion and other effects) and saves it as PNG in the output folder; the answer shows it (at most 512 pixels). `preview: true` renders a quick small one (640 wide) to judge a change. Without width/height the file's own size is used. Above the size limit (4K by default) ask the user first and pass `confirm_large: true`.",
             schema(
                 &[
-                    ("file", "string", "the parameter file"),
+                    ("file", "string", "the parameter file, or `window`: what is open in the program's window now, also changes not calculated yet"),
                     ("preview", "boolean", "a quick small picture"),
                     ("width", "number", "picture width in pixels (keeps the proportions unless height is given too)"),
                     ("height", "number", "picture height in pixels"),
@@ -321,7 +330,7 @@ fn tools() -> Value {
             "variations",
             "Make random variations",
             "Breeds 15 random variations of a parameter file (Mandelbulb3D's MutaGen: other formulas, values, iterations) and shows them on one sheet. Each is saved as a parameter file in a folder in the output folder; render one of them to see it large.",
-            schema(&[("file", "string", "the parameter file"), ("seed", "number", "a number for repeatable variations; optional")], &["file"]),
+            schema(&[("file", "string", "the parameter file, or `window`: what is open in the program's window now, also changes not calculated yet"), ("seed", "number", "a number for repeatable variations; optional")], &["file"]),
         )),
         tool(
             "scene_guide",
@@ -408,6 +417,34 @@ fn arg_str<'a>(a: &'a Value, k: &str) -> Option<&'a str> {
 
 fn arg_num(a: &Value, k: &str) -> Option<f64> {
     a.get(k).and_then(Value::as_f64).filter(|v| v.is_finite())
+}
+
+/// `file: "window"`: the scene open in the program's window now (with
+/// what is changed there but not calculated yet), saved by the window as
+/// `remote::window_file()`; when no window answers, the last picture
+/// calculated in it (the History), with a note saying so.
+fn window_file(a: &Value) -> Result<(Value, Option<String>), String> {
+    if !arg_str(a, "file").is_some_and(|f| f.eq_ignore_ascii_case("window")) {
+        return Ok((a.clone(), None));
+    }
+    let (path, note) = match crate::remote::request(&crate::remote::Action::Scene) {
+        Ok((p, _)) => (p, None),
+        Err(e) => {
+            let last = crate::history::list().into_iter().find(|e| matches!(e.action, crate::history::Action::Calc));
+            let Some(last) = last else {
+                return Err(format!("{e}; and nothing was calculated in the program yet"));
+            };
+            let p = last.path.display().to_string();
+            let n = format!("Not the open window ({e}): used the last picture calculated in the program, {p}. Changes made in the window since then are not in it.");
+            (p, Some(n))
+        }
+    };
+    let mut fields: Vec<(String, Value)> = match a {
+        Value::Obj(f) => f.iter().filter(|(k, _)| k != "file").cloned().collect(),
+        _ => Vec::new(),
+    };
+    fields.push(("file".into(), s(path)));
+    Ok((Value::Obj(fields), note))
 }
 
 fn load(file: &str) -> Result<(Scene, Vec<String>), String> {

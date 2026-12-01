@@ -44,6 +44,15 @@ pub enum Action {
     /// a parameter file opened in the main window (as the Open dialog
     /// does; the scene open before stays in the History) and calculated
     Load { file: PathBuf },
+    /// the scene as the window's fields have it now (also what is not
+    /// calculated yet) saved as `window_file()`; nothing is changed
+    Scene,
+}
+
+/// Where the window saves its scene for `Action::Scene` (the request
+/// names no path: always this file, written anew each time).
+pub fn window_file() -> PathBuf {
+    folder().join("window.m3p")
 }
 
 /// The files `Load` opens: parameter files only (no animations, no big
@@ -69,6 +78,7 @@ impl Action {
             "look" | "show" | "picture" => Action::Look,
             "to_main" | "view_to_main" => Action::ToMain,
             "calculate" | "render" => Action::Calculate,
+            "scene" | "current" => Action::Scene,
             "load" | "open_file" => {
                 let file = PathBuf::from(v.get("file").and_then(Value::as_str).unwrap_or("").trim());
                 loadable(&file)?;
@@ -90,7 +100,7 @@ impl Action {
                 Action::Turn { dir, degrees }
             }
             "" => return Err("action is missing".into()),
-            other => return Err(format!("unknown action '{other}' (open, move, turn, look, reset, to_main, calculate, load)")),
+            other => return Err(format!("unknown action '{other}' (open, move, turn, look, reset, to_main, calculate, load, scene)")),
         })
     }
 
@@ -102,6 +112,7 @@ impl Action {
             Action::Look => obj([("action", s("look"))]),
             Action::ToMain => obj([("action", s("to_main"))]),
             Action::Calculate => obj([("action", s("calculate"))]),
+            Action::Scene => obj([("action", s("scene"))]),
             Action::Load { file } => obj([("action", s("load")), ("file", s(file.display().to_string()))]),
             Action::Move { dir, steps, fine } => {
                 obj([("action", s("move")), ("direction", s(dir.as_str())), ("steps", Value::Num(*steps as f64)), ("fine", Value::Bool(*fine))])
@@ -244,6 +255,8 @@ mod tests {
         assert_eq!(p(r#"{"action":"move","direction":"Forward","steps":3}"#).unwrap(), Action::Move { dir: "forward".into(), steps: 3, fine: false });
         assert_eq!(p(r#"{"action":"turn","direction":"roll left","degrees":15}"#).unwrap(), Action::Turn { dir: "roll_left".into(), degrees: Some(15.0) });
         assert_eq!(p(r#"{"action":"view_to_main"}"#).unwrap(), Action::ToMain);
+        assert_eq!(p(r#"{"action":"scene"}"#).unwrap(), Action::Scene);
+        assert_eq!(Action::parse(&Action::Scene.to_json()).unwrap(), Action::Scene);
         assert!(p(r#"{"action":"move","direction":"sideways"}"#).is_err());
         assert!(p(r#"{"action":"delete"}"#).is_err());
         // load: parameter files that are there, nothing else

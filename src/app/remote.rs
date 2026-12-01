@@ -42,6 +42,10 @@ pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
             return;
         }
         match Action::parse(&req) {
+            Ok(Action::Scene) => {
+                answer(&id, save_scene(app, ui), None);
+                return;
+            }
             Ok(action) => {
                 crate::log::info("mcp", &format!("window request {}", req.to_json()));
                 app.remote.pending = Some(Pending { id, action, done: false, text: String::new(), since: Instant::now(), finished: 0 });
@@ -103,6 +107,19 @@ fn step(app: &mut Mb3d, ui: &mut Ui) {
         text.push_str("\n(the picture was still being calculated after a minute; this is how far it got)");
     }
     answer(&p.id, Ok(text), pic);
+}
+
+/// `Action::Scene`: the forms' scene (as Calculate 3D would take it) saved
+/// as the window file; the current scene stays as it is.
+fn save_scene(app: &mut Mb3d, ui: &mut Ui) -> Result<String, String> {
+    let saved = app.scene.clone();
+    app.make_scene(ui);
+    let sc = std::mem::replace(&mut app.scene, saved);
+    let p = crate::remote::window_file();
+    std::fs::create_dir_all(folder()).map_err(|e| format!("{}: {e}", folder().display()))?;
+    std::fs::write(&p, crate::m3p::write(&sc)).map_err(|e| format!("{}: {e}", p.display()))?;
+    crate::log::info("mcp", &format!("window scene saved for the assistant: {}", p.display()));
+    Ok(p.display().to_string())
 }
 
 fn main_picture(app: &Mb3d) -> Option<(Vec<u8>, usize, usize)> {
