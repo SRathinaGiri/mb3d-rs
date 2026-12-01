@@ -17,6 +17,9 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 /// The protocol versions this side speaks (the newest first).
+#[path = "mcp_more.rs"]
+mod more;
+
 const PROTOCOLS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 /// The previews returned to the assistant: at most this wide or high.
 const THUMB: usize = 512;
@@ -62,8 +65,12 @@ agreement: ask, then pass confirm_large: true. render with montecarlo: true path
 more natural light; slower). save puts a picture or scene where the user says (png, jpg, m3p): use it for mb3d's files \
 rather than other file tools, it writes on the user's computer directly (the Desktop is \
 %USERPROFILE%\\Desktop on Windows, ~/Desktop elsewhere). \
-animate makes a GIF or AVI: a flight to another scene (make it with change_scene) or a turntable \
-(orbit: true).";
+animate makes a GIF or AVI: a flight to another scene (make it with change_scene), a turntable \
+(orbit: true) or keyframes (keyframes: the next keyframes as changes; saved as an .m3a project too). \
+custom_formula writes a new formula (Pascal, as Mandelbulb3D's JIT formulas) and tests it; \
+import_map makes a picture a numbered map (height maps, surface colour, light maps); export_3d \
+exports the object as a mesh (OBJ, PLY, STL), voxel slices or a depth map; batch renders many \
+files with the same changes.";
 
 /// What the keys of a scene do, for an assistant turning wishes into
 /// settings (the `scene_guide` tool).
@@ -171,6 +178,11 @@ Work in small steps: change, preview, look, adjust.";
 /// Serves requests until the input ends.
 pub fn serve(opt: Options) -> Result<(), String> {
     crate::log::info("mcp", &format!("MCP mode started; output folder {}", opt.output.display()));
+    // the formulas written with custom_formula
+    let own = opt.output.join("Formulas");
+    if own.is_dir() {
+        crate::formulas::add_formula_dir_once(&own);
+    }
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();
     for line in stdin.lock().lines() {
@@ -356,21 +368,25 @@ fn tools() -> Value {
         tool(
             "animate",
             "Make an animation",
-            "Renders an animation as a video: a camera flight from `file` to the scene `to` (everything that differs is blended: camera, lights, colours, formula values; make `to` with change_scene, e.g. a closer zoom or a turned view), or with orbit: true a turntable around the object of `file`. The frames are saved as JPEG pictures in a folder of the output folder, and joined into an animated GIF (small, loops; default) or an AVI video (format: avi; plays in VLC, opens in video editors). The answer shows the frames at a quarter and at the middle. Large animations (many frames or big pictures) need the user's agreement: ask, then pass confirm_large: true.",
+            "Renders an animation as a video: a camera flight from `file` to the scene `to` (everything that differs is blended: camera, lights, colours, formula values; make `to` with change_scene, e.g. a closer zoom or a turned view), or with orbit: true a turntable around the object of `file`, or keyframes as in Mandelbulb3D's animation window: `file` is the first keyframe and `keyframes` the next ones, each {\"changes\": key = value lines put on the keyframe before (e.g. a zoom, a turn, other colours), or \"file\": a parameter file, and \"frames\": the frames from the keyframe before to this one (default 24)}; the motion runs smoothly through them (interpolation: smooth, default, or linear; loop: true goes back to the first), and the project is saved as an .m3a file the program's Animation window opens, or `project`: an .m3a or .m3k file to render. The frames are saved as JPEG pictures in a folder of the output folder, and joined into an animated GIF (small, loops; default) or an AVI video (format: avi; plays in VLC, opens in video editors). The answer shows the frames at a quarter and at the middle. Large animations (many frames or big pictures) need the user's agreement: ask, then pass confirm_large: true.",
             schema(
                 &[
                     ("file", "string", "the scene to start from, or `window`"),
                     ("to", "string", "the scene to fly to (a parameter file); or use orbit"),
                     ("orbit", "boolean", "a whole turn around the object instead of a flight"),
                     ("axis", "string", "orbit: auto (default: the axis of the scene's ground or clouds, else the fractal's axis nearest the picture's up), view (the view's vertical axis, as the program's Turntable button), x, y or z. Look at both frames shown: if the object lies on its side or upside down in either, make it again with another axis"),
-                    ("frames", "number", "number of frames (2 to 600, default 48)"),
+                    ("keyframes", "array", "the keyframes after `file`: objects with changes or file, and frames"),
+                    ("interpolation", "string", "keyframes: smooth (default) or linear"),
+                    ("loop", "boolean", "keyframes: back to the first keyframe at the end"),
+                    ("project", "string", "an animation file (.m3a, .m3k) to render instead of file"),
+                    ("frames", "number", "flight or turntable: number of frames (2 to 600, default 48)"),
                     ("fps", "number", "frames per second (1 to 60, default 24)"),
                     ("width", "number", "frame width in pixels (default 480; height keeps the proportions)"),
                     ("format", "string", "gif (default) or avi"),
                     ("name", "string", "a name for the folder and the video (without extension); optional"),
                     ("confirm_large", "boolean", "the user agreed to a large animation"),
                 ],
-                &["file"],
+                &[],
             ),
         ),
         with_view(tool(
@@ -463,7 +479,10 @@ fn tools() -> Value {
             "Called by mb3d's picture panel, not by the assistant: the small picture of a variation (a parameter file of a variations folder).",
             schema(&[("file", "string", "the variation's parameter file")], &["file"]),
         )),
-    ])
+    ]
+    .into_iter()
+    .chain(more::tools())
+    .collect())
 }
 
 fn arg_str<'a>(a: &'a Value, k: &str) -> Option<&'a str> {
@@ -674,7 +693,7 @@ fn call(opt: &Options, name: &str, a: &Value) -> Result<Vec<Value>, String> {
             let skip = out.len().saturating_sub(n);
             Ok(vec![text(&if out.is_empty() { "The log is empty.".into() } else { out[skip..].join("\n") })])
         }
-        _ => Err(format!("unknown tool {name}")),
+        _ => more::call(opt, name, a).unwrap_or_else(|| Err(format!("unknown tool {name}"))),
     }
 }
 
@@ -1034,16 +1053,57 @@ fn orbit_axis(sc: &Scene, asked: Option<&str>) -> Result<crate::autopilot::Orbit
 /// linear interpolation of keyframes) or of a turntable, rendered at the
 /// size asked for, saved as JPEG pictures and joined into a GIF or AVI.
 fn animate(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
-    let file = arg_str(a, "file").ok_or("file is missing")?;
-    let (start, _) = load(file)?;
-    let n = arg_num(a, "frames").unwrap_or(48.0).round().clamp(2.0, 600.0) as usize;
     let fps = arg_num(a, "fps").unwrap_or(24.0).clamp(1.0, 60.0);
     let format = arg_str(a, "format").unwrap_or("gif").to_ascii_lowercase();
     if format != "gif" && format != "avi" {
         return Err("format: gif or avi".into());
     }
+    // the frames' scenes, and the animation project made of keyframes
+    let mut project: Option<crate::anim::Animation> = None;
+    let (scenes, file): (Vec<Scene>, String) = if let Some(p) = arg_str(a, "project") {
+        let af = crate::animfile::load(&home_path(p))?;
+        let n = af.anim.frame_count();
+        if n < 2 {
+            return Err("the animation has fewer than 2 frames".into());
+        }
+        ((0..n).map(|i| af.anim.frame_scene(i)).collect::<Result<_, _>>()?, p.to_string())
+    } else {
+        let file = arg_str(a, "file").ok_or("file is missing (or give project)")?;
+        let (start, _) = load(file)?;
+        let n = arg_num(a, "frames").unwrap_or(48.0).round().clamp(2.0, 600.0) as usize;
+        let v: Vec<Scene> = if a.get("orbit").and_then(Value::as_bool).unwrap_or(false) {
+            let keys = crate::autopilot::orbit_keyframes_axis(&start, 4, 1, [0.0; 3], orbit_axis(&start, arg_str(a, "axis"))?);
+            let k = keys.len().max(1);
+            (0..n)
+                .map(|i| {
+                    let pos = i as f64 * k as f64 / n as f64;
+                    let j = (pos.floor() as usize).min(k - 1);
+                    crate::anim::interpolate_linear(&keys[j].scene, &keys[(j + 1) % k].scene, pos - j as f64)
+                })
+                .collect()
+        } else if let Some(Value::Arr(keys)) = a.get("keyframes") {
+            let anim = keyframe_animation(&start, keys, a)?;
+            let v = (0..anim.frame_count()).map(|i| anim.frame_scene(i)).collect::<Result<_, _>>()?;
+            project = Some(anim);
+            v
+        } else if let Some(to) = arg_str(a, "to") {
+            let (end, _) = load(to)?;
+            (0..n).map(|i| crate::anim::interpolate_linear(&start, &end, i as f64 / (n - 1) as f64)).collect()
+        } else {
+            return Err("give `to` (the scene to fly to, e.g. made with change_scene), `keyframes`, or orbit: true".into());
+        };
+        (v, file.to_string())
+    };
+    let file = file.as_str();
+    let n = scenes.len();
+    if n < 2 {
+        return Err("fewer than 2 frames".into());
+    }
+    if n > 3000 {
+        return Err(format!("{n} frames are too many for an assistant's animation (at most 3000)"));
+    }
     // the size: `width` (default 480), the proportions of the scene
-    let (w0, h0) = (start.width.max(1) as f64, start.height.max(1) as f64);
+    let (w0, h0) = (scenes[0].width.max(1) as f64, scenes[0].height.max(1) as f64);
     let w = arg_num(a, "width").unwrap_or(480.0).round().clamp(32.0, 7680.0);
     let h = (h0 * w / w0).round().max(16.0);
     let total = n as f64 * w * h;
@@ -1056,23 +1116,6 @@ fn animate(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
     if format == "gif" && (n > 240 || w > 960.0) {
         return Err("a GIF this long or wide gets huge: use format: avi, or at most 240 frames and 960 pixels".into());
     }
-    // the frames' scenes
-    let scenes: Vec<Scene> = if a.get("orbit").and_then(Value::as_bool).unwrap_or(false) {
-        let keys = crate::autopilot::orbit_keyframes_axis(&start, 4, 1, [0.0; 3], orbit_axis(&start, arg_str(a, "axis"))?);
-        let k = keys.len().max(1);
-        (0..n)
-            .map(|i| {
-                let pos = i as f64 * k as f64 / n as f64;
-                let j = (pos.floor() as usize).min(k - 1);
-                crate::anim::interpolate_linear(&keys[j].scene, &keys[(j + 1) % k].scene, pos - j as f64)
-            })
-            .collect()
-    } else if let Some(to) = arg_str(a, "to") {
-        let (end, _) = load(to)?;
-        (0..n).map(|i| crate::anim::interpolate_linear(&start, &end, i as f64 / (n - 1) as f64)).collect()
-    } else {
-        return Err("give `to` (the scene to fly to, e.g. made with change_scene) or orbit: true".into());
-    };
     let stem = clean(arg_str(a, "name").map(String::from).as_deref().unwrap_or(&format!("{} animation", stem_of(file))));
     let dir = (1..10_000)
         .map(|i| opt.output.join(if i == 1 { format!("{stem} frames") } else { format!("{stem} frames {i}") }))
@@ -1127,10 +1170,18 @@ fn animate(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
     } else {
         crate::video::frames_to_avi(&files, fps, &video, &|_, _| {}, &|| false)?;
     }
+    let saved = match &project {
+        Some(anim) => {
+            let p = free_path(&opt.output, &stem, "m3a");
+            crate::animfile::save(&p, anim, &[])?;
+            format!(" The keyframes are saved as {} (opens in the program's Animation window).", p.display())
+        }
+        None => String::new(),
+    };
     let secs = t0.elapsed().as_secs_f64();
     let cut = if files.len() < n { format!(" (stopped by the time limit after {} of {n} frames)", files.len()) } else { String::new() };
     let t = format!(
-        "Made {} with {} frames of {w} x {h} at {fps} frames per second in {secs:.0} s{cut}; the frames are in {}. The pictures are the frames at a quarter and at the middle of it.",
+        "Made {} with {} frames of {w} x {h} at {fps} frames per second in {secs:.0} s{cut}; the frames are in {}. The pictures are the frames at a quarter and at the middle of it.{saved}",
         video.display(),
         files.len(),
         dir.display()
@@ -1141,6 +1192,55 @@ fn animate(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
         out.push(image(&rgb, pw, ph));
     }
     Ok(out)
+}
+
+/// The animation of `start` and the `keyframes` after it (each changes on
+/// the keyframe before, or a file, and the frames to reach it).
+fn keyframe_animation(start: &Scene, keys: &[Value], a: &Value) -> Result<crate::anim::Animation, String> {
+    use crate::anim::{Animation, Interpolation, Keyframe};
+    if keys.is_empty() || keys.len() > 100 {
+        return Err("keyframes: 1 to 100 keyframes after the first".into());
+    }
+    let mut anim = Animation {
+        interpolation: match arg_str(a, "interpolation").map(str::to_ascii_lowercase).as_deref() {
+            Some("linear") => Interpolation::Linear,
+            Some("catmull_rom" | "catmull-rom" | "spline") => Interpolation::CatmullRom,
+            _ => Interpolation::Bezier,
+        },
+        looped: a.get("loop").and_then(Value::as_bool).unwrap_or(false),
+        name: "AI animation".into(),
+        ..Default::default()
+    };
+    anim.set_size_from(start);
+    let mut scenes = vec![start.clone()];
+    let mut counts = Vec::new();
+    for (i, k) in keys.iter().enumerate() {
+        let prev = scenes.last().unwrap().clone();
+        let mut sc = match arg_str(k, "file") {
+            Some(f) => {
+                let mut sc = load(f)?.0;
+                sc.scale_image(start.width.max(1) as f64 / sc.width.max(1) as f64);
+                sc
+            }
+            None => prev,
+        };
+        if let Some(c) = arg_str(k, "changes") {
+            sc = sc.apply(c).map_err(|e| format!("keyframe {}: {e}", i + 2))?;
+        }
+        if arg_str(k, "file").is_none() && arg_str(k, "changes").is_none() {
+            return Err(format!("keyframe {}: give changes or file", i + 2));
+        }
+        counts.push(arg_num(k, "frames").unwrap_or(24.0).round().clamp(1.0, 600.0) as u32);
+        scenes.push(sc);
+    }
+    // (a keyframe holds the frames from it to the next; the last of a loop
+    // goes back to the first as the last step did)
+    let last = *counts.last().unwrap();
+    for (i, sc) in scenes.into_iter().enumerate() {
+        let frames = counts.get(i).copied().unwrap_or(if anim.looped { last } else { 1 });
+        anim.keyframes.push(Keyframe::new(sc, frames));
+    }
+    Ok(anim)
 }
 
 // ---------------------------------------------------------------------------
@@ -1576,11 +1676,11 @@ mod tests {
         assert!(handle(&opt, &json::parse(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#).unwrap()).is_none());
         let list = ask(&opt, r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#);
         let Some(Value::Arr(tools)) = list.get("result").and_then(|r| r.get("tools")) else { panic!() };
-        assert_eq!(tools.len(), 15);
+        assert_eq!(tools.len(), 19);
         // the tools with pictures name the view, and the view is there
         let view = |t: &Value| t.get("_meta").and_then(|m| m.get("ui")).and_then(|u| u.get("resourceUri")).and_then(Value::as_str).map(String::from);
         let with: Vec<&str> = tools.iter().filter(|t| view(t).is_some()).filter_map(|t| t.get("name").and_then(Value::as_str)).collect();
-        assert_eq!(with, ["render", "variations", "preview_folder", "navigator", "adjust", "window_state", "thumbnail"]);
+        assert_eq!(with, ["render", "variations", "preview_folder", "navigator", "adjust", "window_state", "thumbnail", "custom_formula", "import_map", "export_3d", "batch"]);
         // the panel's own tools are hidden from the assistant
         let app_only: Vec<&str> = tools
             .iter()

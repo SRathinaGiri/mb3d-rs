@@ -177,6 +177,14 @@ pub fn add_formula_dir(dir: PathBuf) {
     formula_dirs().locked().insert(0, dir);
 }
 
+/// [`add_formula_dir`] unless the directory is searched already.
+pub fn add_formula_dir_once(dir: &Path) {
+    let mut v = formula_dirs().locked();
+    if !v.iter().any(|d| d == dir) {
+        v.insert(0, dir.to_path_buf());
+    }
+}
+
 /// Loads `<name>.m3f` from the formula directories (cached).
 fn custom_cache() -> &'static Mutex<Vec<Arc<crate::m3f::M3f>>> {
     static CACHE: OnceLock<Mutex<Vec<Arc<crate::m3f::M3f>>>> = OnceLock::new();
