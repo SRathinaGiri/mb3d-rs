@@ -109,6 +109,7 @@ pub mod reflect;
 pub mod remote;
 pub mod render;
 pub mod scene;
+pub mod scene_diff;
 pub mod share;
 pub mod splat;
 pub mod texture;

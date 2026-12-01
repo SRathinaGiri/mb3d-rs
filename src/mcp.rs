@@ -51,6 +51,10 @@ the open program window and shows its picture (for spoken wishes like 'fly close
 file: \"window\" in describe_scene, change_scene, render and variations is the scene open in the \
 program now, with the user's changes there not calculated yet: use it when the user speaks of \
 the picture they have open or settings they just changed in the program; \
+recent_log with kind \"scene\" tells what the user changed in the window, whether it is \
+calculated yet, and what was calculated when (in the keys of the scene text); \
+change_scene with in_window: true puts changes into the open program's window and calculates \
+them there, so the user sees them in the program (the window's undo goes back); \
 preview_folder shows the files \
 of a folder; formula_help lists formulas and their settings. Pictures and files are written \
 only into the output folder named in the answers. Renders above the size limit need the user's \
@@ -299,13 +303,14 @@ fn tools() -> Value {
         tool(
             "change_scene",
             "Change settings and save a copy",
-            "Writes a copy of a parameter file with changes (the file itself stays as it is): `changes` are `key = value` lines of global keys; or `scene` is the whole scene text from describe_scene, edited (needed for lights and formulas; see scene_guide). The copy goes into the output folder; its path and the changed lines are in the answer.",
+            "Writes a copy of a parameter file with changes (the file itself stays as it is): `changes` are `key = value` lines of global keys; or `scene` is the whole scene text from describe_scene, edited (needed for lights and formulas; see scene_guide). The copy goes into the output folder; its path and the changed lines are in the answer. With in_window: true the changes go into the open program's window instead, which calculates them (the answer has its picture).",
             schema(
                 &[
                     ("file", "string", "the parameter file to start from, or `window`: what is open in the program's window now, also changes not calculated yet"),
                     ("changes", "string", "`key = value` lines of global keys"),
                     ("scene", "string", "the whole edited scene text (instead of changes)"),
                     ("name", "string", "a name for the copy (without extension); optional"),
+                    ("in_window", "boolean", "true: put the `changes` into the open program's window instead of a copy; it calculates them there for the user to see (give file: `window`)"),
                 ],
                 &["file"],
             ),
@@ -363,7 +368,7 @@ fn tools() -> Value {
             schema(
                 &[
                     ("lines", "number", "how many lines (default 40)"),
-                    ("kind", "string", "only one kind: ui, calc, message, file, window, console, session, mcp; optional"),
+                    ("kind", "string", "only one kind: scene (what changed in the scene, calculated or not), ui, calc, message, file, window, console, session, mcp; optional"),
                 ],
                 &[],
             ),
@@ -424,11 +429,17 @@ fn arg_num(a: &Value, k: &str) -> Option<f64> {
 /// `remote::window_file()`; when no window answers, the last picture
 /// calculated in it (the History), with a note saying so.
 fn window_file(a: &Value) -> Result<(Value, Option<String>), String> {
-    if !arg_str(a, "file").is_some_and(|f| f.eq_ignore_ascii_case("window")) {
+    let in_window = a.get("in_window").and_then(Value::as_bool).unwrap_or(false);
+    if in_window || !arg_str(a, "file").is_some_and(|f| f.eq_ignore_ascii_case("window")) {
         return Ok((a.clone(), None));
     }
     let (path, note) = match crate::remote::request(&crate::remote::Action::Scene) {
-        Ok((p, _)) => (p, None),
+        // (the path, then what is not calculated yet)
+        Ok((t, _)) => {
+            let (p, rest) = t.split_once('\n').unwrap_or((t.as_str(), ""));
+            let rest = rest.trim();
+            (p.to_string(), (!rest.is_empty()).then(|| format!("The program's window now ({p}):\n{rest}")))
+        }
         Err(e) => {
             let last = crate::history::list().into_iter().find(|e| matches!(e.action, crate::history::Action::Calc));
             let Some(last) = last else {
@@ -508,6 +519,18 @@ fn call(opt: &Options, name: &str, a: &Value) -> Result<Vec<Value>, String> {
             }
             t.push_str(&sc.to_text());
             Ok(vec![text(&t)])
+        }
+        "change_scene" if a.get("in_window").and_then(Value::as_bool).unwrap_or(false) => {
+            if a.get("scene").and_then(Value::as_str).is_some_and(|s| !s.trim().is_empty()) {
+                return Err("in_window takes `changes` (key = value lines), not a whole `scene`".into());
+            }
+            let changes = arg_str(a, "changes").ok_or("in_window needs `changes`: key = value lines")?;
+            let (t, pic) = crate::remote::request(&crate::remote::Action::Apply { changes: changes.to_string() })?;
+            let mut out = vec![text(&t)];
+            if let Some(jpg) = pic {
+                out.push(obj([("type", s("image")), ("data", s(json::base64(&jpg))), ("mimeType", s("image/jpeg"))]));
+            }
+            Ok(out)
         }
         "change_scene" => {
             let file = arg_str(a, "file").ok_or("file is missing")?;

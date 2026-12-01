@@ -65,7 +65,7 @@ fn step(app: &mut Mb3d, ui: &mut Ui) {
     let Some(p) = app.remote.pending.as_ref() else { return };
     let (id, action, done, since) = (p.id.clone(), p.action.clone(), p.done, p.since);
     if !done {
-        let needs_navi = !matches!(action, Action::Calculate | Action::Load { .. });
+        let needs_navi = !matches!(action, Action::Calculate | Action::Load { .. } | Action::Apply { .. });
         if needs_navi && !ui.showing(NAVI) {
             // FormShow takes the main window's view and starts its picture
             ui.show(NAVI);
@@ -92,7 +92,7 @@ fn step(app: &mut Mb3d, ui: &mut Ui) {
     }
     // the answer once the picture is there
     let finished_before = app.remote.pending.as_ref().map_or(0, |p| p.finished);
-    let calculating = if matches!(action, Action::Calculate | Action::Load { .. }) {
+    let calculating = if matches!(action, Action::Calculate | Action::Load { .. } | Action::Apply { .. }) {
         app.eng.running() || app.main.calculating || app.eng.0.out.lock().unwrap().finished == finished_before
     } else {
         app.navi.eng.running()
@@ -101,7 +101,7 @@ fn step(app: &mut Mb3d, ui: &mut Ui) {
         return;
     }
     let p = app.remote.pending.take().unwrap();
-    let pic = if matches!(action, Action::Calculate | Action::Load { .. }) { main_picture(app) } else { super::navi_form::remote_picture(app) };
+    let pic = if matches!(action, Action::Calculate | Action::Load { .. } | Action::Apply { .. }) { main_picture(app) } else { super::navi_form::remote_picture(app) };
     let mut text = p.text;
     if calculating {
         text.push_str("\n(the picture was still being calculated after a minute; this is how far it got)");
@@ -111,15 +111,52 @@ fn step(app: &mut Mb3d, ui: &mut Ui) {
 
 /// `Action::Scene`: the forms' scene (as Calculate 3D would take it) saved
 /// as the window file; the current scene stays as it is.
+/// The answer: the file's path on the first line, then what in it is not
+/// calculated yet.
 fn save_scene(app: &mut Mb3d, ui: &mut Ui) -> Result<String, String> {
-    let saved = app.scene.clone();
-    app.make_scene(ui);
-    let sc = std::mem::replace(&mut app.scene, saved);
+    let sc = super::scene_log::forms_scene(app, ui);
     let p = crate::remote::window_file();
     std::fs::create_dir_all(folder()).map_err(|e| format!("{}: {e}", folder().display()))?;
     std::fs::write(&p, crate::m3p::write(&sc)).map_err(|e| format!("{}: {e}", p.display()))?;
     crate::log::info("mcp", &format!("window scene saved for the assistant: {}", p.display()));
-    Ok(p.display().to_string())
+    let ch = super::scene_log::not_calculated(app, &sc);
+    let mut t = p.display().to_string();
+    if ch.is_empty() {
+        t.push_str("\nNothing changed in the window since its last calculation (or the file opened).");
+    } else {
+        t.push_str("\nChanged in the window since its last calculation, not calculated yet:");
+        for c in ch {
+            t.push_str(&format!("\n  {c}"));
+        }
+    }
+    if app.main.calculating || app.eng.running() {
+        t.push_str("\nThe window is calculating a picture now.");
+    }
+    Ok(t)
+}
+
+/// `Action::Apply`: the changes put into the forms (with the scene they
+/// give now, also what the user changed and did not calculate), logged as
+/// the assistant's, then Calculate 3D.
+pub fn apply(app: &mut Mb3d, ui: &mut Ui, changes: &str) -> Result<String, String> {
+    crate::remote::applicable(changes)?;
+    if app.main.calculating || app.eng.running() {
+        return Err("the window is calculating a picture: wait until it is done, or ask the user to stop it".into());
+    }
+    let before = super::scene_log::forms_scene(app, ui);
+    let after = before.clone().apply(changes)?;
+    let ch = crate::scene_diff::changes(&before, &after);
+    if ch.is_empty() {
+        return Err("these changes change nothing in the window's scene (check the keys with describe_scene)".into());
+    }
+    app.scene = after.clone();
+    app.scene_to_forms(ui);
+    super::scene_log::by_assistant(app, &before, &after);
+    ui.click(super::MAIN, "Button2");
+    Ok(format!(
+        "Put into the program's window, which calculates it now (its undo button goes back):\n  {}",
+        ch.join("\n  ")
+    ))
 }
 
 fn main_picture(app: &Mb3d) -> Option<(Vec<u8>, usize, usize)> {

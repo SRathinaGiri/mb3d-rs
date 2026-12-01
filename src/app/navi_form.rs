@@ -1808,6 +1808,7 @@ pub fn remote(app: &mut Mb3d, ui: &mut Ui, action: &crate::remote::Action) -> Re
         }
         // (answered by the window's idle work without the Navigator)
         Action::Scene => String::new(),
+        Action::Apply { changes } => super::remote::apply(app, ui, changes)?,
         Action::Calculate => {
             ui.click(MAIN, "Button2");
             "The main window calculates its picture.".into()
@@ -1829,7 +1830,7 @@ pub fn remote(app: &mut Mb3d, ui: &mut Ui, action: &crate::remote::Action) -> Re
             format!("Opened {} in the main window; it calculates its picture (the scene open before is in the History).", file.display())
         }
     };
-    if matches!(action, Action::Calculate | Action::Load { .. }) {
+    if matches!(action, Action::Calculate | Action::Load { .. } | Action::Apply { .. }) {
         return Ok(what);
     }
     Ok(format!("{what}{}{}", if what.is_empty() { "" } else { "\n" }, remote_state(app)))

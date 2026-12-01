@@ -46,6 +46,7 @@ pub mod bench_form;
 pub mod texture_form;
 pub mod droste_form;
 pub mod remote;
+pub mod scene_log;
 pub mod util;
 pub mod voxel_form;
 
@@ -97,6 +98,7 @@ pub struct Mb3d {
     pub texture: texture_form::State,
     pub droste: droste_form::State,
     pub remote: remote::State,
+    pub scene_log: scene_log::State,
     pub voxel: voxel_form::State,
     pub btracer: bulbtracer_form::State,
     pub splat: splat_form::State,
@@ -194,6 +196,7 @@ impl Mb3d {
         self.eng.clear();
         main_form::history_kept(self);
         self.scene_to_forms(ui);
+        scene_log::opened(self, path);
         main_form::set_caption(self, ui);
         for n in self.notes.clone() {
             self.message(ui, &n);
@@ -276,6 +279,13 @@ impl App for Mb3d {
             event_log::event(ui, &u);
         }
         event_log::event(ui, e);
+        // (the scene log compares the forms' scene once the user stops)
+        if matches!(
+            e.ev,
+            Ev::Click | Ev::DblClick | Ev::Change | Ev::Select | Ev::UpDown { .. } | Ev::Scroll | Ev::ColorChange | Ev::KeyUp { .. } | Ev::MouseUp { .. } | Ev::Wheel { .. } | Ev::DialogResult(_)
+        ) {
+            scene_log::touched(self);
+        }
         match e.form.as_str() {
             MAIN => main_form::event(self, ui, e),
             "FormulaGUIForm" => formula_form::event(self, ui, e),
@@ -355,6 +365,7 @@ impl App for Mb3d {
         bench_form::idle(self, ui);
         droste_form::idle(self, ui);
         remote::idle(self, ui);
+        scene_log::idle(self, ui);
         history_form::idle(self, ui);
         log_form::idle(self, ui);
     }
@@ -509,6 +520,7 @@ pub fn build(args: &[String]) -> Result<Option<(Ui, Mb3d)>, String> {
         texture: Default::default(),
         droste: Default::default(),
         remote: Default::default(),
+        scene_log: Default::default(),
         voxel: voxel_form::State::default(),
         btracer: bulbtracer_form::State::default(),
         splat: splat_form::State::default(),

@@ -3028,6 +3028,8 @@ fn button2_click(app: &mut Mb3d, ui: &mut Ui) {
     app.make_scene(ui);
     let title = stem(&app.title);
     app.main.history_file = crate::appdirs::store_history(&app.scene, &title);
+    let at = app.main.history_file.clone();
+    super::scene_log::calculated(app, at.as_deref());
     history_kept(app);
     calc_mand(app, ui, true);
 }
