@@ -2014,7 +2014,31 @@ files of a folder, newest first, on one numbered sheet),
 `preview` renders 640 wide), `variations` (a MutaGen generation, 15
 members saved as .m3p, their contact sheet returned), `recent_pictures`
 (the History, newest first) and `recent_log` (the log's newest lines,
-optionally of one kind). Files are written only into the output folder
+optionally of one kind). `file: "window"` is the scene open in the
+desktop program, including fields changed but not calculated: the window
+answers through files in the data folder's `Remote` folder
+(`src/remote.rs`, `src/app/remote.rs`; Prefs `AiWindowControl=0` turns it
+off) by saving its forms' scene; `change_scene` with `in_window: true` sets
+the window's fields and calculates. The window logs scene changes (kind
+`scene`, `src/app/scene_log.rs`, diff in `src/scene_diff.rs`): changed and
+not calculated yet, calculated and what changed since the last
+calculation, opened, changed by the assistant. The picture panel (MCP
+Apps, `src/mcp_view.html`) shows the scene's settings in the program's
+tabs; when its picture came from the window it is linked: a change in the
+panel goes into the window's fields (not calculated), and the panel
+follows the window through the panel-only tool `window_state` (a
+fingerprint of the scene, asked about once a second). In scene text,
+`[light N]` and `[formula N]` change one light or formula in place,
+`[formula N+1]` adds one and `remove_formula = N` removes one. `render`
+with `montecarlo` path traces (`mc::pass` until the rays asked for, 64,
+or 16 for a preview, then the noise filter); `save` copies a picture
+(PNG or JPG, converted) or a scene (.m3p) to a folder or file the user
+names, never over a file without `overwrite`; `animate` makes a flight to
+another scene (`anim::interpolate_linear`) or a turntable
+(`autopilot::orbit_keyframes_axis`, around the ground's or clouds' axis,
+else the fractal's z when it points up, else the axis nearest the
+picture's up) as a GIF or an MJPEG AVI, keeping the frames as JPEGs;
+above 60 megapixels in all it needs `confirm_large`. Files are written only into the output folder
 (`AI` in the data folder, `--output`), nothing is deleted; a picture above
 `--max-pixels` (3840 x 2160) needs `confirm_large: true`, which the
 instructions tell the assistant to ask the user for; a calculation stops
