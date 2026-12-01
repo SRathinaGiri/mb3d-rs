@@ -639,10 +639,17 @@ you check further on your own:
   calculate yet, and can change it there. Its picture in the chat has the
   program's settings in tabs, linked both ways with the open window. Ask
   it for a Monte Carlo render, a turntable or a flight as a GIF or video,
-  or to save a picture or scene where you want it. The **AI** button
+  or to save a picture or scene where you want it. It can also write a
+  new formula and test it, turn a picture into a height or colour map,
+  export the object as a 3D mesh, voxel slices or a depth map, render a
+  whole folder with the same changes, and make keyframe animations that
+  open in the Animation window. A long job stops when you stop it in the
+  assistant's app. The **AI** button
   on the Prefs tab connects it with a click (or `mb3d mcp --setup`). mb3d stays offline (the assistant's app starts it on your
-  computer), writes only into the `AI` folder and never deletes anything;
-  pictures above 4K need your agreement.
+  computer) and never deletes anything. It writes into the `AI` folder;
+  only a formula or map you ask it to install, or a file you ask it to
+  save elsewhere, goes outside it. Pictures above 4K and other large jobs
+  need your agreement.
 * **A log of everything** behind the page icon of the title bar: every
   click, setting and typed value, every calculation with its stages and
   times, files opened and saved, windows, messages, warnings and errors,
