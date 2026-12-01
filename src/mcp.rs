@@ -59,7 +59,9 @@ preview_folder shows the files \
 of a folder; formula_help lists formulas and their settings. Pictures and files are written \
 only into the output folder named in the answers. Renders above the size limit need the user's \
 agreement: ask, then pass confirm_large: true. render with montecarlo: true path traces (softer, \
-more natural light; slower). save puts a picture or scene where the user says (png, jpg, m3p). \
+more natural light; slower). save puts a picture or scene where the user says (png, jpg, m3p): use it for mb3d's files \
+rather than other file tools, it writes on the user's computer directly (the Desktop is \
+%USERPROFILE%\\Desktop on Windows, ~/Desktop elsewhere). \
 animate makes a GIF or AVI: a flight to another scene (make it with change_scene) or a turntable \
 (orbit: true).";
 
@@ -340,7 +342,7 @@ fn tools() -> Value {
         tool(
             "save",
             "Save a picture or scene where the user says",
-            "Copies a picture (PNG or JPG) or a scene (parameter file, or `window`: the open program's scene) to the place the user named: a folder, or a full file name. The extension (or `format`) says what is written: png, jpg (a PNG is converted) or m3p (a scene, MB3D's parameter file). An existing file is not replaced: ask the user, then pass overwrite: true. The folder must exist.",
+            "Use this to save mb3d's pictures and scenes where the user wants them (Desktop, Pictures, any folder): it runs on the user's computer, beside mb3d, and needs no folder access or upload, so prefer it to other file tools for these files. Copies a picture (PNG or JPG) or a scene (parameter file, or `window`: the open program's scene) to the place the user named: a folder, or a full file name. The extension (or `format`) says what is written: png, jpg (a PNG is converted) or m3p (a scene, MB3D's parameter file). An existing file is not replaced: ask the user, then pass overwrite: true. The folder must exist.",
             schema(
                 &[
                     ("file", "string", "what to save: a picture or parameter file (e.g. one the other tools made), or `window`"),
@@ -360,6 +362,7 @@ fn tools() -> Value {
                     ("file", "string", "the scene to start from, or `window`"),
                     ("to", "string", "the scene to fly to (a parameter file); or use orbit"),
                     ("orbit", "boolean", "a whole turn around the object instead of a flight"),
+                    ("axis", "string", "orbit: auto (default: the axis of the scene's ground or clouds, else the fractal's axis nearest the picture's up), view (the view's vertical axis, as the program's Turntable button), x, y or z. Look at the middle frame: if the object lies on its side or upside down, make it again with another axis (Mandelbulbs usually turn around z)"),
                     ("frames", "number", "number of frames (2 to 600, default 48)"),
                     ("fps", "number", "frames per second (1 to 60, default 24)"),
                     ("width", "number", "frame width in pixels (default 480; height keeps the proportions)"),
@@ -915,6 +918,20 @@ fn picture_rgb(path: &Path) -> Result<(Vec<u8>, usize, usize), String> {
     Ok((rgb, img.width, img.height))
 }
 
+/// A path with the user's home folder written as `~`, `%USERPROFILE%` or
+/// `$HOME` at its start made whole.
+fn home_path(p: &str) -> PathBuf {
+    let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(PathBuf::from);
+    for prefix in ["~", "%USERPROFILE%", "%userprofile%", "$HOME"] {
+        if let (Some(rest), Some(h)) = (p.strip_prefix(prefix), home.as_ref()) {
+            if rest.is_empty() || rest.starts_with(['/', '\\']) {
+                return h.join(rest.trim_start_matches(['/', '\\']));
+            }
+        }
+    }
+    PathBuf::from(p)
+}
+
 fn ext_of(p: &Path) -> String {
     p.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default()
 }
@@ -930,7 +947,7 @@ fn save(a: &Value) -> Result<Vec<Value>, String> {
         return Err(format!("{file}: no such file"));
     }
     let picture = matches!(ext_of(src).as_str(), "png" | "jpg" | "jpeg" | "bmp");
-    let mut dest = PathBuf::from(to);
+    let mut dest = home_path(to);
     if dest.is_dir() {
         // (into a folder: under the file's own name; the open program's
         // scene is called "window": give a file name for another)
@@ -984,6 +1001,32 @@ fn save(a: &Value) -> Result<Vec<Value>, String> {
     Ok(vec![text(&format!("Saved the {done} as {}", dest.display()))])
 }
 
+/// The axis of `animate`'s turntable: `view` the view's vertical axis (the
+/// program's Turntable button), `x`/`y`/`z` the fractal's own. By default
+/// the axis the scene's ground plane or cloud layer lies across (they lie
+/// flat in the scene's world: that is its up), else the fractal's axis
+/// nearest to the picture's up, so a view from above turns the object
+/// around itself instead of tumbling it.
+fn orbit_axis(sc: &Scene, asked: Option<&str>) -> Result<crate::autopilot::OrbitAxis, String> {
+    use crate::autopilot::OrbitAxis;
+    Ok(match asked.map(|s| s.to_ascii_lowercase()).as_deref() {
+        Some("view") => OrbitAxis::Yaw,
+        Some("x") => OrbitAxis::WorldX,
+        Some("y") => OrbitAxis::WorldY,
+        Some("z") => OrbitAxis::WorldZ,
+        None | Some("auto") => {
+            let flat = sc.ground.map(|g| g.axis).or(sc.clouds.map(|c| c.axis));
+            if let Some(k) = flat.filter(|k| *k < 3) {
+                return Ok([OrbitAxis::WorldX, OrbitAxis::WorldY, OrbitAxis::WorldZ][k as usize]);
+            }
+            let up = sc.vgrads[1];
+            let k = (0..3).max_by(|&i, &j| up[i].abs().total_cmp(&up[j].abs())).unwrap_or(1);
+            [OrbitAxis::WorldX, OrbitAxis::WorldY, OrbitAxis::WorldZ][k]
+        }
+        Some(other) => return Err(format!("axis '{other}': auto, view, x, y or z")),
+    })
+}
+
 /// The `animate` tool: the frames of a flight between two scenes (MB3D's
 /// linear interpolation of keyframes) or of a turntable, rendered at the
 /// size asked for, saved as JPEG pictures and joined into a GIF or AVI.
@@ -1012,7 +1055,7 @@ fn animate(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
     }
     // the frames' scenes
     let scenes: Vec<Scene> = if a.get("orbit").and_then(Value::as_bool).unwrap_or(false) {
-        let keys = crate::anim::orbit_keyframes(&start, 4, 1);
+        let keys = crate::autopilot::orbit_keyframes_axis(&start, 4, 1, [0.0; 3], orbit_axis(&start, arg_str(a, "axis"))?);
         let k = keys.len().max(1);
         (0..n)
             .map(|i| {
