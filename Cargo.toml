@@ -60,6 +60,10 @@ required-features = ["gui"]
 # --no-default-features (without these lines `cargo test
 # --no-default-features` stops at them)
 [[example]]
+name = "remotecheck"
+required-features = ["gui"]
+
+[[example]]
 name = "navlatency"
 required-features = ["gui", "gpu"]
 
