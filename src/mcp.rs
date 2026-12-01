@@ -13,6 +13,8 @@
 use crate::json::{self, obj, s, Value};
 use crate::scene::Scene;
 use std::io::{BufRead, Write};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::Mutex;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -49,19 +51,19 @@ change_scene writes a copy with changes; render calculates a picture (preview: t
 small one) and shows it to you, so you can judge it and adjust. Read scene_guide once before \
 changing settings: it says which keys do what (light colours, brightness, fog, detail, camera) \
 and how to change lights and formulas. recent_pictures lists what the user calculated or opened \
-lately in the desktop program, recent_log what happened there; navigator flies the Navigator of \
-the open program window and shows its picture (for spoken wishes like 'fly closer, look left'); \
+lately in the desktop program, recent_log what happened there; window is the Mandelbulb3D \
+window the user has open: its status, changes put into it and calculated there for the user to \
+see (action apply; the window's undo goes back), its Navigator flown (for spoken wishes like \
+'fly closer, look left'); \
 file: \"window\" in describe_scene, change_scene, render and variations is the scene open in the \
 program now, with the user's changes there not calculated yet: use it when the user speaks of \
 the picture they have open or settings they just changed in the program; \
 recent_log with kind \"scene\" tells what the user changed in the window, whether it is \
 calculated yet, and what was calculated when (in the keys of the scene text); \
-change_scene with in_window: true puts changes into the open program's window and calculates \
-them there, so the user sees them in the program (the window's undo goes back); \
 preview_folder shows the files \
 of a folder; formula_help lists formulas and their settings. Pictures and files are written \
 only into the output folder named in the answers. Renders above the size limit need the user's \
-agreement: ask, then pass confirm_large: true. render with montecarlo: true path traces (softer, \
+agreement: ask, then pass confirm_large: true (some apps ask the user themselves). render with montecarlo: true path traces (softer, \
 more natural light; slower). save puts a picture or scene where the user says (png, jpg, m3p): use it for mb3d's files \
 rather than other file tools, it writes on the user's computer directly (the Desktop is \
 %USERPROFILE%\\Desktop on Windows, ~/Desktop elsewhere). \
@@ -77,14 +79,26 @@ files with the same changes.";
 pub(crate) const GUIDE: &str = "\
 How to change a scene (mb3d scene text, as describe_scene shows it)
 
-Two ways with change_scene:
-- `changes`: `key = value` lines of GLOBAL keys only (the lines before the first [formula] or
-  [light] section). Everything else stays.
-- `scene`: the WHOLE scene text from describe_scene with your edits. Use this for anything in
-  [formula] or [light] sections: in `changes` a [light] section switches off every light not
-  listed, and a [formula] section adds a formula instead of changing one.
+`changes` (change_scene, and the window tool's apply) are `key = value` lines; everything not
+named stays as it is:
+- GLOBAL keys (the lines before the first [formula] or [light] section) as they are. Write
+  them FIRST: every line after a section header belongs to that light or formula.
+- One light: a `[light N]` section (N = 1..6, the light's slot) and under it only the keys to
+  change, e.g.
+    [light 2]
+    color = #FFB868
+    amplitude = 1.4
+  `on = true` / `on = false` switches the light on or off; a light that was off comes on with
+  the keys given. The other lights stay.
+- One formula: a `[formula N]` section (N = its place in the hybrid, from 1) with the keys to
+  change (name, iterations, its own values). `[formula N]` with N one past the last adds a
+  formula there (give its name); the global line `remove_formula = N` takes one out.
+- Do NOT write a bare `[light]` or `[formula]` (without a number) in `changes`: a bare [light]
+  starts the list of lights anew (all others go off), a bare [formula] adds a formula.
+change_scene also takes `scene`: the WHOLE scene text from describe_scene with your edits, for
+rebuilding everything at once; seldom needed.
 
-Lights ([light] sections, up to 6; `slot` keeps MB3D's numbering)
+Lights ([light N]; describe_scene shows them as [light] sections with `slot`)
 - color = #RRGGBB: warmer = toward orange (#FFB868), cooler = toward blue (#A8C8FF).
 - amplitude: the light's strength (brighter / darker).
 - x_angle, y_angle: the direction the light comes from, in degrees.
@@ -169,11 +183,148 @@ Two objects (not in MB3D): with de_combination (min = union, max = intersection,
   part2_scale (1 = as is).
 HDR lighting: background_image = a .hdr picture (with background_direct = false) lights a
   montecarlo render; its sun becomes a light with soft shadows.
-Formulas ([formula] sections, up to 6, an alternating hybrid)
+Formulas ([formula N], up to 6, an alternating hybrid)
 - name, iterations, and the formula's own values (formula_help NAME lists them). Small changes
   of a formula value can change the shape a lot; preview after each.
+The open program: file: `window` is its scene (also what the user has not calculated yet);
+  the window tool's apply puts changes into it (the same lines as above) and calculates them
+  there; recent_log with kind scene tells what the user changed there.
 
 Work in small steps: change, preview, look, adjust.";
+
+/// What the reader thread and the running tool share.
+struct Session {
+    /// the client asks the user for us (`elicitation`)
+    elicits: bool,
+    /// the running call's id (as JSON) and its progress token
+    current: Option<String>,
+    progress: Option<Value>,
+    /// calls the client cancelled before they started
+    cancelled: Vec<String>,
+    /// the client's answers to our own requests (id, answer)
+    answers: Vec<(String, Value)>,
+    asked: u64,
+}
+
+static SESSION: Mutex<Session> =
+    Mutex::new(Session { elicits: false, current: None, progress: None, cancelled: Vec::new(), answers: Vec::new(), asked: 0 });
+/// The client cancelled the running call.
+static STOP: AtomicBool = AtomicBool::new(false);
+/// The running call reports its progress; when it last did (ms since the start).
+static PROGRESS: AtomicBool = AtomicBool::new(false);
+static PROGRESS_AT: AtomicU64 = AtomicU64::new(0);
+
+fn session() -> std::sync::MutexGuard<'static, Session> {
+    SESSION.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// The user stopped the running call in the assistant's app
+/// (`notifications/cancelled`): the tools' calculations end as at their
+/// time limit.
+pub(crate) fn cancelled() -> bool {
+    STOP.load(Ordering::Relaxed)
+}
+
+fn send_line(v: &Value) {
+    let mut out = std::io::stdout().lock();
+    let _ = writeln!(out, "{}", v.to_json());
+    let _ = out.flush();
+}
+
+/// How far the running call is, for apps that show it (at most once a
+/// second; only when the call came with a progress token).
+pub(crate) fn progress(done: usize, total: usize, what: &str) {
+    if !PROGRESS.load(Ordering::Relaxed) {
+        return;
+    }
+    static START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+    let now = START.get_or_init(Instant::now).elapsed().as_millis() as u64 + 1000;
+    let last = PROGRESS_AT.load(Ordering::Relaxed);
+    if now < last + 1000 || PROGRESS_AT.compare_exchange(last, now, Ordering::Relaxed, Ordering::Relaxed).is_err() {
+        return;
+    }
+    let Some(token) = session().progress.clone() else { return };
+    send_line(&obj([
+        ("jsonrpc", s("2.0")),
+        ("method", s("notifications/progress")),
+        ("params", obj([("progressToken", token), ("progress", Value::Num(done as f64)), ("total", Value::Num(total.max(1) as f64)), ("message", s(what))])),
+    ]));
+}
+
+/// The user asked in the assistant's app itself (MCP elicitation), where
+/// it can: Some(agreed), or None when the app cannot ask (then the
+/// assistant asks in the chat, as before).
+pub(crate) fn ask_user(message: &str) -> Option<bool> {
+    let id = {
+        let mut se = session();
+        if !se.elicits {
+            return None;
+        }
+        se.asked += 1;
+        format!("mb3d-ask-{}", se.asked)
+    };
+    send_line(&obj([
+        ("jsonrpc", s("2.0")),
+        ("id", s(id.as_str())),
+        ("method", s("elicitation/create")),
+        ("params", obj([("message", s(message)), ("requestedSchema", obj([("type", s("object")), ("properties", Value::Obj(Vec::new()))]))])),
+    ]));
+    crate::log::info("mcp", &format!("asked the user: {message}"));
+    let t0 = Instant::now();
+    while t0.elapsed() < Duration::from_secs(600) && !cancelled() {
+        let got = {
+            let mut se = session();
+            se.answers.iter().position(|(i, _)| *i == id).map(|i| se.answers.remove(i).1)
+        };
+        if let Some(v) = got {
+            // (an app that says it asks and then cannot: as if it could not)
+            let action = v.get("result").and_then(|r| r.get("action")).and_then(Value::as_str)?;
+            crate::log::info("mcp", &format!("the user's answer: {action}"));
+            return Some(action == "accept");
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    Some(false)
+}
+
+/// The user's agreement to something large: `confirm_large` of the call,
+/// or the user asked directly. Ok(false): not agreed yet, the assistant
+/// is to ask (the caller's own message says so).
+pub(crate) fn agreed(a: &Value, what: &str) -> Result<bool, String> {
+    if a.get("confirm_large").and_then(Value::as_bool).unwrap_or(false) {
+        return Ok(true);
+    }
+    match ask_user(&format!("{what} Go on?")) {
+        Some(true) => Ok(true),
+        Some(false) => Err(format!("the user said no ({what})")),
+        None => Ok(false),
+    }
+}
+
+/// A line of the input the reader thread deals with itself, while a tool
+/// runs: a call cancelled, an answer to a question of ours.
+fn routed(v: &Value) -> bool {
+    match v.get("method").and_then(Value::as_str) {
+        Some("notifications/cancelled") => {
+            if let Some(id) = v.get("params").and_then(|p| p.get("requestId")).map(Value::to_json) {
+                let mut se = session();
+                if se.current.as_deref() == Some(id.as_str()) {
+                    STOP.store(true, Ordering::Relaxed);
+                } else {
+                    se.cancelled.push(id);
+                }
+            }
+            true
+        }
+        None if v.get("id").is_some() && (v.get("result").is_some() || v.get("error").is_some()) => {
+            if let Some(id) = v.get("id").and_then(Value::as_str) {
+                session().answers.push((id.to_string(), v.clone()));
+            }
+            true
+        }
+        _ => false,
+    }
+}
 
 /// Serves requests until the input ends.
 pub fn serve(opt: Options) -> Result<(), String> {
@@ -183,20 +334,31 @@ pub fn serve(opt: Options) -> Result<(), String> {
     if own.is_dir() {
         crate::formulas::add_formula_dir_once(&own);
     }
-    let stdin = std::io::stdin();
-    let mut out = std::io::stdout().lock();
-    for line in stdin.lock().lines() {
-        let line = line.map_err(|e| format!("standard input: {e}"))?;
-        if line.trim().is_empty() {
-            continue;
+    // the input is read beside the work, so that a running call can be
+    // cancelled and the user's answers reach it
+    let (tx, rx) = std::sync::mpsc::channel::<Result<Value, String>>();
+    std::thread::spawn(move || {
+        for line in std::io::stdin().lock().lines() {
+            let Ok(line) = line else { break };
+            if line.trim().is_empty() {
+                continue;
+            }
+            let v = json::parse(&line);
+            if v.as_ref().is_ok_and(routed) {
+                continue;
+            }
+            if tx.send(v).is_err() {
+                break;
+            }
         }
-        let reply = match json::parse(&line) {
+    });
+    for req in rx {
+        let reply = match req {
             Ok(req) => handle(&opt, &req),
             Err(e) => Some(error_reply(Value::Null, -32700, &format!("parse error: {e}"))),
         };
         if let Some(r) = reply {
-            writeln!(out, "{}", r.to_json()).map_err(|e| format!("standard output: {e}"))?;
-            out.flush().map_err(|e| format!("standard output: {e}"))?;
+            send_line(&r);
         }
     }
     crate::log::info("mcp", "MCP mode ended (the assistant closed it)");
@@ -221,6 +383,15 @@ fn handle(opt: &Options, req: &Value) -> Option<Value> {
     };
     Some(match method {
         "initialize" => {
+            session().elicits = params.get("capabilities").and_then(|c| c.get("elicitation")).is_some();
+            crate::log::info(
+                "mcp",
+                &format!(
+                    "the assistant's app: {}; it can: {}",
+                    params.get("clientInfo").map(Value::to_json).unwrap_or_default(),
+                    params.get("capabilities").map(Value::to_json).unwrap_or_default()
+                ),
+            );
             let asked = params.get("protocolVersion").and_then(Value::as_str).unwrap_or(PROTOCOLS[0]);
             let version = if PROTOCOLS.contains(&asked) { asked } else { PROTOCOLS[0] };
             result_reply(
@@ -249,7 +420,24 @@ fn handle(opt: &Options, req: &Value) -> Option<Value> {
         "tools/call" => {
             let name = params.get("name").and_then(Value::as_str).unwrap_or("").to_string();
             let args = params.get("arguments").cloned().unwrap_or(Value::Obj(Vec::new()));
-            crate::log::info("mcp", &format!("tool {name} {}", args.to_json()));
+            // (the panel's looks, every second, stay out of the log)
+            let quiet = matches!(name.as_str(), "window_state" | "thumbnail");
+            if !quiet {
+                crate::log::info("mcp", &format!("tool {name} {}", args.to_json()));
+            }
+            let key = id.to_json();
+            {
+                let mut se = session();
+                if let Some(i) = se.cancelled.iter().position(|c| *c == key) {
+                    se.cancelled.remove(i);
+                    crate::log::info("mcp", &format!("tool {name}: cancelled before it started"));
+                    return None;
+                }
+                se.current = Some(key);
+                se.progress = params.get("_meta").and_then(|m| m.get("progressToken")).cloned();
+                PROGRESS.store(se.progress.is_some(), Ordering::Relaxed);
+                STOP.store(false, Ordering::Relaxed);
+            }
             let t0 = Instant::now();
             let r = window_file(&args).and_then(|(args, note)| {
                 let (mut c, m) = call_with_meta(opt, &name, &args)?;
@@ -259,13 +447,29 @@ fn handle(opt: &Options, req: &Value) -> Option<Value> {
                 Ok((c, m))
             });
             let secs = t0.elapsed().as_secs_f64();
+            let stopped = {
+                let mut se = session();
+                se.current = None;
+                se.progress = None;
+                PROGRESS.store(false, Ordering::Relaxed);
+                STOP.swap(false, Ordering::Relaxed)
+            };
+            if stopped {
+                // (a cancelled call gets no answer)
+                crate::log::info("mcp", &format!("tool {name} stopped by the user after {secs:.1} s"));
+                return None;
+            }
             let (content, meta, is_error) = match r {
                 Ok((c, m)) => {
-                    crate::log::info("mcp", &format!("tool {name} done in {secs:.1} s"));
+                    if !quiet {
+                        crate::log::info("mcp", &format!("tool {name} done in {secs:.1} s"));
+                    }
                     (c, m, false)
                 }
                 Err(e) => {
-                    crate::log::warn("mcp", &format!("tool {name}: {e}"));
+                    if !quiet {
+                        crate::log::warn("mcp", &format!("tool {name}: {e}"));
+                    }
                     (vec![text(&e)], None, true)
                 }
             };
@@ -320,14 +524,13 @@ fn tools() -> Value {
         tool(
             "change_scene",
             "Change settings and save a copy",
-            "Writes a copy of a parameter file with changes (the file itself stays as it is): `changes` are `key = value` lines of global keys; or `scene` is the whole scene text from describe_scene, edited (needed for lights and formulas; see scene_guide). The copy goes into the output folder; its path and the changed lines are in the answer. With in_window: true the changes go into the open program's window instead, which calculates them (the answer has its picture).",
+            "Writes a copy of a parameter file with changes (the file itself stays as it is): `changes` are `key = value` lines: global keys, and [light N] / [formula N] sections that change one light or formula in place (see scene_guide); or `scene` is the whole scene text from describe_scene, edited. The copy goes into the output folder; its path and the changed lines are in the answer. To change what is open in the program's window itself, use the window tool (action apply).",
             schema(
                 &[
                     ("file", "string", "the parameter file to start from, or `window`: what is open in the program's window now, also changes not calculated yet"),
-                    ("changes", "string", "`key = value` lines of global keys"),
+                    ("changes", "string", "`key = value` lines; [light N] / [formula N] sections for one light or formula"),
                     ("scene", "string", "the whole edited scene text (instead of changes)"),
                     ("name", "string", "a name for the copy (without extension); optional"),
-                    ("in_window", "boolean", "true: put the `changes` into the open program's window instead of a copy; it calculates them there for the user to see (give file: `window`)"),
                 ],
                 &["file"],
             ),
@@ -398,7 +601,7 @@ fn tools() -> Value {
         tool(
             "scene_guide",
             "How to change scene settings",
-            "Which scene keys do what (light colours and strength, fog, background, camera, detail, effects, formulas) and how to change lights and formulas safely. Read it once before using change_scene.",
+            "Which scene keys do what (light colours and strength, fog, background, camera, detail, effects, formulas) and how to change one light or formula in place. Read it once before changing settings.",
             schema(&[], &[]),
         ),
         tool(
@@ -432,12 +635,14 @@ fn tools() -> Value {
             ),
         ),
         with_view(tool(
-            "navigator",
-            "Fly the Navigator in the open program",
-            "Drives the Navigator of the Mandelbulb3D window the user has open (it opens with the main window's view when it is closed) and shows you its picture afterwards. action: open, look (the picture and position only), move (direction forward, back, left, right, up, down; steps, default 1, each a step of the Navigator's width that shrinks near the surface; fine: an eighth), turn (direction left, right, up, down, roll_left, roll_right; degrees, default the Navigator's angle), reset (the main window's view again), to_main (the Navigator's view into the main window), calculate (the main window's Calculate 3D, its picture in the answer), load (file: a parameter file opened in the main window and calculated, e.g. one you changed or rendered; the scene open before stays in the program's History). For spoken wishes: 'fly closer' is move forward, 'look left' turn left. Change one thing at a time and look at the picture before the next step.",
+            "window",
+            "The open Mandelbulb3D window",
+            "Everything done in the Mandelbulb3D window the user has open, in one tool. action: status (is it open, is it calculating, what the user changed there and has not calculated yet); apply (changes: `key = value` lines as change_scene takes them, also [light N] / [formula N] sections, put into the window's fields and calculated there, so the user sees it in the program; its undo button goes back; calculate: false only fills the fields); calculate (the main window's Calculate 3D, its picture in the answer); load (file: a parameter file opened in the main window and calculated, e.g. one you changed or rendered; the scene open before stays in the program's History). The Navigator (it opens with the main window's view when it is closed, and its picture comes back): open, look (the picture and position only), move (direction forward, back, left, right, up, down; steps, default 1, each a step of the Navigator's width that shrinks near the surface; fine: an eighth), turn (direction left, right, up, down, roll_left, roll_right; degrees, default the Navigator's angle), reset (the main window's view again), to_main (the Navigator's view into the main window). For spoken wishes: 'fly closer' is move forward, 'look left' turn left. Change one thing at a time and look at the picture before the next step. To read the window's scene use file: `window` with describe_scene, render and the other tools.",
             schema(
                 &[
-                    ("action", "string", "open, look, move, turn, reset, to_main, calculate or load"),
+                    ("action", "string", "status, apply, calculate, load, open, look, move, turn, reset or to_main"),
+                    ("changes", "string", "apply: `key = value` lines (and [light N] / [formula N] sections)"),
+                    ("calculate", "boolean", "apply: false puts the changes into the fields without calculating (default true)"),
                     ("file", "string", "load: the parameter file (.m3p, .m3i, .m3s; a full path)"),
                     ("direction", "string", "for move: forward, back, left, right, up, down; for turn: left, right, up, down, roll_left, roll_right"),
                     ("steps", "number", "move: how many steps (1 to 50, default 1)"),
@@ -463,6 +668,8 @@ fn tools() -> Value {
                     ("width", "number", "the picture's width (160 to 1280, default 640)"),
                     ("changes", "string", "key = value lines of the panel's setting tabs; [light N] and [formula N] sections change that light or formula in place"),
                     ("scene", "string", "a whole scene text to go back to (the panel's undo)"),
+                    ("undo_from", "string", "linked undo: the scene text after the panel's step"),
+                    ("undo_to", "string", "linked undo: the scene text before it (only what differs goes back)"),
                 ],
                 &["file"],
             ),
@@ -471,7 +678,7 @@ fn tools() -> Value {
             "window_state",
             "Whether the program's scene changed",
             "Called by mb3d's picture panel, not by the assistant: the fingerprint of the scene in the open program's window (it changes with any setting).",
-            schema(&[], &[]),
+            schema(&[("panel", "string", "the text of the answer the panel shows (then also: calculating, and whether it is the newest linked picture)")], &[]),
         )),
         app_only(tool(
             "thumbnail",
@@ -542,6 +749,58 @@ fn is_window(file: &str) -> bool {
     Path::new(file) == crate::remote::window_file()
 }
 
+/// The newest linked picture given out (its answer's text), kept in a
+/// file of the window's folder: an assistant's app can run several
+/// `mb3d mcp` at once (Claude's desktop app: one for the assistant's
+/// calls, one for the panels'), and all must agree.
+fn newest_linked() -> Option<String> {
+    std::fs::read_to_string(crate::remote::folder().join("linked.txt")).ok().filter(|t| !t.trim().is_empty())
+}
+
+fn set_newest_linked(t: &str) {
+    let dir = crate::remote::folder();
+    if std::fs::create_dir_all(&dir).is_err() {
+        return;
+    }
+    let tmp = dir.join(format!("linked-{}.tmp", std::process::id()));
+    if std::fs::write(&tmp, t).is_ok() {
+        let _ = std::fs::rename(&tmp, dir.join("linked.txt"));
+    }
+}
+
+/// A linked picture given out: its panel is the one that follows the
+/// window from now on (`window_state` tells the older ones).
+fn linked_picture(content: &[Value]) {
+    if let Some(t) = content.first().and_then(|c| c.get("text")).and_then(Value::as_str) {
+        set_newest_linked(t);
+    }
+}
+
+/// `window` with action status: whether the program is open, whether it
+/// calculates, and what is changed in it but not calculated yet.
+fn window_status() -> String {
+    let st = match crate::remote::window_state() {
+        Ok(st) => st,
+        Err(e) => {
+            let mut c = e.chars();
+            return format!("{}{}.", c.next().map(|f| f.to_uppercase().collect::<String>()).unwrap_or_default(), c.as_str());
+        }
+    };
+    let mut t = format!("The Mandelbulb3D window is open{}.", if st.calculating { " and calculates a picture now" } else { "" });
+    match crate::remote::request(&crate::remote::Action::Scene) {
+        Ok((r, _)) => {
+            let rest = r.split_once('\n').map_or("", |(_, rest)| rest).trim();
+            if !rest.is_empty() {
+                t.push('\n');
+                t.push_str(rest);
+            }
+            t.push_str("\nIts scene: describe_scene with file: \"window\".");
+        }
+        Err(e) => t.push_str(&format!("\nIt did not tell its scene: {e}.")),
+    }
+    t
+}
+
 /// What the panel is told about the picture's file: `window` (and that it
 /// is linked to the open program) for the window's scene.
 fn panel_file(file: &str) -> Vec<(&'static str, Value)> {
@@ -586,6 +845,9 @@ fn call_with_meta(opt: &Options, name: &str, a: &Value) -> Result<(Vec<Value>, O
             let ctl = controls(&sc);
             let extra = panel_scene(&sc);
             let c = render_scene(opt, sc, a, file, true)?;
+            if is_window(file) {
+                linked_picture(&c);
+            }
             let mut m = vec![("kind", s("picture")), ("controls", ctl)];
             m.extend(panel_file(file));
             m.extend(extra);
@@ -594,7 +856,20 @@ fn call_with_meta(opt: &Options, name: &str, a: &Value) -> Result<(Vec<Value>, O
         "variations" => variations(opt, a).map(|(c, m)| (c, Some(m))),
         "adjust" => adjust(opt, a).map(|(c, m)| (c, Some(m))),
         "thumbnail" => thumbnail(opt, a).map(|c| (c, None)),
-        "navigator" => call(opt, name, a).map(|c| (c, Some(panel_meta(vec![("kind", s("navigator"))])))),
+        "window" | "navigator" => {
+            let c = call(opt, name, a)?;
+            let action = arg_str(a, "action").unwrap_or("").to_ascii_lowercase();
+            Ok(match action.as_str() {
+                "status" => (c, Some(panel_meta(vec![("kind", s("status"))]))),
+                // changes put into the window: its picture, linked
+                "apply" | "set" if a.get("calculate").and_then(Value::as_bool) == Some(false) => (c, Some(panel_meta(vec![("kind", s("status"))]))),
+                "apply" | "set" => {
+                    linked_picture(&c);
+                    (c, Some(panel_meta(vec![("kind", s("picture")), ("file", s("window")), ("linked", Value::Bool(true))])))
+                }
+                _ => (c, Some(panel_meta(vec![("kind", s("navigator"))]))),
+            })
+        }
         _ => call(opt, name, a).map(|c| (c, None)),
     }
 }
@@ -651,7 +926,23 @@ fn call(opt: &Options, name: &str, a: &Value) -> Result<Vec<Value>, String> {
         "render" => render(opt, a),
         "save" => save(a),
         "animate" => animate(opt, a),
-        "window_state" => Ok(vec![text(&crate::remote::request(&crate::remote::Action::State)?.0)]),
+        "window_state" => {
+            // (read from the window's state file: nothing asked of it)
+            let st = crate::remote::window_state()?;
+            let Some(panel) = arg_str(a, "panel") else {
+                return Ok(vec![text(&st.fingerprint)]);
+            };
+            // (a picture of an earlier session: linked while there is no
+            // newer one)
+            let newest = match newest_linked() {
+                Some(n) => panel.contains(n.as_str()),
+                None => {
+                    set_newest_linked(panel);
+                    true
+                }
+            };
+            Ok(vec![text(&format!("{}\ncalculating = {}\nnewest = {newest}", st.fingerprint, st.calculating))])
+        }
         "scene_guide" => Ok(vec![text(GUIDE)]),
         "formula_help" => formula_help(a),
         "preview_folder" => preview_folder(opt, a),
@@ -669,9 +960,14 @@ fn call(opt: &Options, name: &str, a: &Value) -> Result<Vec<Value>, String> {
             }
             Ok(vec![text(&if lines.is_empty() { "Nothing in the History yet.".into() } else { lines.join("\n") })])
         }
-        "navigator" => {
+        "window" | "navigator" if arg_str(a, "action").is_some_and(|x| x.eq_ignore_ascii_case("status")) => Ok(vec![text(&window_status())]),
+        "window" | "navigator" => {
             let action = crate::remote::Action::parse(a)?;
-            let (t, pic) = crate::remote::request(&action)?;
+            let (mut t, pic) = crate::remote::request(&action)?;
+            if matches!(action, crate::remote::Action::Apply { calculate: false, .. }) {
+                // (the window's answer is its scene's fingerprint, for the panel)
+                t = "Put into the fields of the program's window, not calculated yet (action calculate does it).".into();
+            }
             let mut out = vec![text(&t)];
             if let Some(png) = pic {
                 out.push(obj([("type", s("image")), ("data", s(json::base64(&png))), ("mimeType", s("image/jpeg"))]));
@@ -828,7 +1124,7 @@ fn sized(opt: &Options, mut sc: Scene, a: &Value) -> Result<Scene, String> {
     if !(16.0..=32768.0).contains(&w) || !(16.0..=32768.0).contains(&h) {
         return Err(format!("{w} x {h} pixels is not a picture size (16 to 32768)"));
     }
-    if (w * h) as u64 > opt.max_pixels && !a.get("confirm_large").and_then(Value::as_bool).unwrap_or(false) {
+    if (w * h) as u64 > opt.max_pixels && !agreed(a, &format!("Render a picture of {w} x {h} pixels ({:.0} megapixels)? It can take long.", w * h / 1e6))? {
         return Err(format!(
             "{w} x {h} pixels is above the limit of {} megapixels set for assistants: ask the user whether to render it, then pass confirm_large: true.",
             opt.max_pixels / 1_000_000
@@ -850,7 +1146,7 @@ fn render_scene(opt: &Options, sc: Scene, a: &Value, file: &str, save: bool) -> 
     std::fs::create_dir_all(&opt.output).map_err(|e| format!("{}: {e}", opt.output.display()))?;
     let t0 = Instant::now();
     let limit = Duration::from_secs(opt.max_secs);
-    let cancel = || t0.elapsed() > limit;
+    let cancel = || t0.elapsed() > limit || cancelled();
     let mc = a.get("montecarlo").and_then(Value::as_bool).unwrap_or(false);
     let mut how = String::new();
     let rgb = if mc {
@@ -858,7 +1154,7 @@ fn render_scene(opt: &Options, sc: Scene, a: &Value, file: &str, save: bool) -> 
         how = h;
         rgb
     } else {
-        let (p, g) = crate::render::calculate_with(&sc, &|_, _| {}, &crate::render::no_stage, &cancel, 2, None, None)?;
+        let (p, g) = crate::render::calculate_with(&sc, &|d, n| progress(d, n, "calculating the picture"), &crate::render::no_stage, &cancel, 2, None, None)?;
         if cancel() {
             return Err(format!("stopped after the time limit of {} minutes set for assistants", opt.max_secs / 60));
         }
@@ -911,6 +1207,7 @@ fn montecarlo(sc: &Scene, a: &Value, preview: bool, cancel: &(dyn Fn() -> bool +
         if stopped || cancel() || img.stats().avg_rays >= rays {
             break;
         }
+        progress(img.stats().avg_rays as usize, rays as usize, "path tracing (rays per pixel)");
     }
     let mut rgb = crate::mc::paint_finished(&img, sc);
     let denoise = a.get("denoise").and_then(Value::as_bool).unwrap_or(true);
@@ -1107,7 +1404,7 @@ fn animate(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
     let w = arg_num(a, "width").unwrap_or(480.0).round().clamp(32.0, 7680.0);
     let h = (h0 * w / w0).round().max(16.0);
     let total = n as f64 * w * h;
-    if total > 60e6 && !a.get("confirm_large").and_then(Value::as_bool).unwrap_or(false) {
+    if total > 60e6 && !agreed(a, &format!("Render an animation of {n} frames of {w} x {h} pixels? It can take long."))? {
         return Err(format!(
             "{n} frames of {w} x {h} pixels are {:.0} megapixels in all, above the 60 set for assistants: ask the user, then pass confirm_large: true (or fewer frames / a smaller width)",
             total / 1e6
@@ -1124,7 +1421,7 @@ fn animate(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let t0 = Instant::now();
     let limit = Duration::from_secs(opt.max_secs);
-    let cancel = || t0.elapsed() > limit;
+    let cancel = || t0.elapsed() > limit || cancelled();
     let mut files = Vec::new();
     let mut gif_frames: Vec<Vec<u8>> = Vec::new();
     let mut middle: Option<(Vec<u8>, usize, usize)> = None;
@@ -1133,6 +1430,7 @@ fn animate(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
         if cancel() {
             break;
         }
+        progress(i, n, "rendering the frames");
         let f = w / sc.width.max(1) as f64;
         if (f - 1.0).abs() > 1e-9 {
             sc.scale_image(f);
@@ -1288,6 +1586,15 @@ fn adjust(opt: &Options, a: &Value) -> Result<(Vec<Value>, Value), String> {
     if let Some(text) = arg_str(a, "scene") {
         sc = Scene::parse(text)?;
     }
+    // linked, only the panel's own step taken back: what turns the scene
+    // after it into the one before it, put on the window's scene now (what
+    // was changed in the program meanwhile stays)
+    if let (Some(from), Some(to)) = (arg_str(a, "undo_from"), arg_str(a, "undo_to")) {
+        let lines = crate::scene_diff::assignments(&Scene::parse(from)?, &Scene::parse(to)?)?;
+        if !lines.trim().is_empty() {
+            sc = sc.apply(&lines)?;
+        }
+    }
     let mut changes = Vec::new();
     for k in CONTROLS {
         if let Some(v) = arg_num(a, k).filter(|v| v.is_finite()) {
@@ -1396,7 +1703,7 @@ fn variations(opt: &Options, a: &Value) -> Result<(Vec<Value>, Value), String> {
     let mut err = None;
     let t0 = Instant::now();
     let limit = Duration::from_secs(opt.max_secs);
-    let cancel = || t0.elapsed() > limit;
+    let cancel = || t0.elapsed() > limit || cancelled();
     let mut rng = crate::mutagen::Rng::new(seed);
     let cfg = crate::mutagen::MutationConfig::default();
     let mut on_member = |i: usize, m: &crate::mutagen::Member| {
@@ -1680,7 +1987,7 @@ mod tests {
         // the tools with pictures name the view, and the view is there
         let view = |t: &Value| t.get("_meta").and_then(|m| m.get("ui")).and_then(|u| u.get("resourceUri")).and_then(Value::as_str).map(String::from);
         let with: Vec<&str> = tools.iter().filter(|t| view(t).is_some()).filter_map(|t| t.get("name").and_then(Value::as_str)).collect();
-        assert_eq!(with, ["render", "variations", "preview_folder", "navigator", "adjust", "window_state", "thumbnail", "custom_formula", "import_map", "export_3d", "batch"]);
+        assert_eq!(with, ["render", "variations", "preview_folder", "window", "adjust", "window_state", "thumbnail", "custom_formula", "import_map", "export_3d", "batch"]);
         // the panel's own tools are hidden from the assistant
         let app_only: Vec<&str> = tools
             .iter()
@@ -1702,6 +2009,38 @@ mod tests {
         assert_eq!(bad.get("error").and_then(|e| e.get("code")).and_then(Value::as_f64), Some(-32601.0));
         let missing = ask(&opt, r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"render","arguments":{"file":"/nonexistent.m3p"}}}"#);
         assert_eq!(missing.get("result").and_then(|r| r.get("isError")).and_then(Value::as_bool), Some(true));
+    }
+
+    #[test]
+    fn cancels_and_answers_are_taken_beside_the_work() {
+        let p = |t: &str| json::parse(t).unwrap();
+        // a call cancelled before it started gets no answer and is not run
+        assert!(routed(&p(r#"{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":"never-run-77"}}"#)));
+        let opt = Options::default();
+        assert!(handle(&opt, &p(r#"{"jsonrpc":"2.0","id":"never-run-77","method":"tools/call","params":{"name":"scene_guide","arguments":{}}}"#)).is_none());
+        // (once: the same id again is answered)
+        assert!(handle(&opt, &p(r#"{"jsonrpc":"2.0","id":"never-run-77","method":"tools/call","params":{"name":"scene_guide","arguments":{}}}"#)).is_some());
+        // an answer to a question of ours is kept for the one who asked
+        assert!(routed(&p(r#"{"jsonrpc":"2.0","id":"mb3d-ask-test","result":{"action":"accept"}}"#)));
+        assert!(session().answers.iter().any(|(i, _)| i == "mb3d-ask-test"));
+        // requests are not taken away
+        assert!(!routed(&p(r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#)));
+        assert!(!routed(&p(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#)));
+        // an app that cannot ask: the assistant is to ask
+        assert_eq!(agreed(&p(r#"{"confirm_large":true}"#), "x"), Ok(true));
+    }
+
+    #[test]
+    fn the_guide_changes_one_light_or_formula_in_place() {
+        // what the guide tells works as it says
+        assert!(GUIDE.contains("[light N]") && GUIDE.contains("remove_formula = N") && !GUIDE.contains("Use this for anything in"));
+        let sc = Scene::default().apply("[light 1]\ncolor = #FFB868\n[light 2]\non = true\namplitude = 1.4").unwrap();
+        let sc = sc.apply("[light 2]\ncolor = #A8C8FF").unwrap();
+        let t = sc.to_text();
+        assert!(t.contains("#FFB868") && t.contains("#A8C8FF"), "{t}");
+        let two = sc.apply("[formula 2]\nname = Amazing Box").unwrap();
+        assert_eq!(two.formulas.len(), 2);
+        assert_eq!(two.apply("remove_formula = 2").unwrap().formulas.len(), 1);
     }
 
     #[test]

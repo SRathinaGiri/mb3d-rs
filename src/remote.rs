@@ -1,5 +1,5 @@
 //! The open window driven by an AI assistant (the window's side is
-//! `app::remote`) (`crate::mcp`'s `navigator`
+//! `app::remote`) (`crate::mcp`'s `window`
 //! tool): the assistant's `mb3d mcp` process writes a request file into
 //! the `Remote` folder of the data folder, the window's idle work picks it
 //! up, drives the Navigator and writes the answer with the Navigator's new
@@ -17,9 +17,116 @@ const STALE: Duration = Duration::from_secs(30);
 /// The longest an answer waits for the Navigator's picture.
 pub const PICTURE_WAIT: Duration = Duration::from_secs(60);
 
+/// The window counts as open while its state file is younger than this
+/// (it writes it anew every `HEARTBEAT`).
+const ALIVE: Duration = Duration::from_secs(8);
+pub const HEARTBEAT: Duration = Duration::from_secs(2);
+/// An open window that does not take a request for this long is busy
+/// (a dialog open, the window dragged on Windows).
+const BUSY_WAIT: Duration = Duration::from_secs(30);
+/// Answers nobody read and other leftovers go after this.
+const LEFTOVER: Duration = Duration::from_secs(300);
+
 /// The folder both sides use.
 pub fn folder() -> PathBuf {
     crate::appdirs::data_folder().join("Remote")
+}
+
+/// What the open window says about itself, written by it into
+/// `state.json` of the folder whenever it changes and every `HEARTBEAT`:
+/// the assistant's side reads the file instead of asking (the picture
+/// panel looks every second).
+#[derive(Clone, Debug, PartialEq)]
+pub struct WindowState {
+    /// `scene_diff::fingerprint` of the scene its fields give now
+    pub fingerprint: String,
+    /// a picture is being calculated
+    pub calculating: bool,
+    /// it takes requests (`AiWindowControl` is not 0)
+    pub control: bool,
+    /// when it was written (seconds since 1970)
+    pub time: u64,
+    pub pid: u32,
+}
+
+fn now_secs() -> u64 {
+    SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs()
+}
+
+impl WindowState {
+    pub fn new(fingerprint: String, calculating: bool, control: bool) -> WindowState {
+        WindowState { fingerprint, calculating, control, time: now_secs(), pid: std::process::id() }
+    }
+
+    /// The window wrote it lately: it is open.
+    pub fn alive(&self) -> bool {
+        now_secs().saturating_sub(self.time) <= ALIVE.as_secs()
+    }
+
+    /// Written into `dir` (a temporary file renamed: never half read).
+    pub fn publish(&self, dir: &Path) {
+        let v = obj([
+            ("fingerprint", s(self.fingerprint.as_str())),
+            ("calculating", Value::Bool(self.calculating)),
+            ("control", Value::Bool(self.control)),
+            ("time", Value::Num(self.time as f64)),
+            ("pid", Value::Num(self.pid as f64)),
+        ]);
+        if std::fs::create_dir_all(dir).is_err() {
+            return;
+        }
+        let tmp = dir.join("state.tmp");
+        if std::fs::write(&tmp, v.to_json()).is_ok() {
+            let _ = std::fs::rename(&tmp, dir.join("state.json"));
+        }
+    }
+
+    pub fn read(dir: &Path) -> Option<WindowState> {
+        let v = json::parse(&std::fs::read_to_string(dir.join("state.json")).ok()?).ok()?;
+        Some(WindowState {
+            fingerprint: v.get("fingerprint")?.as_str()?.to_string(),
+            calculating: v.get("calculating").and_then(Value::as_bool).unwrap_or(false),
+            control: v.get("control").and_then(Value::as_bool).unwrap_or(true),
+            time: v.get("time")?.as_f64()? as u64,
+            pid: v.get("pid").and_then(Value::as_f64).unwrap_or(0.0) as u32,
+        })
+    }
+}
+
+/// The open window's state, or why there is none (the same words as a
+/// request nobody takes).
+pub fn window_state() -> Result<WindowState, String> {
+    match WindowState::read(&folder()) {
+        Some(st) if st.alive() && !st.control => Err(NO_CONTROL.into()),
+        Some(st) if st.alive() => Ok(st),
+        _ => Err(NOT_OPEN.into()),
+    }
+}
+
+pub const NOT_OPEN: &str = "the Mandelbulb3D window is not open (start the program; the Navigator is opened for you)";
+pub const NO_CONTROL: &str = "the program's window does not take requests from the AI assistant (AiWindowControl=0 in its ini file)";
+
+/// The window closes: its state file goes (when it is this window's).
+pub fn unpublish() {
+    let dir = folder();
+    if WindowState::read(&dir).is_some_and(|st| st.pid == std::process::id()) {
+        let _ = std::fs::remove_file(dir.join("state.json"));
+    }
+}
+
+/// Answers nobody waited for and other leftovers of the folder removed.
+pub fn sweep(dir: &Path) {
+    let Ok(rd) = std::fs::read_dir(dir) else { return };
+    for p in rd.flatten().map(|e| e.path()) {
+        let ext = p.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+        if !["res", "jpg", "tmp"].contains(&ext.as_str()) {
+            continue;
+        }
+        let old = std::fs::metadata(&p).and_then(|m| m.modified()).ok().and_then(|t| SystemTime::now().duration_since(t).ok()).is_some_and(|d| d > LEFTOVER);
+        if old {
+            let _ = std::fs::remove_file(&p);
+        }
+    }
 }
 
 /// One asked-for action.
@@ -256,10 +363,16 @@ pub fn request(action: &Action) -> Result<(String, Option<Vec<u8>>), String> {
         if res.exists() {
             break;
         }
-        // not taken within a few seconds: no window is open
+        // not taken within a few seconds: no window is open, unless its
+        // state file says it is (then it is busy: waited for longer)
         if req.exists() && t0.elapsed() > Duration::from_secs(4) {
-            let _ = std::fs::remove_file(&req);
-            return Err("the Mandelbulb3D window is not open (start the program; the Navigator is opened for you)".into());
+            let open = WindowState::read(&dir).is_some_and(|st| st.alive());
+            if !open || t0.elapsed() > BUSY_WAIT {
+                // (taken in this very moment: the answer comes, waited for)
+                if std::fs::remove_file(&req).is_ok() {
+                    return Err(if open { "the Mandelbulb3D window is open but does not answer (a dialog open in it, or it is busy): try again in a moment".into() } else { NOT_OPEN.into() });
+                }
+            }
         }
         if t0.elapsed() > PICTURE_WAIT + Duration::from_secs(15) {
             return Err("the window did not answer in time".into());
@@ -344,6 +457,28 @@ mod tests {
         assert_eq!(v.get("action").and_then(Value::as_str), Some("look"));
         assert!(next_request(&dir).is_none());
         assert!(dir.join("c.txt").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_windows_state_is_written_and_read() {
+        let dir = std::env::temp_dir().join(format!("mb3d-remote-state-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(WindowState::read(&dir).is_none());
+        let st = WindowState::new("00ff".into(), true, true);
+        st.publish(&dir);
+        let back = WindowState::read(&dir).unwrap();
+        assert_eq!(back, st);
+        assert!(back.alive());
+        assert!(!dir.join("state.tmp").exists());
+        // an old one: the window is gone
+        let old = WindowState { time: st.time - 60, ..st };
+        old.publish(&dir);
+        assert!(!WindowState::read(&dir).unwrap().alive());
+        // fresh leftovers stay
+        std::fs::write(dir.join("1.res"), "{}").unwrap();
+        sweep(&dir);
+        assert!(dir.join("1.res").exists() && dir.join("state.json").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -3,7 +3,7 @@
 //! window's Calculate 3D) and answers once the picture is calculated.
 
 use super::{Mb3d, Ui};
-use crate::remote::{answer, folder, next_request, Action, PICTURE_WAIT};
+use crate::remote::{answer, folder, next_request, Action, WindowState, HEARTBEAT, PICTURE_WAIT};
 use std::time::{Duration, Instant};
 
 const NAVI: &str = "FNavigator";
@@ -23,10 +23,47 @@ struct Pending {
     finished: u64,
 }
 
+/// How often the window's scene is looked at for its state file.
+const LOOK: Duration = Duration::from_millis(600);
+
 #[derive(Default)]
 pub struct State {
     last: Option<Instant>,
     pending: Option<Pending>,
+    /// the state file: when the scene was last looked at, what was
+    /// written last and when
+    looked: Option<Instant>,
+    written: Option<(Instant, String, bool, bool)>,
+}
+
+impl Drop for State {
+    fn drop(&mut self) {
+        if self.written.is_some() {
+            crate::remote::unpublish();
+        }
+    }
+}
+
+/// The window's state file (`remote::WindowState`) kept current: written
+/// when the scene's fingerprint or the calculating changes, and every
+/// `HEARTBEAT` as the sign that the window is open.
+fn publish(app: &mut Mb3d, ui: &mut Ui) {
+    if app.remote.looked.is_some_and(|t| t.elapsed() < LOOK) {
+        return;
+    }
+    app.remote.looked = Some(Instant::now());
+    let print = crate::scene_diff::fingerprint(&super::scene_log::forms_scene(app, ui));
+    let calculating = app.main.calculating || app.eng.running();
+    let control = app.ini.get_extra("AiWindowControl") != Some("0");
+    let same = app.remote.written.as_ref().is_some_and(|(t, p, c, k)| t.elapsed() < HEARTBEAT && *p == print && *c == calculating && *k == control);
+    if same {
+        return;
+    }
+    if app.remote.written.as_ref().is_none_or(|(t, ..)| t.elapsed() >= HEARTBEAT) {
+        crate::remote::sweep(&folder());
+    }
+    WindowState::new(print.clone(), calculating, control).publish(&folder());
+    app.remote.written = Some((Instant::now(), print, calculating, control));
 }
 
 /// The idle work: a new request taken, a running one carried on.
@@ -35,10 +72,11 @@ pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
         return;
     }
     app.remote.last = Some(Instant::now());
+    publish(app, ui);
     if app.remote.pending.is_none() {
         let Some((id, req)) = next_request(&folder()) else { return };
         if app.ini.get_extra("AiWindowControl") == Some("0") {
-            answer(&id, Err("the program's window does not take requests from the AI assistant (AiWindowControl=0 in its ini file)".into()), None);
+            answer(&id, Err(crate::remote::NO_CONTROL.into()), None);
             return;
         }
         match Action::parse(&req) {

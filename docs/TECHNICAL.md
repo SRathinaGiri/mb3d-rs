@@ -2002,9 +2002,9 @@ this computer starts `mb3d mcp`; nothing listens on the network. Tools:
 `describe_scene` (a parameter file as `key = value` lines, `Scene::to_text`,
 with the view as the angles of the `rotation` key when they rebuild the same
 view, the inverse of `math::vgrads_from_angles`), `change_scene`
-(`Scene::apply` of global `key = value` lines, or `Scene::parse` of the whole
-edited scene text: in `apply` a `[light]` section switches off the lights it
-does not list and a `[formula]` section adds a formula; saved as a new .m3p),
+(`Scene::apply` of `key = value` lines, global keys first, then `[light N]`
+/ `[formula N]` sections for one light or formula, or `Scene::parse` of the
+whole edited scene text; saved as a new .m3p),
 `scene_guide` (which keys do what, from wishes like warmer light, fog,
 detail or turning the view to settings), `formula_help` (the formula names, or
 one formula's values and defaults), `preview_folder` (up to 24 parameter
@@ -2018,16 +2018,31 @@ optionally of one kind). `file: "window"` is the scene open in the
 desktop program, including fields changed but not calculated: the window
 answers through files in the data folder's `Remote` folder
 (`src/remote.rs`, `src/app/remote.rs`; Prefs `AiWindowControl=0` turns it
-off) by saving its forms' scene; `change_scene` with `in_window: true` sets
-the window's fields and calculates. The window logs scene changes (kind
+off) by saving its forms' scene. The `window` tool is everything done in the
+open program: `status`, `apply` (changes into its fields, calculated there),
+`calculate`, `load`, and the Navigator's actions. The window writes its state
+(the scene's fingerprint, calculating, a time) into `Remote/state.json`
+whenever it changes and every 2 seconds; a state older than 8 seconds means
+no window is open, a fresh one that a request not taken yet is waited for
+(30 seconds) instead of given up after 4. The window logs scene changes (kind
 `scene`, `src/app/scene_log.rs`, diff in `src/scene_diff.rs`): changed and
 not calculated yet, calculated and what changed since the last
 calculation, opened, changed by the assistant. The picture panel (MCP
 Apps, `src/mcp_view.html`) shows the scene's settings in the program's
 tabs; when its picture came from the window it is linked: a change in the
 panel goes into the window's fields (not calculated), and the panel
-follows the window through the panel-only tool `window_state` (a
-fingerprint of the scene, asked about once a second). In scene text,
+follows the window through the panel-only tool `window_state` (read from
+the state file about once a second, nothing asked of the window, not
+logged). Only the newest linked picture's panel follows the window
+(`Remote/linked.txt` names it: Claude's desktop app runs one `mb3d mcp` for
+the assistant's calls and one for the panels'); the panel's Undo takes back
+only what its own step changed (`scene_diff::assignments` from the scene
+after the step to the one before it, put on the window's scene now). The
+input is read on a thread of its own: `notifications/cancelled` stops the
+running calculation as its time limit does, a call with a progress token
+gets `notifications/progress`, and where the app offers MCP elicitation the
+user is asked there about large renders and installing a formula (else the
+assistant asks and passes `confirm_large`). In scene text,
 `[light N]` and `[formula N]` change one light or formula in place,
 `[formula N+1]` adds one and `remove_formula = N` removes one. `render`
 with `montecarlo` path traces (`mc::pass` until the rays asked for, 64,

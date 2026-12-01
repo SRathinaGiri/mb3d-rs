@@ -119,7 +119,7 @@ fn flag(a: &Value, k: &str) -> bool {
 fn timer(opt: &Options) -> impl Fn() -> bool + Sync {
     let t0 = Instant::now();
     let limit = Duration::from_secs(opt.max_secs);
-    move || t0.elapsed() > limit
+    move || t0.elapsed() > limit || super::cancelled()
 }
 
 // ---------------------------------------------------------------------------
@@ -178,12 +178,40 @@ fn custom_formula(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     crate::formulas::add_formula_dir_once(&dir);
     let path = dir.join(format!("{name}.m3f"));
+    let earlier = std::fs::read_to_string(&path).ok();
     std::fs::write(&path, &text_).map_err(|e| format!("{}: {e}", path.display()))?;
     crate::formulas::forget_custom(name);
-    let mut lines = vec![format!("Saved {} (compiles).", path.display())];
+    // the test picture, before anything else is done with the formula
+    let base = match arg_str(a, "file") {
+        Some(f) => load(f)?.0,
+        None => Scene::default(),
+    };
+    let mut sc = base.apply(&format!("[formula 1]\nname = {name}"))?;
+    let f = 480.0 / sc.width.max(1) as f64;
+    sc.scale_image(f);
+    let (rgb, w, h) = match test_picture(opt, &sc) {
+        Ok(p) => p,
+        Err(e) => {
+            // not kept as a formula: the text stays beside it to look at,
+            // an earlier version that worked comes back
+            let failed = dir.join(format!("{name}.failed.txt"));
+            let _ = std::fs::write(&failed, &text_);
+            match earlier {
+                Some(t) => {
+                    let _ = std::fs::write(&path, t);
+                }
+                None => {
+                    let _ = std::fs::rename(&path, dir.join(format!("{name}.failed.m3f.txt")));
+                }
+            }
+            crate::formulas::forget_custom(name);
+            return Err(format!("the formula compiles, but its test picture failed: {e}. It was not kept as a formula (its text: {}).", failed.display()));
+        }
+    };
+    let mut lines = vec![format!("Saved {} (compiles, and its test picture calculated).", path.display())];
     let opts: Vec<String> = def.options.iter().map(|o| o.name.clone()).collect();
     lines.push(format!(
-        "Use it with change_scene: [formula 1] / name = {name}{}",
+        "Use it in `changes`: [formula 1] / name = {name}{}",
         if opts.is_empty() { String::new() } else { format!(" (its settings: {})", opts.join(", ")) }
     ));
     if flag(a, "install") {
@@ -192,36 +220,42 @@ fn custom_formula(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
         if target.exists() && !std::fs::read_to_string(&target).is_ok_and(|t| t.contains(MADE_HERE)) {
             return Err(format!("{} exists and is not one written here: choose another name", target.display()));
         }
-        std::fs::create_dir_all(&target_dir).map_err(|e| format!("{}: {e}", target_dir.display()))?;
-        std::fs::write(&target, &text_).map_err(|e| format!("{}: {e}", target.display()))?;
-        lines.push(format!("Installed into the desktop program's formulas: {} (it shows in the formula lists after the program starts again).", target.display()));
+        // (asked in the app itself where it can; else the assistant asked)
+        if super::ask_user(&format!("Install the formula {name} into Mandelbulb3D's formulas ({})?", target_dir.display())) == Some(false) {
+            lines.push("Not installed into the desktop program: the user said no.".into());
+        } else {
+            std::fs::create_dir_all(&target_dir).map_err(|e| format!("{}: {e}", target_dir.display()))?;
+            std::fs::write(&target, &text_).map_err(|e| format!("{}: {e}", target.display()))?;
+            lines.push(format!("Installed into the desktop program's formulas: {} (it shows in the formula lists after the program starts again).", target.display()));
+        }
     }
-    // a test picture
-    let base = match arg_str(a, "file") {
-        Some(f) => load(f)?.0,
-        None => Scene::default(),
+    lines.push("The picture: a quick test of it (render it for the full look).".into());
+    crate::log::info("mcp", &format!("custom formula {name} saved"));
+    Ok(vec![text(&lines.join("\n")), image(&rgb, w, h)])
+}
+
+/// A new formula's test picture, with time limits a formula that never
+/// ends cannot get past: first a tiny one on one thread (a loop without
+/// end shows there and keeps only that one thread busy), then the picture.
+fn test_picture(opt: &Options, sc: &Scene) -> Result<(Vec<u8>, usize, usize), String> {
+    const ENDLESS: &str = "it did not finish: the code probably has a loop that never ends (a while or repeat whose condition stays true). The stuck calculation keeps part of the processor busy until the assistant's app starts mb3d again";
+    let timed = |sc: Scene, w: usize, h: usize, threads: usize, limit: Duration| -> Result<(Vec<u8>, usize, usize), String> {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let t0 = Instant::now();
+        std::thread::spawn(move || {
+            let cancel = move || t0.elapsed() > limit || super::cancelled();
+            let _ = tx.send(crate::mutagen::preview_cancellable(&sc, w, h, false, threads, &cancel));
+        });
+        match rx.recv_timeout(limit + Duration::from_secs(5)) {
+            Ok(Ok(p)) => Ok(p),
+            Ok(Err(e)) if e == "cancelled" => Err(format!("stopped after {} s, too slow for a test picture", limit.as_secs())),
+            Ok(Err(e)) => Err(e),
+            Err(_) => Err(ENDLESS.into()),
+        }
     };
-    let sc = base.apply(&format!("[formula 1]\nname = {name}"))?;
-    let mut sc = sc;
-    let f = 480.0 / sc.width.max(1) as f64;
-    sc.scale_image(f);
-    let cancel = timer(opt);
-    let threads = worker_threads();
-    let mut out = Vec::new();
-    match crate::mutagen::preview(&sc, sc.width.max(2) as usize, sc.height.max(2) as usize, false, threads) {
-        Ok((rgb, w, h)) => {
-            let _ = &cancel;
-            lines.push("The picture: a quick test of it (render it for the full look).".into());
-            crate::log::info("mcp", &format!("custom formula {name} saved"));
-            out.push(text(&lines.join("\n")));
-            out.push(image(&rgb, w, h));
-        }
-        Err(e) => {
-            lines.push(format!("The test picture failed: {e}"));
-            out.push(text(&lines.join("\n")));
-        }
-    }
-    Ok(out)
+    let (w, h) = (sc.width.max(2) as usize, sc.height.max(2) as usize);
+    timed(sc.clone(), 24, (24 * h / w).max(2), 1, Duration::from_secs(15))?;
+    timed(sc.clone(), w, h, worker_threads(), Duration::from_secs(opt.max_secs.min(120)))
 }
 
 fn same_dir(a: &Path, b: &Path) -> bool {
@@ -263,9 +297,9 @@ fn export_3d(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
     let kind = arg_str(a, "kind").ok_or("kind is missing: mesh, voxels or depth")?.to_ascii_lowercase();
     let (sc, _) = load(file)?;
     std::fs::create_dir_all(&opt.output).map_err(|e| format!("{}: {e}", opt.output.display()))?;
-    let large = flag(a, "confirm_large");
-    let cancel = timer(opt);
-    let t0 = Instant::now();
+    let large = |what: &str| super::agreed(a, what);
+    // (the time counts from the user's agreement)
+    let clock = || (timer(opt), Instant::now());
     let threads = worker_threads();
     match kind.as_str() {
         "mesh" => {
@@ -279,16 +313,17 @@ fn export_3d(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
                 smooth: arg_num(a, "smooth").unwrap_or(0.0).clamp(0.0, 50.0) as u32,
                 ..Default::default()
             };
-            if mp.resolution > 512 && !large {
+            if mp.resolution > 512 && !large(&format!("Export a mesh of resolution {}? It takes long and the file gets large.", mp.resolution))? {
                 return Err(format!("a mesh of resolution {} takes long and gets large: ask the user, then pass confirm_large: true", mp.resolution));
             }
+            let (cancel, t0) = clock();
             if let Some(v) = arg_num(a, "sharpness") {
                 mp.sharpness = v.clamp(0.01, 100.0);
             }
             if let Some(v) = arg_num(a, "scale") {
                 mp.scale = v.clamp(1e-6, 100.0);
             }
-            let mesh = crate::mesh::trace(&sc, &mp, threads, &|_, _| {}, &cancel)?;
+            let mesh = crate::mesh::trace(&sc, &mp, threads, &|d, n| super::progress(d, n, "tracing the mesh"), &cancel)?;
             if cancel() {
                 return Err(format!("stopped after the time limit of {} minutes set for assistants: a lower resolution", opt.max_secs / 60));
             }
@@ -314,9 +349,10 @@ fn export_3d(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
         }
         "voxels" | "voxel" => {
             let slices = arg_num(a, "slices").unwrap_or(256.0).round().clamp(16.0, 2048.0) as u32;
-            if slices > 512 && !large {
+            if slices > 512 && !large(&format!("Export {slices} voxel slices? It takes long."))? {
                 return Err(format!("{slices} slices take long: ask the user, then pass confirm_large: true"));
             }
+            let (cancel, t0) = clock();
             let vp = crate::voxel::VoxelParams::from_scene(&sc, slices);
             let stem = clean(arg_str(a, "name").map(String::from).as_deref().unwrap_or(&format!("{} voxels", stem_of(file))));
             let dir = (1..10_000)
@@ -324,7 +360,7 @@ fn export_3d(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
                 .find(|d| !d.exists())
                 .ok_or("no free folder name")?;
             std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-            let n = crate::voxel::export(&sc, &vp, &dir, &stem, threads, &|_, _| {}, &cancel)?;
+            let n = crate::voxel::export(&sc, &vp, &dir, &stem, threads, &|d, n| super::progress(d as usize, n as usize, "calculating the slices"), &cancel)?;
             if cancel() {
                 return Err(format!("stopped after the time limit of {} minutes set for assistants: fewer slices", opt.max_secs / 60));
             }
@@ -343,9 +379,10 @@ fn export_3d(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
                 sc.scale_image(f);
             }
             let px = sc.width as u64 * sc.height as u64;
-            if px > opt.max_pixels && !large {
+            if px > opt.max_pixels && !large(&format!("Calculate a depth map of {} x {} pixels? It can take long.", sc.width, sc.height))? {
                 return Err(format!("{} x {} pixels are above the limit for assistants: ask the user, then pass confirm_large: true", sc.width, sc.height));
             }
+            let (cancel, t0) = clock();
             let (_, g) = crate::render::calculate_with(&sc, &|_, _| {}, &crate::render::no_stage, &cancel, 0, None, None)?;
             if cancel() {
                 return Err(format!("stopped after the time limit of {} minutes set for assistants", opt.max_secs / 60));
@@ -489,7 +526,7 @@ fn batch(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
         }
     }
     let total: f64 = scenes.iter().map(|(_, _, s)| s.width as f64 * s.height as f64).sum();
-    if total > 60e6 && !flag(a, "confirm_large") {
+    if total > 60e6 && !super::agreed(a, &format!("Render {} pictures, {:.0} megapixels in all? It can take long.", scenes.len(), total / 1e6))? {
         return Err(format!(
             "{} pictures of {width} pixels' width are {:.0} megapixels in all, above the 60 set for assistants: ask the user, then pass confirm_large: true",
             scenes.len(),
@@ -505,7 +542,9 @@ fn batch(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
     let cancel = timer(opt);
     let t0 = Instant::now();
     let mut pics: Vec<(usize, Vec<u8>, usize, usize)> = Vec::new();
-    for (i, p, sc) in scenes {
+    let count = scenes.len();
+    for (at, (i, p, sc)) in scenes.into_iter().enumerate() {
+        super::progress(at, count, "rendering the files");
         if cancel() {
             lines.push(format!("{:2}. {} (not rendered: the time limit was reached)", i + 1, p.display()));
             continue;
