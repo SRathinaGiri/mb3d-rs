@@ -356,13 +356,13 @@ fn tools() -> Value {
         tool(
             "animate",
             "Make an animation",
-            "Renders an animation as a video: a camera flight from `file` to the scene `to` (everything that differs is blended: camera, lights, colours, formula values; make `to` with change_scene, e.g. a closer zoom or a turned view), or with orbit: true a turntable around the object of `file`. The frames are saved as JPEG pictures in a folder of the output folder, and joined into an animated GIF (small, loops; default) or an AVI video (format: avi; plays in VLC, opens in video editors). The answer shows the middle frame. Large animations (many frames or big pictures) need the user's agreement: ask, then pass confirm_large: true.",
+            "Renders an animation as a video: a camera flight from `file` to the scene `to` (everything that differs is blended: camera, lights, colours, formula values; make `to` with change_scene, e.g. a closer zoom or a turned view), or with orbit: true a turntable around the object of `file`. The frames are saved as JPEG pictures in a folder of the output folder, and joined into an animated GIF (small, loops; default) or an AVI video (format: avi; plays in VLC, opens in video editors). The answer shows the frames at a quarter and at the middle. Large animations (many frames or big pictures) need the user's agreement: ask, then pass confirm_large: true.",
             schema(
                 &[
                     ("file", "string", "the scene to start from, or `window`"),
                     ("to", "string", "the scene to fly to (a parameter file); or use orbit"),
                     ("orbit", "boolean", "a whole turn around the object instead of a flight"),
-                    ("axis", "string", "orbit: auto (default: the axis of the scene's ground or clouds, else the fractal's axis nearest the picture's up), view (the view's vertical axis, as the program's Turntable button), x, y or z. Look at the middle frame: if the object lies on its side or upside down, make it again with another axis (Mandelbulbs usually turn around z)"),
+                    ("axis", "string", "orbit: auto (default: the axis of the scene's ground or clouds, else the fractal's axis nearest the picture's up), view (the view's vertical axis, as the program's Turntable button), x, y or z. Look at both frames shown: if the object lies on its side or upside down in either, make it again with another axis"),
                     ("frames", "number", "number of frames (2 to 600, default 48)"),
                     ("fps", "number", "frames per second (1 to 60, default 24)"),
                     ("width", "number", "frame width in pixels (default 480; height keeps the proportions)"),
@@ -1004,9 +1004,11 @@ fn save(a: &Value) -> Result<Vec<Value>, String> {
 /// The axis of `animate`'s turntable: `view` the view's vertical axis (the
 /// program's Turntable button), `x`/`y`/`z` the fractal's own. By default
 /// the axis the scene's ground plane or cloud layer lies across (they lie
-/// flat in the scene's world: that is its up), else the fractal's axis
-/// nearest to the picture's up, so a view from above turns the object
-/// around itself instead of tumbling it.
+/// flat in the scene's world: that is its up), else the fractal's z axis
+/// when it points up in the picture at all (Mandelbulb-like formulas are
+/// built around z; boxes look alike around any axis), else the axis
+/// nearest to the picture's up: a view from above turns the object around
+/// itself instead of tumbling it.
 fn orbit_axis(sc: &Scene, asked: Option<&str>) -> Result<crate::autopilot::OrbitAxis, String> {
     use crate::autopilot::OrbitAxis;
     Ok(match asked.map(|s| s.to_ascii_lowercase()).as_deref() {
@@ -1020,7 +1022,8 @@ fn orbit_axis(sc: &Scene, asked: Option<&str>) -> Result<crate::autopilot::Orbit
                 return Ok([OrbitAxis::WorldX, OrbitAxis::WorldY, OrbitAxis::WorldZ][k as usize]);
             }
             let up = sc.vgrads[1];
-            let k = (0..3).max_by(|&i, &j| up[i].abs().total_cmp(&up[j].abs())).unwrap_or(1);
+            let n = (up[0] * up[0] + up[1] * up[1] + up[2] * up[2]).sqrt().max(1e-300);
+            let k = if (up[2] / n).abs() > 0.3 { 2 } else { (0..3).max_by(|&i, &j| up[i].abs().total_cmp(&up[j].abs())).unwrap_or(1) };
             [OrbitAxis::WorldX, OrbitAxis::WorldY, OrbitAxis::WorldZ][k]
         }
         Some(other) => return Err(format!("axis '{other}': auto, view, x, y or z")),
@@ -1082,6 +1085,7 @@ fn animate(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
     let mut files = Vec::new();
     let mut gif_frames: Vec<Vec<u8>> = Vec::new();
     let mut middle: Option<(Vec<u8>, usize, usize)> = None;
+    let mut quarter: Option<(Vec<u8>, usize, usize)> = None;
     for (i, mut sc) in scenes.into_iter().enumerate() {
         if cancel() {
             break;
@@ -1104,6 +1108,9 @@ fn animate(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
         if i == n / 2 {
             middle = Some((rgb.clone(), pw, ph));
         }
+        if i == n / 4 && n >= 4 {
+            quarter = Some((rgb.clone(), pw, ph));
+        }
         if format == "gif" {
             gif_frames.push(rgb);
         }
@@ -1123,14 +1130,14 @@ fn animate(opt: &Options, a: &Value) -> Result<Vec<Value>, String> {
     let secs = t0.elapsed().as_secs_f64();
     let cut = if files.len() < n { format!(" (stopped by the time limit after {} of {n} frames)", files.len()) } else { String::new() };
     let t = format!(
-        "Made {} with {} frames of {w} x {h} at {fps} frames per second in {secs:.0} s{cut}; the frames are in {}. The picture is the middle frame.",
+        "Made {} with {} frames of {w} x {h} at {fps} frames per second in {secs:.0} s{cut}; the frames are in {}. The pictures are the frames at a quarter and at the middle of it.",
         video.display(),
         files.len(),
         dir.display()
     );
     crate::log::info("mcp", &t);
     let mut out = vec![text(&t)];
-    if let Some((rgb, pw, ph)) = middle {
+    for (rgb, pw, ph) in [quarter, middle].into_iter().flatten() {
         out.push(image(&rgb, pw, ph));
     }
     Ok(out)
