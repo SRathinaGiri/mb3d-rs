@@ -1268,6 +1268,12 @@ impl Scene {
                             formula_at = Some(n - 1);
                             section = "formula".into();
                         }
+                        // one past the last: a formula added there
+                        "formula" if n == s.formulas.len() + 1 && n <= 6 => {
+                            s.formulas.push(FormulaEntry { formula: Formula::default_for("Integer Power").unwrap(), iterations: 1 });
+                            formula_at = Some(n - 1);
+                            section = "formula".into();
+                        }
                         "formula" => return Err(err(format!("there is no formula {n} (the scene has {})", s.formulas.len()))),
                         _ => return Err(err(format!("unknown section [{section}]"))),
                     }
@@ -1542,6 +1548,17 @@ impl Scene {
                         }
                     }
                     "de_stop" | "destop" => s.de_stop = num()?,
+                    // a formula taken out of the hybrid (1-based; one stays)
+                    "remove_formula" => {
+                        let n = int()?;
+                        if n < 1 || n as usize > s.formulas.len() {
+                            return Err(err(format!("there is no formula {n} (the scene has {})", s.formulas.len())));
+                        }
+                        if s.formulas.len() == 1 {
+                            return Err(err("the last formula cannot be removed".into()));
+                        }
+                        s.formulas.remove(n as usize - 1);
+                    }
                     "raystep" | "z_step_div" | "raystep_multiplier" => {
                         s.z_step_div = num()?.clamp(0.001, 1.0)
                     }

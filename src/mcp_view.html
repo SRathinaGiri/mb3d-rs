@@ -368,14 +368,31 @@
       ["bin_search", "Binary search steps", "int", [0, 255, 1]], ["smooth_normals", "Smooth normals", "int", [0, 8, 1]],
       ["vary_de_stop", "Vary DE stop on FOV", "bool"], ["normals_on_de", "Normals on DE", "bool"],
       ["first_step_random", "First step random", "bool"], ["step_sub_de_stop", "Raystep sub DE stop", "bool"],
-      ["disable_analytic_de", "Disable analytical DE", "bool"], ["repeat_from", "Repeat from formula", "int", [0, 5, 1]]
+      ["disable_analytic_de", "Disable analytical DE", "bool"], ["repeat_from", "Repeat from formula", "int", [0, 5, 1]],
+      ["normals_on_zbuf", "Normals on Z-buffer", "bool"],
+      ["inside", "Inside rendering", "choice", [["off", "outside"], ["on", "inside"], ["both", "in and outside"]]],
+      ["de_combination", "Two objects (DE comb.)", "choice", [["off", "off"], ["min", "union"], ["max", "intersection"], ["max_inverted", "max inverted"], ["smooth_linear", "smooth linear"], ["smooth", "smooth"], ["mix", "mix"]]],
+      ["decomb_end1", "Part 1 ends at formula", "int", [1, 6, 1]], ["decomb_start2", "Part 2 starts at", "int", [1, 6, 1]],
+      ["decomb_end2", "Part 2 ends at", "int", [1, 6, 1]], ["decomb_repeat2", "Part 2 repeats from", "int", [1, 6, 1]],
+      ["decomb_iterations2", "Part 2 iterations", "int", [1, 100000, 1]], ["decomb_smooth", "Combination smoothness", "num", [0, 100, 0.01]],
+      ["decomb_mix_pow", "Mix power", "num", [0, 100, 0.1]],
+      ["part2_position", "Part 2 position", "text", "x, y, z"], ["part2_rotation", "Part 2 rotation (°)", "text", "x, y, z"],
+      ["part2_scale", "Part 2 scale", "num", [1e-6, 1e6, 0.1]],
+      ["interpolation", "Interpolate hybrid", "text", "off or two weights"],
+      ["threads", "Threads (0 = all)", "int", [0, 1024, 1]]
     ]],
     ["Camera", [
       ["zoom", "Zoom", "num", [1e-9, 1e12, 0.1]], ["fov", "Field of view (°)", "num", [1, 179, 1]],
       ["optic", "Lens", "choice", [["0", "common"], ["1", "planar"], ["2", "panorama"], ["3", "fisheye"]]],
       ["rotation", "Rotation (°)", "text", "x, y, z"], ["mid", "Middle", "text", "x, y, z"],
       ["width", "Width", "int", [16, 32768, 1]], ["height", "Height", "int", [16, 32768, 1]],
-      ["julia", "Julia", "bool"], ["julia_c", "Julia values", "text", "x, y, z, w"]
+      ["julia", "Julia", "bool"], ["julia_c", "Julia values", "text", "x, y, z, w"],
+      ["rotation_4d", "4D rotation (°)", "text", "xw, yw, zw"],
+      ["cut_x", "Cut at X", "text", "off or a position"], ["cut_y", "Cut at Y", "text", "off or a position"], ["cut_z", "Cut at Z", "text", "off or a position"],
+      ["slice_2d", "2D slice", "choice", [["off", "off"], ["start", "at start"], ["mid", "in the middle"], ["end", "at end"]]],
+      ["stereo", "Stereo", "choice", [["off", "off"], ["left", "left"], ["right", "right"], ["very_left", "very left"]]],
+      ["stereo_screen", "Stereo screen", "text", "width, distance, min. distance (m)"],
+      ["z_start", "Z start", "num", [undefined, undefined, "any"]], ["z_end", "Z end", "num", [undefined, undefined, "any"]]
     ]],
     ["Formulas", "formula"],
     ["Lighting", [
@@ -387,21 +404,32 @@
       ["depth_color", "Fog / background", "color"], ["depth_color2", "Fog / background 2", "color"],
       ["dyn_fog", "Dynamic fog (53 = off)", "num", [0, 255, 1]], ["fog_offset", "Fog offset", "num", [0, 255, 1]],
       ["dynfog_color", "Dynamic fog colour", "color"], ["dynfog_color2", "Dynamic fog colour 2", "color"],
-      ["diffuse_shadowing", "Diffuse shadow", "num", [0, 1, 0.05]]
+      ["diffuse_shadowing", "Diffuse shadow", "num", [0, 1, 0.05]],
+      ["indirect_light", "Indirect light", "num", [0, 255, 1]], ["fog_far_offset", "Far fog offset", "num", [0, 255, 1]],
+      ["dfog_on_it", "Dynamic fog on iteration", "int", [0, 65535, 1]],
+      ["vol_light", "Volumetric light", "text", "off or light 1-6"], ["vol_light_map_size", "Vol. light map size", "int", [1, 100000, 1]],
+      ["background_direct", "Background image seen directly", "bool"], ["background_brightness", "Background brightness", "int", [0, 255, 1]],
+      ["background_add_light", "Background adds light", "bool"], ["background_smooth", "Background smooth", "bool"],
+      ["background_rotation", "Background rotation", "text", "x, y, z (0-255)"]
     ], "light"],
     ["Coloring", [
       ["color_start", "Colour start", "num", [0, 255, 1]], ["color_end", "Colour end", "num", [0, 255, 1]],
       ["color_cycling", "Colour cycling", "bool"], ["color_mul", "Colour multiplier", "num", [0, 100, 0.1]],
       ["color_option", "Colour option", "int", [0, 10, 1]], ["color_var_z", "Colour var. on Z", "num", [-255, 255, 1]],
       ["color_on_otrap", "Colour on orbit trap", "bool"],
-      ["interior_start", "Interior start", "num", [0, 255, 1]], ["interior_end", "Interior end", "num", [0, 255, 1]]
-    ]],
+      ["interior_start", "Interior start", "num", [0, 255, 1]], ["interior_end", "Interior end", "num", [0, 255, 1]],
+      ["color_on_iteration", "Colour on iteration", "int", [-1, 1000, 1]]
+    ], "palette"],
     ["Postprocess", [
       ["shadows", "Hard shadows", "text", "off, all or 1,3"], ["shadow_soft", "Soft shadows", "bool"],
       ["ao", "Ambient occlusion", "choice", [["off", "off"], ["ssao24", "SSAO 24 bit"], ["ssao15", "SSAO 15 bit"], ["deao", "DEAO"]]],
-      ["ao_threshold", "AO threshold", "num", [0, 100, 0.5]],
+      ["ao_threshold", "AO threshold", "num", [0, 100, 0.5]], ["ao_random", "AO random", "int", [0, 255, 1]], ["ao_border", "AO border", "num", [0, 100, 1]],
+      ["deao_quality", "DEAO quality", "int", [1, 100, 1]], ["deao_dither", "DEAO dither", "num", [0, 1, 0.05]],
+      ["deao_max_len", "DEAO max. length", "num", [0, 100, 0.1]], ["deao_random", "DEAO random", "bool"],
+      ["shadow_soft_radius", "Soft shadow radius", "num", [0, 100, 0.1]], ["shadow_max_len", "Shadow max. length", "num", [0, 1e6, 1]],
       ["dof", "Depth of field", "choice", [["off", "off"], ["sorted", "sorted"]]],
-      ["dof_focus", "DOF focus", "num", [0, 1, 0.01]], ["dof_aperture", "DOF aperture", "num", [0, 100, 0.1]],
+      ["dof_focus", "DOF focus", "num", [0, 1, 0.01]], ["dof_focus2", "DOF focus 2", "num", [0, 1, 0.01]],
+      ["dof_aperture", "DOF aperture", "num", [0, 100, 0.1]], ["dof_max_radius", "DOF max. radius", "num", [0, 1000, 1]], ["dof_passes", "DOF passes", "int", [1, 10, 1]],
       ["mc_reflections", "Reflections", "bool"], ["mc_reflection_amount", "Reflection amount", "num", [0, 1, 0.05]],
       ["finish_exposure", "Exposure (stops)", "num", [-4, 4, 0.1]],
       ["finish_tonemap", "Tone map", "choice", [["off", "off"], ["filmic", "filmic"]]],
@@ -417,15 +445,35 @@
       ["ground_reflect", "Ground reflects", "num", [0, 1, 0.05]], ["ground_waves", "Waves", "text", "height, length"],
       ["ground_transparency", "Water transparency", "num", [0, 1, 0.05]], ["ground_absorption", "Water murkiness", "num", [0, 10, 0.1]],
       ["ground_water_color", "Water colour", "color"], ["ground_ior", "Water refraction", "num", [1, 3, 0.01]],
-      ["ground_scattering", "Water glow", "num", [0, 1, 0.05]],
+      ["ground_scattering", "Water glow", "num", [0, 1, 0.05]], ["ground_scatter_dir", "Water glow direction", "num", [0, 0.95, 0.05]],
+      ["ground_visibility", "Ground visibility", "num", [0, 1, 0.05]],
       ["clouds", "Clouds", "text", "off or y, -1.2, -2.2"], ["cloud_density", "Cloud density", "num", [0, 10, 0.1]],
       ["cloud_coverage", "Cloud coverage", "num", [0, 1, 0.05]], ["cloud_size", "Cloud size", "num", [0.001, 100, 0.1]],
-      ["cloud_color", "Cloud colour", "color"],
+      ["cloud_color", "Cloud colour", "color"], ["cloud_offset", "Cloud offset", "text", "x, y, z"],
       ["detail", "Surface detail", "text", "off or stone, 1.5, 0.05, 0.5"], ["detail_color", "Detail colour", "num", [0, 1, 0.05]],
       ["material_fresnel", "Fresnel", "num", [0, 1, 0.05]], ["material_iridescence", "Iridescence", "text", "amount, shift"],
-      ["material_glow", "Self-lit glow", "num", [0, 10, 0.1]]
-    ]]
+      ["material_glow", "Self-lit glow", "num", [0, 10, 0.1]],
+      ["material_emission", "Emission per palette colour", "text", "ten numbers"], ["material_light_rays", "Emission light rays", "num", [0, 64, 1]],
+      ["material_subsurface", "Subsurface per palette colour", "text", "ten numbers (0-1)"], ["material_subsurface_depth", "Subsurface depth", "num", [0, 1, 0.005]],
+      ["experimental", "Experimental speed-ups", "choice", [["off", "off"], ["on", "on"]]], ["step_relax", "Step relax", "num", [1, 2, 0.05]],
+      ["secant_search", "Secant search", "bool"], ["free_steps", "Free steps", "bool"], ["occlusion_half", "Occlusion at half size", "bool"],
+      ["cone_march", "Cone march", "bool"], ["post_raystep", "Post raystep", "num", [0, 10, 0.05]], ["post_de_stop", "Post DE stop", "num", [0, 100, 0.1]]
+    ]],
+    ["Monte Carlo", [
+      ["mc_depth", "Ray depth", "int", [1, 32, 1]], ["mc_reflection_depth", "Reflection depth", "int", [0, 32, 1]],
+      ["mc_reflections", "Reflections", "bool"], ["mc_reflection_amount", "Reflection amount", "num", [0, 1, 0.05]],
+      ["mc_transparency", "Transparency", "bool"], ["mc_refraction_index", "Refraction index", "num", [0.1, 10, 0.01]],
+      ["mc_absorption", "Absorption", "num", [0, 100, 0.01]], ["mc_scattering", "Scattering", "num", [0, 100, 0.01]],
+      ["mc_only_difs", "Only dIFS", "bool"], ["mc_diffuse_reflects", "Diffuse reflections", "num", [0, 1, 0.05]],
+      ["mc_soft_shadow_radius", "Soft shadow radius", "num", [0, 100, 0.1]], ["mc_exposure", "Contrast", "int", [0, 255, 1]],
+      ["mc_saturation", "Saturation", "int", [0, 255, 1]], ["mc_options", "Options (bits)", "int", [0, 255, 1]],
+      ["mc_soft_clip", "Soft clip", "bool"], ["mc_secant_search", "Secant search", "bool"], ["mc_autoclip", "Auto clip", "bool"],
+      ["mc_gauss_aa", "Gaussian anti-aliasing", "bool"], ["mc_bokeh", "Bokeh shape", "int", [1, 6, 1]]
+    ]],
+    ["More", "more"]
   ];
+  // keys no tab shows as a field: the view matrix (as rotation), the files
+  var HIDDEN = { vgrads: 1, background_image: 1, palette_full: 1, interior_colors: 1, tiles: 1, tile: 1, tile_downscale: 1 };
   var LIGHT = [
     ["color", "Colour", "color"], ["amplitude", "Strength", "num", [0, 10, 0.05]],
     ["x_angle", "X angle (°)", "num", [-360, 360, 1]], ["y_angle", "Y angle (°)", "num", [-360, 360, 1]],
@@ -531,18 +579,46 @@
     var sc = parseScene(state.scene), tab = TABS[tabNow];
     if (tab[1] === "formula") {
       if (!sc.formulas.length) box.appendChild(el("div", { "class": "hint" }, "No formulas."));
+      names();
       sc.formulas.forEach(function (f, i) {
         var n = i + 1, at = "[formula " + n + "]\n";
-        box.appendChild(el("h4", {}, "Formula " + n));
-        box.appendChild(field(["name", "Name", "text", "formula name"], f.v.name, function (v) { setting(at + "name = " + v, "formula " + n + " name"); }, "formula" + n + ".name"));
+        var h = el("h4", {}, "Formula " + n);
+        if (sc.formulas.length > 1) {
+          var rm = el("button", { type: "button" }, "Remove");
+          rm.onclick = function () { setting("remove_formula = " + n, "removed formula " + n); };
+          h.appendChild(rm);
+        }
+        box.appendChild(h);
+        var nm = field(["name", "Name", "text", "formula name"], f.v.name, function (v) { setting(at + "name = " + v, "formula " + n + " name"); }, "formula" + n + ".name");
+        nm.lastChild.setAttribute("list", "mb3d-formulas");
+        box.appendChild(nm);
         box.appendChild(field(["iterations", "Iterations", "int", [0, 1000, 1]], f.v.iterations, function (v) { setting(at + "iterations = " + v, "formula " + n + " iterations"); }, "formula" + n + ".iterations"));
         f.order.forEach(function (k) {
           if (k === "name" || k === "iterations") return;
           box.appendChild(field([k, k, "num", [undefined, undefined, "any"]], f.v[k], function (v) { setting(at + k + " = " + v, "formula " + n + " " + k); }, "formula" + n + "." + k));
         });
       });
-      box.appendChild(el("div", { "class": "hint" }, "To add or remove a formula, ask Claude."));
+      if (sc.formulas.length < 6) {
+        var add = el("button", { type: "button" }, "Add a formula");
+        add.onclick = function () { setting("[formula " + (sc.formulas.length + 1) + "]\nname = Integer Power", "added a formula"); };
+        var row = el("div", { "class": "hint" });
+        row.appendChild(add);
+        box.appendChild(row);
+      }
       refocus(box, keep);
+      size();
+      return;
+    }
+    if (tab[1] === "more") {
+      var shownKeys = {};
+      TABS.forEach(function (tb) { if (Array.isArray(tb[1])) tb[1].forEach(function (d) { shownKeys[d[0]] = 1; }); });
+      SL.forEach(function (d) { shownKeys[d.key] = 1; });
+      var rest = Object.keys(sc.g).filter(function (k) { return !shownKeys[k] && !HIDDEN[k]; });
+      if (!rest.length) box.appendChild(el("div", { "class": "hint" }, "Every setting of this scene is on the other tabs."));
+      rest.forEach(function (k) {
+        box.appendChild(field([k, k, "text", ""], sc.g[k], function (v) { setting(k + " = " + v, k); }));
+      });
+      if (sc.g.background_image) box.appendChild(el("div", { "class": "hint" }, "Background image: " + sc.g.background_image + " (choose it in Mandelbulb3D's Lighting window)."));
       size();
       return;
     }
@@ -550,6 +626,7 @@
       var v = d[0] === "rotation" && state.rotation ? state.rotation.join(", ") : sc.g[d[0]];
       box.appendChild(field(d, v, function (nv) { setting(d[0] + " = " + nv, d[1].toLowerCase()); }));
     });
+    if (tab[2] === "palette") stops(box, sc);
     if (tab[2] === "light") {
       for (var slot = 1; slot <= 6; slot++) (function (slot) {
         var li = sc.lights[String(slot)], at = "[light " + slot + "]\n";
@@ -566,6 +643,55 @@
     }
     refocus(box, keep);
     size();
+  }
+  // the formula names to pick from (once, from formula_help)
+  var named = false;
+  function names() {
+    if (named) return;
+    named = true;
+    tool("formula_help", {}).then(function (r) {
+      var list = el("datalist");
+      list.id = "mb3d-formulas";
+      texts(r).split("\n").forEach(function (l) {
+        if (/^(Built-in formulas|Formulas from)/.test(l) || l.indexOf(",") < 0) return;
+        l.replace(/^Built-in formulas: /, "").split(", ").forEach(function (n) { if (n.trim()) list.appendChild(el("option", { value: n.trim() })); });
+      });
+      document.body.appendChild(list);
+    }).catch(function () { named = false; });
+  }
+  // the palette's colour stops (10, with a diffuse and a specular colour)
+  // and the interior colours (4): position and colours of each, sent back
+  // whole (`palette_full`, `interior_colors`)
+  function stops(box, sc) {
+    [["palette_full", "Colour palette", 2], ["interior_colors", "Interior colours", 1]].forEach(function (p) {
+      var key = p[0], text = sc.g[key];
+      if (!text) return;
+      var rows = text.split(",").map(function (s) { return s.trim().split(":"); }).filter(function (r) { return r.length >= 2; });
+      var h = el("h4", {}, p[1]);
+      box.appendChild(h);
+      var send = function () { setting(key + " = " + rows.map(function (r) { return r.join(":"); }).join(", "), p[1].toLowerCase()); };
+      rows.forEach(function (r, i) {
+        var lab = el("label");
+        var at = el("input", { type: "number", min: 0, max: 32767, step: 1, value: r[0], "aria-label": p[1] + " stop " + (i + 1) + " position" });
+        at.style.width = "80px";
+        at.onchange = function () { r[0] = String(Math.round(+at.value)); send(); };
+        lab.appendChild(at);
+        var c1 = el("input", { type: "color", value: hex(r[1]), "aria-label": p[1] + " stop " + (i + 1) + " colour" });
+        c1.onchange = function () { r[1] = c1.value.toUpperCase(); send(); };
+        lab.appendChild(c1);
+        if (p[2] === 2 && r[2] !== undefined) {
+          var c2 = el("input", { type: "color", value: hex(r[2]), "aria-label": p[1] + " stop " + (i + 1) + " second colour" });
+          c2.onchange = function () { r[2] = c2.value.toUpperCase(); send(); };
+          lab.appendChild(c2);
+        } else if (r[2] !== undefined) {
+          var al = el("input", { type: "number", min: 0, max: 255, step: 1, value: r[2], "aria-label": p[1] + " stop " + (i + 1) + " amount" });
+          al.style.width = "64px";
+          al.onchange = function () { r[2] = String(Math.round(+al.value)); send(); };
+          lab.appendChild(al);
+        }
+        box.appendChild(lab);
+      });
+    });
   }
   function refocus(box, keep) {
     if (!keep) return;

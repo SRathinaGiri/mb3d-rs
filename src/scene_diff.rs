@@ -110,12 +110,17 @@ pub fn changes(before: &Scene, after: &Scene) -> Vec<String> {
 /// `on`). Only `after`'s differing values, exactly as its text has them.
 /// A different number of formulas cannot be said this way.
 pub fn assignments(before: &Scene, after: &Scene) -> Result<String, String> {
-    if before.formulas.len() != after.formulas.len() {
-        return Err(format!("the number of formulas changed ({} to {}): give the whole scene instead", before.formulas.len(), after.formulas.len()));
+    if after.formulas.is_empty() {
+        return Err("a scene needs a formula".into());
     }
     let (a, b) = (entries(before), entries(after));
     let value = |list: &[(String, String, String)], p: &str, k: &str| list.iter().find(|(pp, kk, _)| pp == p && kk == k).map(|e| e.2.clone());
     let mut out: Vec<String> = Vec::new();
+    // fewer formulas: the last ones taken out (the rest are then changed
+    // in place by their numbers); more: added by their sections below
+    for n in (after.formulas.len() + 1..=before.formulas.len()).rev() {
+        out.push(format!("remove_formula = {n}"));
+    }
     for (p, k, v) in b.iter().filter(|e| e.0.is_empty()) {
         if value(&a, p, k).is_none_or(|old| tidy(&old) != tidy(v)) {
             out.push(format!("{k} = {v}"));
@@ -221,5 +226,18 @@ mod tests {
         let back = assignments(&one, &two).unwrap();
         assert_eq!(fingerprint(&one.clone().apply(&back).unwrap()), fingerprint(&two), "{back}");
         assert!(two.clone().apply("[formula 3]\nname = Integer Power").is_err());
+        // formulas added and taken out
+        let hybrid = Scene::parse("width = 320\nheight = 200\n[formula]\nname = Integer Power\n[formula]\nname = amazing box\nscale = -1.5\n[formula]\nname = Integer Power\ninteger power = 3\n").unwrap();
+        let fewer = hybrid.clone().apply("remove_formula = 2").unwrap();
+        assert_eq!(fewer.formulas.len(), 2);
+        let lines = assignments(&hybrid, &fewer).unwrap();
+        assert!(lines.starts_with("remove_formula = 3"), "{lines}");
+        assert_eq!(fingerprint(&hybrid.clone().apply(&lines).unwrap()), fingerprint(&fewer), "{lines}");
+        let lines = assignments(&fewer, &hybrid).unwrap();
+        assert_eq!(fingerprint(&fewer.clone().apply(&lines).unwrap()), fingerprint(&hybrid), "{lines}");
+        let more = fewer.clone().apply("[formula 3]\nname = amazing box").unwrap();
+        assert_eq!(more.formulas.len(), 3);
+        assert!(fewer.clone().apply("remove_formula = 5").is_err());
+        assert!(Scene::parse("[formula]\nname = Integer Power").unwrap().apply("remove_formula = 1").is_err());
     }
 }
