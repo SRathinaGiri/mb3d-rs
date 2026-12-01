@@ -104,22 +104,60 @@ pub fn changes(before: &Scene, after: &Scene) -> Vec<String> {
     out
 }
 
-/// The global keys that differ, as `key = value` lines (`after`'s
-/// values, exactly) that `Scene::apply` takes: what turns `before` into
-/// `after` outside the formula and light sections.
-pub fn assignments(before: &Scene, after: &Scene) -> String {
-    let a = entries(before);
-    let mut out = Vec::new();
-    for (p, k, v) in entries(after) {
-        if !p.is_empty() {
-            continue;
-        }
-        let same = a.iter().any(|(pp, kk, vv)| pp.is_empty() && *kk == k && tidy(vv) == tidy(&v));
-        if !same {
+/// What turns `before` into `after`, as `key = value` lines that
+/// `Scene::apply` takes: the global keys first, then `[formula N]` and
+/// `[light N]` sections changed in place (a light switched on or off with
+/// `on`). Only `after`'s differing values, exactly as its text has them.
+/// A different number of formulas cannot be said this way.
+pub fn assignments(before: &Scene, after: &Scene) -> Result<String, String> {
+    if before.formulas.len() != after.formulas.len() {
+        return Err(format!("the number of formulas changed ({} to {}): give the whole scene instead", before.formulas.len(), after.formulas.len()));
+    }
+    let (a, b) = (entries(before), entries(after));
+    let value = |list: &[(String, String, String)], p: &str, k: &str| list.iter().find(|(pp, kk, _)| pp == p && kk == k).map(|e| e.2.clone());
+    let mut out: Vec<String> = Vec::new();
+    for (p, k, v) in b.iter().filter(|e| e.0.is_empty()) {
+        if value(&a, p, k).is_none_or(|old| tidy(&old) != tidy(v)) {
             out.push(format!("{k} = {v}"));
         }
     }
-    out.join("\n")
+    // the sections, in the order of `after`'s text
+    let mut places: Vec<String> = Vec::new();
+    for (p, _, _) in &b {
+        if !p.is_empty() && !places.contains(p) {
+            places.push(p.clone());
+        }
+    }
+    for p in &places {
+        let mine: Vec<&(String, String, String)> = b.iter().filter(|e| &e.0 == p).collect();
+        let was_there = a.iter().any(|e| &e.0 == p);
+        // a formula given another name: all its values (the name resets them)
+        let renamed = p.starts_with("formula") && value(&a, p, "name") != value(&b, p, "name");
+        let lines: Vec<String> = mine
+            .iter()
+            .filter(|(_, k, v)| !was_there || renamed || value(&a, p, k).is_none_or(|old| tidy(&old) != tidy(v)))
+            .map(|(_, k, v)| format!("{k} = {v}"))
+            .collect();
+        if lines.is_empty() {
+            continue;
+        }
+        out.push(format!("[{p}]"));
+        if !was_there && p.starts_with("light") {
+            out.push("on = true".into());
+        }
+        out.extend(lines);
+    }
+    // lights switched off
+    let mut off: Vec<String> = Vec::new();
+    for (p, _, _) in &a {
+        if p.starts_with("light") && !places.contains(p) && !off.contains(p) {
+            off.push(p.clone());
+        }
+    }
+    for p in off {
+        out.push(format!("[{p}]\non = false"));
+    }
+    Ok(out.join("\n"))
 }
 
 /// A short fingerprint of a scene: equal scenes, equal fingerprints (the
@@ -160,10 +198,28 @@ mod tests {
         assert_eq!(tidy("0.20000000298023224, 1"), "0.2, 1");
         assert_eq!(tidy("#FF8000"), "#FF8000");
         // the global keys as lines that give `b` back
-        let lines = assignments(&a, &b);
+        let lines = assignments(&a, &b).unwrap();
         assert!(lines.contains("de_stop = 2.5") && !lines.contains("power"), "{lines}");
         assert_eq!(fingerprint(&a.clone().apply(&lines).unwrap()), fingerprint(&b));
         assert_ne!(fingerprint(&a), fingerprint(&b));
-        assert_eq!(assignments(&a, &c), "");
+        // a formula's value and a light's: changed in place, the rest kept
+        let lines = assignments(&a, &c).unwrap();
+        assert_eq!(lines, "[formula 1]\ninteger power = 4");
+        assert_eq!(fingerprint(&a.clone().apply(&lines).unwrap()), fingerprint(&c));
+        let two = Scene::parse("width = 320\nheight = 200\n[formula]\nname = Integer Power\n[light]\ncolor = #ff8000\n[light]\ncolor = #0080ff\namplitude = 0.5\n").unwrap();
+        let warmer = Scene::parse(&two.to_text().replace("#0080FF", "#FF0000")).unwrap();
+        let lines = assignments(&two, &warmer).unwrap();
+        assert_eq!(lines, "[light 2]\ncolor = #FF0000");
+        let applied = two.clone().apply(&lines).unwrap();
+        assert_eq!(fingerprint(&applied), fingerprint(&warmer));
+        assert!(applied.lighting.lights[0].on && applied.lighting.lights[1].on);
+        // a light switched off and on again
+        let one = Scene::parse(&two.to_text().split("\n[light]\nslot = 2").next().unwrap().to_string()).unwrap();
+        let lines = assignments(&two, &one).unwrap();
+        assert_eq!(lines, "[light 2]\non = false");
+        assert_eq!(fingerprint(&two.clone().apply(&lines).unwrap()), fingerprint(&one));
+        let back = assignments(&one, &two).unwrap();
+        assert_eq!(fingerprint(&one.clone().apply(&back).unwrap()), fingerprint(&two), "{back}");
+        assert!(two.clone().apply("[formula 3]\nname = Integer Power").is_err());
     }
 }

@@ -31,12 +31,23 @@
     --line: var(--color-border-primary, rgba(255,255,255,0.16));
     --accent: var(--color-text-info, #7aa7ff);
   }
+  /* (an app that gives no theme: the system's) */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      --fg: var(--color-text-primary, #ecebe7);
+      --fg2: var(--color-text-secondary, #a6a299);
+      --bg2: var(--color-background-secondary, #2a2927);
+      --line: var(--color-border-primary, rgba(255,255,255,0.16));
+      --accent: var(--color-text-info, #7aa7ff);
+    }
+  }
   html, body { margin: 0; padding: 0; background: transparent; }
   body { font: 13px/1.4 var(--font); color: var(--fg); }
   #pictures { display: flex; flex-wrap: wrap; gap: 8px; }
   #pictures img { display: block; max-width: 100%; height: auto; border-radius: var(--radius); }
-  .stage { position: relative; display: inline-block; max-width: 100%; }
-  .stage img { display: block; max-width: 100%; height: auto; border-radius: var(--radius); }
+  /* (one width for every picture, so that the controls under it stay put) */
+  .stage { position: relative; display: block; width: 100%; max-width: 640px; }
+  .stage img { display: block; width: 100%; height: auto; border-radius: var(--radius); }
   .stage.tap img { cursor: crosshair; }
   .busy { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
           background: rgba(0,0,0,0.35); color: #fff; border-radius: var(--radius); font-weight: 600; }
@@ -62,6 +73,18 @@
   .pad { display: grid; grid-template-columns: repeat(3, 40px); gap: 4px; }
   .pad button { padding: 0; min-height: 36px; }
   .navrow { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; margin-top: 10px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
+  .tabs button { padding: 4px 10px; min-height: 28px; }
+  .tabs button.on { border-color: var(--accent); color: var(--accent); }
+  .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; margin-top: 8px; }
+  .fields label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--fg2); min-height: 26px; }
+  .fields input[type=number], .fields input[type=text], .fields select {
+    width: 120px; box-sizing: border-box; font: inherit; color: var(--fg); background: var(--bg2);
+    border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
+  .fields input[type=color] { width: 48px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
+  .fields input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
+  .fields h4 { grid-column: 1 / -1; margin: 8px 0 0; font-size: 12px; color: var(--fg); display: flex; align-items: center; gap: 8px; }
+  .fields .hint { grid-column: 1 / -1; color: var(--fg2); font-size: 12px; }
   #note { color: var(--fg2); margin-top: 8px; min-height: 1em; }
   #wait { padding: 8px 2px; color: var(--fg2); }
   [hidden] { display: none !important; }
@@ -178,8 +201,8 @@
     { key: "zoom", label: "Zoom", min: -1, max: 2, step: 0.05, log: true, fmt: function (v) { return Math.pow(2, v).toFixed(2) + "×"; } }
   ];
   function showPicture(img, m) {
-    if (!m.controls) {
-      m.controls = {};
+    if (!m.controls || !m.scene) {
+      m.controls = m.controls || {};
       tool("describe_scene", { file: m.file }).then(function (r) {
         var t = texts(r);
         SL.forEach(function (d) {
@@ -187,12 +210,18 @@
           state.controls[d.key] = x ? +x[1] : 0;
         });
         state.zoom0 = state.controls.zoom || 1;
+        var i = t.indexOf("# mb3d scene");
+        if (i >= 0) state.scene = t.slice(i);
+        var rot = /^view angles: rotation = ([-0-9., ]+?) \(/m.exec(t);
+        if (rot) state.rotation = rot[1].split(",").map(function (x) { return +x; });
         syncSliders();
+        fillTab();
       }).catch(function () {});
     }
     var c = m.controls || {};
     var linked = !!m.linked || m.file === "window" || /[\\/]Remote[\\/]window\.m3p$/.test(String(m.file || ""));
-    state = { kind: "picture", file: linked ? "window" : m.file, controls: c, zoom0: c.zoom || 1, img: img, linked: linked, print: m.fingerprint || null };
+    state = { kind: "picture", file: linked ? "window" : m.file, controls: c, zoom0: c.zoom || 1, img: img, linked: linked, print: m.fingerprint || null,
+              scene: m.scene || "", rotation: m.rotation || null };
     history = [];
     document.getElementById("pictures").textContent = "";
     var panel = document.getElementById("panel");
@@ -232,19 +261,18 @@
       sliders.appendChild(lab);
     });
     panel.appendChild(sliders);
+    panel.appendChild(settingTabs());
     var bar = el("div", { "class": "buttons" });
     var undo = el("button", { type: "button" }, "Undo"); undo.id = "undo"; undo.disabled = true;
     undo.onclick = function () {
       if (state.linked) {
-        // linked: the program's fields go back too
+        // linked: the program's fields go back too (the whole scene as it was)
         var h0 = history.pop(); if (!h0) return;
         undo.disabled = history.length === 0;
-        var back = {};
-        SL.forEach(function (d) { if (h0.controls[d.key] !== undefined) back[d.key] = h0.controls[d.key]; });
-        return apply(back, "went back", true);
+        return apply({ scene: h0.scene }, "went back", true);
       }
       var h = history.pop(); if (!h) return;
-      state.file = h.file; state.controls = h.controls; state.img = h.img;
+      state.file = h.file; state.controls = h.controls; state.img = h.img; state.scene = h.scene; state.rotation = h.rotation; fillTab();
       pic.src = src(h.img); ring.style.display = "none"; syncSliders(); undo.disabled = history.length === 0;
       tell("In the mb3d panel the user went back to " + h.file + ".");
     };
@@ -294,6 +322,7 @@
       var m = meta(r), p = images(r)[0];
       if (!m || !p) return;
       state.controls = m.controls || state.controls; state.img = p; state.print = m.fingerprint || state.print;
+      if (m.scene) { state.scene = m.scene; state.rotation = m.rotation || state.rotation; fillTab(); }
       document.getElementById("pic").src = src(p);
       syncSliders();
     }).catch(function () {}).then(function () { stage.classList.remove("working"); size(); });
@@ -316,17 +345,248 @@
     tool("adjust", a).then(function (r) {
       var m = meta(r), p = images(r)[0];
       if (!m || !p) throw new Error("no picture came back");
-      if (!back) history.push({ file: state.file, controls: state.controls, img: state.img });
+      if (!back) history.push({ file: state.file, controls: state.controls, img: state.img, scene: state.scene, rotation: state.rotation });
       document.getElementById("undo").disabled = history.length === 0;
       state.file = state.linked ? "window" : m.file; state.controls = m.controls || state.controls; state.img = p;
       if (m.fingerprint) state.print = m.fingerprint;
+      if (m.scene) { state.scene = m.scene; state.rotation = m.rotation || state.rotation; fillTab(); }
       document.getElementById("pic").src = src(p);
       syncSliders();
       note("");
       tell("In the mb3d panel the user " + what + (state.linked ? "; it is in the Mandelbulb3D window's fields now, not calculated there yet" : "") + "; the scene is now " + m.file + " (" +
         SL.map(function (d) { return d.key + " = " + (state.controls[d.key]); }).join(", ") + ").");
-    }).catch(failed).then(function () { stage.classList.remove("working"); size(); });
+    }).catch(failed).then(function () { stage.classList.remove("working"); size(); pump(); });
   }
+  // ---- the program's settings, in tabs named after its windows ----------
+  // [key, label, type, extra]: num / int (extra: [min, max, step]), bool,
+  // color, choice (extra: [[value, label], ...]), text (extra: a hint)
+  var TABS = [
+    ["Calculation", [
+      ["iterations", "Max. iterations", "int", [1, 100000, 1]], ["min_iterations", "Min. iterations", "int", [0, 100000, 1]],
+      ["rstop", "R bailout", "num", [0, 1e6, 1]], ["de_stop", "DE stop", "num", [0.001, 1000, 0.1]],
+      ["raystep", "Raystep multiplier", "num", [0.001, 1, 0.05]], ["raystep_limiter", "Stepwidth limiter", "num", [0, 10, 0.1]],
+      ["bin_search", "Binary search steps", "int", [0, 255, 1]], ["smooth_normals", "Smooth normals", "int", [0, 8, 1]],
+      ["vary_de_stop", "Vary DE stop on FOV", "bool"], ["normals_on_de", "Normals on DE", "bool"],
+      ["first_step_random", "First step random", "bool"], ["step_sub_de_stop", "Raystep sub DE stop", "bool"],
+      ["disable_analytic_de", "Disable analytical DE", "bool"], ["repeat_from", "Repeat from formula", "int", [0, 5, 1]]
+    ]],
+    ["Camera", [
+      ["zoom", "Zoom", "num", [1e-9, 1e12, 0.1]], ["fov", "Field of view (°)", "num", [1, 179, 1]],
+      ["optic", "Lens", "choice", [["0", "common"], ["1", "planar"], ["2", "panorama"], ["3", "fisheye"]]],
+      ["rotation", "Rotation (°)", "text", "x, y, z"], ["mid", "Middle", "text", "x, y, z"],
+      ["width", "Width", "int", [16, 32768, 1]], ["height", "Height", "int", [16, 32768, 1]],
+      ["julia", "Julia", "bool"], ["julia_c", "Julia values", "text", "x, y, z, w"]
+    ]],
+    ["Formulas", "formula"],
+    ["Lighting", [
+      ["diffuse", "Diffuse", "num", [0, 255, 1]], ["specular", "Specular", "num", [0, 255, 1]],
+      ["ambient", "Ambient", "num", [0, 255, 1]], ["ambient_shadow", "Ambient shadow", "num", [0, 255, 1]],
+      ["ambient_top", "Ambient from above", "color"], ["ambient_bottom", "Ambient from below", "color"],
+      ["gamma", "Gamma", "num", [0, 255, 1]], ["roughness", "Roughness", "num", [0, 255, 1]],
+      ["depth_fog", "Depth fog", "num", [0, 255, 1]], ["far_fog", "Far depth fog", "bool"],
+      ["depth_color", "Fog / background", "color"], ["depth_color2", "Fog / background 2", "color"],
+      ["dyn_fog", "Dynamic fog (53 = off)", "num", [0, 255, 1]], ["fog_offset", "Fog offset", "num", [0, 255, 1]],
+      ["dynfog_color", "Dynamic fog colour", "color"], ["dynfog_color2", "Dynamic fog colour 2", "color"],
+      ["diffuse_shadowing", "Diffuse shadow", "num", [0, 1, 0.05]]
+    ], "light"],
+    ["Coloring", [
+      ["color_start", "Colour start", "num", [0, 255, 1]], ["color_end", "Colour end", "num", [0, 255, 1]],
+      ["color_cycling", "Colour cycling", "bool"], ["color_mul", "Colour multiplier", "num", [0, 100, 0.1]],
+      ["color_option", "Colour option", "int", [0, 10, 1]], ["color_var_z", "Colour var. on Z", "num", [-255, 255, 1]],
+      ["color_on_otrap", "Colour on orbit trap", "bool"],
+      ["interior_start", "Interior start", "num", [0, 255, 1]], ["interior_end", "Interior end", "num", [0, 255, 1]]
+    ]],
+    ["Postprocess", [
+      ["shadows", "Hard shadows", "text", "off, all or 1,3"], ["shadow_soft", "Soft shadows", "bool"],
+      ["ao", "Ambient occlusion", "choice", [["off", "off"], ["ssao24", "SSAO 24 bit"], ["ssao15", "SSAO 15 bit"], ["deao", "DEAO"]]],
+      ["ao_threshold", "AO threshold", "num", [0, 100, 0.5]],
+      ["dof", "Depth of field", "choice", [["off", "off"], ["sorted", "sorted"]]],
+      ["dof_focus", "DOF focus", "num", [0, 1, 0.01]], ["dof_aperture", "DOF aperture", "num", [0, 100, 0.1]],
+      ["mc_reflections", "Reflections", "bool"], ["mc_reflection_amount", "Reflection amount", "num", [0, 1, 0.05]],
+      ["finish_exposure", "Exposure (stops)", "num", [-4, 4, 0.1]],
+      ["finish_tonemap", "Tone map", "choice", [["off", "off"], ["filmic", "filmic"]]],
+      ["glow", "Glow", "text", "strength, radius, threshold"],
+      ["finish_contrast", "Contrast", "num", [-1, 1, 0.05]], ["finish_saturation", "Saturation", "num", [0, 3, 0.05]],
+      ["finish_warmth", "Warmth", "num", [-1, 1, 0.05]], ["vignette", "Vignette", "num", [0, 1, 0.05]],
+      ["chromatic", "Colour fringes", "num", [0, 1, 0.05]]
+    ]],
+    ["Effects", [
+      ["droste", "Droste", "text", "off or cx, cy, inner, outer"], ["droste_twist", "Droste twist", "num", [-4, 4, 0.1]],
+      ["droste_phase", "Droste phase", "num", [0, 1, 0.01]], ["droste_blend", "Droste blend", "num", [0, 1, 0.05]],
+      ["ground", "Ground plane", "text", "off or y, 1.2"], ["ground_color", "Ground colour", "color"],
+      ["ground_reflect", "Ground reflects", "num", [0, 1, 0.05]], ["ground_waves", "Waves", "text", "height, length"],
+      ["ground_transparency", "Water transparency", "num", [0, 1, 0.05]], ["ground_absorption", "Water murkiness", "num", [0, 10, 0.1]],
+      ["ground_water_color", "Water colour", "color"], ["ground_ior", "Water refraction", "num", [1, 3, 0.01]],
+      ["ground_scattering", "Water glow", "num", [0, 1, 0.05]],
+      ["clouds", "Clouds", "text", "off or y, -1.2, -2.2"], ["cloud_density", "Cloud density", "num", [0, 10, 0.1]],
+      ["cloud_coverage", "Cloud coverage", "num", [0, 1, 0.05]], ["cloud_size", "Cloud size", "num", [0.001, 100, 0.1]],
+      ["cloud_color", "Cloud colour", "color"],
+      ["detail", "Surface detail", "text", "off or stone, 1.5, 0.05, 0.5"], ["detail_color", "Detail colour", "num", [0, 1, 0.05]],
+      ["material_fresnel", "Fresnel", "num", [0, 1, 0.05]], ["material_iridescence", "Iridescence", "text", "amount, shift"],
+      ["material_glow", "Self-lit glow", "num", [0, 10, 0.1]]
+    ]]
+  ];
+  var LIGHT = [
+    ["color", "Colour", "color"], ["amplitude", "Strength", "num", [0, 10, 0.05]],
+    ["x_angle", "X angle (°)", "num", [-360, 360, 1]], ["y_angle", "Y angle (°)", "num", [-360, 360, 1]],
+    ["spec_power", "Highlight size", "num", [0, 255, 1]],
+    ["diffuse_func", "Shading", "choice", [["0", "cos"], ["1", "cos²"], ["2", "(cos+1)/2"], ["3", "((cos+1)/2)²"]]],
+    ["relative_to_object", "Relative to object", "bool"]
+  ];
+  var tabNow = 0;
+  // the scene text: global keys, formulas (in order) and lights (by slot)
+  function parseScene(text) {
+    var out = { g: {}, formulas: [], lights: {} }, cur = null, kind = "";
+    String(text || "").split("\n").forEach(function (line) {
+      var l = line.trim();
+      if (!l || l.charAt(0) === "#") return;
+      if (l.charAt(0) === "[") {
+        kind = l.slice(1, -1).trim();
+        cur = { order: [], v: {} };
+        if (kind === "formula") out.formulas.push(cur);
+        return;
+      }
+      var i = l.indexOf("=");
+      if (i < 0) return;
+      var k = l.slice(0, i).trim(), v = l.slice(i + 1).trim();
+      if (!cur) { out.g[k] = v; return; }
+      if (kind === "light" && k === "slot") { out.lights[v] = cur; return; }
+      if (!(k in cur.v)) cur.order.push(k);
+      cur.v[k] = v;
+    });
+    return out;
+  }
+  function settingTabs() {
+    var box = el("div");
+    var bar = el("div", { "class": "tabs", role: "tablist" });
+    TABS.forEach(function (tab, i) {
+      var b = el("button", { type: "button", role: "tab" }, tab[0]);
+      b.onclick = function () { tabNow = i; fillTab(true); };
+      bar.appendChild(b);
+    });
+    var fields = el("div", { "class": "fields" });
+    fields.id = "fields";
+    box.appendChild(bar); box.appendChild(fields);
+    setTimeout(function () { fillTab(true); }, 0);
+    return box;
+  }
+  function hex(v) { var m = /^#?([0-9a-f]{6})$/i.exec(String(v || "").trim()); return m ? "#" + m[1].toLowerCase() : "#000000"; }
+  function shown(v) {
+    var n = +v;
+    return String(v).indexOf(",") < 0 && v !== "" && isFinite(n) ? String(Math.round(n * 1e6) / 1e6) : String(v);
+  }
+  // one input; `send(value)` with its new value as the scene text writes it
+  function field(d, value, send, id) {
+    var lab = el("label");
+    lab.appendChild(el("span", {}, d[1]));
+    var inp;
+    if (d[2] === "bool") {
+      inp = el("input", { type: "checkbox" });
+      inp.checked = /^(true|on|1|yes)$/i.test(String(value));
+      inp.onchange = function () { send(inp.checked ? "true" : "false"); };
+    } else if (d[2] === "color") {
+      inp = el("input", { type: "color", value: hex(value) });
+      inp.onchange = function () { send(inp.value.toUpperCase()); };
+    } else if (d[2] === "choice") {
+      inp = el("select");
+      var known = false;
+      d[3].forEach(function (o) {
+        var opt = el("option", { value: o[0] }, o[1]);
+        if (String(value) === o[0]) { opt.selected = true; known = true; }
+        inp.appendChild(opt);
+      });
+      if (!known && value !== undefined && value !== "") { var x = el("option", { value: value }, String(value)); x.selected = true; inp.appendChild(x); }
+      inp.onchange = function () { send(inp.value); };
+    } else if (d[2] === "num" || d[2] === "int") {
+      var r = d[3] || [];
+      inp = el("input", { type: "number", step: r[2] || "any" });
+      if (r[0] !== undefined) inp.min = r[0];
+      if (r[1] !== undefined) inp.max = r[1];
+      inp.value = value === undefined ? "" : shown(value);
+      inp.onchange = function () { if (inp.value !== "") send(d[2] === "int" ? String(Math.round(+inp.value)) : inp.value); };
+    } else {
+      inp = el("input", { type: "text", placeholder: d[3] || "" });
+      inp.value = value === undefined ? "" : String(value);
+      inp.onchange = function () { if (inp.value.trim() !== "") send(inp.value.trim()); };
+    }
+    inp.setAttribute("aria-label", d[1]);
+    inp.dataset.id = id || d[0];
+    inp.dataset.orig = inp.type === "checkbox" ? String(inp.checked) : inp.value;
+    lab.appendChild(inp);
+    return lab;
+  }
+  // the open tab filled from the scene; a field the user is in keeps the
+  // keyboard and what they typed there, every other field shows the scene
+  function fillTab(force) {
+    var box = document.getElementById("fields");
+    if (!box || !state || state.kind !== "picture") return;
+    var a = document.activeElement, keep = null;
+    if (!force && a && box.contains(a) && a.dataset && a.dataset.id) {
+      var typed = a.type === "checkbox" ? String(a.checked) : a.value;
+      keep = { id: a.dataset.id, value: typed !== a.dataset.orig ? a.value : null };
+    }
+    document.querySelectorAll(".tabs button").forEach(function (b, i) { b.classList.toggle("on", i === tabNow); b.setAttribute("aria-selected", String(i === tabNow)); });
+    box.textContent = "";
+    if (!state.scene) { box.appendChild(el("div", { "class": "hint" }, "Reading the settings…")); size(); return; }
+    var sc = parseScene(state.scene), tab = TABS[tabNow];
+    if (tab[1] === "formula") {
+      if (!sc.formulas.length) box.appendChild(el("div", { "class": "hint" }, "No formulas."));
+      sc.formulas.forEach(function (f, i) {
+        var n = i + 1, at = "[formula " + n + "]\n";
+        box.appendChild(el("h4", {}, "Formula " + n));
+        box.appendChild(field(["name", "Name", "text", "formula name"], f.v.name, function (v) { setting(at + "name = " + v, "formula " + n + " name"); }, "formula" + n + ".name"));
+        box.appendChild(field(["iterations", "Iterations", "int", [0, 1000, 1]], f.v.iterations, function (v) { setting(at + "iterations = " + v, "formula " + n + " iterations"); }, "formula" + n + ".iterations"));
+        f.order.forEach(function (k) {
+          if (k === "name" || k === "iterations") return;
+          box.appendChild(field([k, k, "num", [undefined, undefined, "any"]], f.v[k], function (v) { setting(at + k + " = " + v, "formula " + n + " " + k); }, "formula" + n + "." + k));
+        });
+      });
+      box.appendChild(el("div", { "class": "hint" }, "To add or remove a formula, ask Claude."));
+      refocus(box, keep);
+      size();
+      return;
+    }
+    tab[1].forEach(function (d) {
+      var v = d[0] === "rotation" && state.rotation ? state.rotation.join(", ") : sc.g[d[0]];
+      box.appendChild(field(d, v, function (nv) { setting(d[0] + " = " + nv, d[1].toLowerCase()); }));
+    });
+    if (tab[2] === "light") {
+      for (var slot = 1; slot <= 6; slot++) (function (slot) {
+        var li = sc.lights[String(slot)], at = "[light " + slot + "]\n";
+        var h = el("h4", {}, "Light " + slot);
+        var on = el("input", { type: "checkbox", "aria-label": "Light " + slot + " on" });
+        on.checked = !!li;
+        on.onchange = function () { setting(at + "on = " + (on.checked ? "true" : "false"), "light " + slot + (on.checked ? " on" : " off")); };
+        h.appendChild(on);
+        box.appendChild(h);
+        if (li) LIGHT.forEach(function (d) {
+          box.appendChild(field(d, li.v[d[0]], function (v) { setting(at + d[0] + " = " + v, "light " + slot + " " + d[1].toLowerCase()); }, "light" + slot + "." + d[0]));
+        });
+      })(slot);
+    }
+    refocus(box, keep);
+    size();
+  }
+  function refocus(box, keep) {
+    if (!keep) return;
+    var inp = box.querySelector('[data-id="' + keep.id.replace(/"/g, "") + '"]');
+    if (!inp) return;
+    if (keep.value !== null) inp.value = keep.value;
+    inp.focus();
+  }
+  // a setting changed in a tab: one change at a time, in order
+  var queue = [];
+  function setting(lines, what) {
+    queue.push([lines, what]);
+    pump();
+  }
+  function pump() {
+    var stage = document.querySelector(".stage");
+    if (!queue.length || !stage || stage.classList.contains("working")) return;
+    var next = queue.shift();
+    apply({ changes: next[0] }, "set " + next[1] + " (" + next[0].replace(/\n/g, " ") + ")");
+  }
+
   function openInProgram(file) {
     note("Opening in Mandelbulb3D…");
     tool("navigator", { action: "load", file: file }).then(function (r) {

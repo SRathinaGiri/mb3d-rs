@@ -175,7 +175,18 @@ pub fn apply(app: &mut Mb3d, ui: &mut Ui, changes: &str, calculate: bool) -> Res
         // scene (the one calculated, or being calculated) stays until
         // Calculate 3D
         app.scene = current;
-        let now = super::scene_log::forms_scene(app, ui);
+        // what has no field in the windows (ground, Droste, ...) is kept in
+        // the scene itself, as the Droste window does: the rest of the
+        // changes put there
+        let mut now = super::scene_log::forms_scene(app, ui);
+        if let Ok(rest) = crate::scene_diff::assignments(&now, &after) {
+            if !rest.is_empty() {
+                if let Ok(sc) = app.scene.clone().apply(&rest) {
+                    app.scene = sc;
+                    now = super::scene_log::forms_scene(app, ui);
+                }
+            }
+        }
         return Ok(crate::scene_diff::fingerprint(&now));
     }
     ui.click(super::MAIN, "Button2");

@@ -1243,6 +1243,8 @@ impl Scene {
         }
         let mut section = String::new();
         let mut light_idx: Option<usize> = None;
+        // `[formula N]`: that formula changed in place (else the last one)
+        let mut formula_at: Option<usize> = None;
         let mut rot_deg: Option<[f64; 3]> = None;
         for (lnr, raw) in text.lines().enumerate() {
             let line = raw.split(';').next().unwrap_or("").trim();
@@ -1252,6 +1254,26 @@ impl Scene {
             let err = |m: String| format!("line {}: {m}", lnr + 1);
             if line.starts_with('[') && line.ends_with(']') {
                 section = line[1..line.len() - 1].trim().to_ascii_lowercase();
+                // `[light N]` and `[formula N]`: an existing light (1..6) or
+                // formula changed in place; the others stay as they are
+                if let Some((what, n)) = section.clone().split_once(' ') {
+                    let n: usize = n.trim().parse().map_err(|_| err(format!("unknown section [{section}]")))?;
+                    match what {
+                        "light" if (1..=6).contains(&n) => {
+                            light_idx = Some(n - 1);
+                            formula_at = None;
+                            section = "light@".into();
+                        }
+                        "formula" if (1..=s.formulas.len()).contains(&n) => {
+                            formula_at = Some(n - 1);
+                            section = "formula".into();
+                        }
+                        "formula" => return Err(err(format!("there is no formula {n} (the scene has {})", s.formulas.len()))),
+                        _ => return Err(err(format!("unknown section [{section}]"))),
+                    }
+                    continue;
+                }
+                formula_at = None;
                 match section.as_str() {
                     "formula" => {
                         if s.formulas.len() >= 6 {
@@ -1305,7 +1327,10 @@ impl Scene {
 
             match section.as_str() {
                 "formula" => {
-                    let e = s.formulas.last_mut().unwrap();
+                    let e = match formula_at {
+                        Some(i) => &mut s.formulas[i],
+                        None => s.formulas.last_mut().unwrap(),
+                    };
                     match key.as_str() {
                         "name" => {
                             e.formula = crate::formulas::lookup(val).map_err(err)?
@@ -1314,7 +1339,10 @@ impl Scene {
                         _ => e.formula.set_option(&key, num()?).map_err(err)?,
                     }
                 }
-                "light" => {
+                "light" | "light@" => {
+                    if key == "slot" && section == "light@" {
+                        return Err(err("[light N] names its light already: no slot".into()));
+                    }
                     if key == "slot" {
                         let n = int()?;
                         if !(1..=6).contains(&n) {

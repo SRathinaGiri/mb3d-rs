@@ -403,6 +403,8 @@ fn tools() -> Value {
                     ("fly_x", "number", "a tapped point: 0 (left) to 1 (right)"),
                     ("fly_y", "number", "a tapped point: 0 (top) to 1 (bottom)"),
                     ("width", "number", "the picture's width (160 to 1280, default 640)"),
+                    ("changes", "string", "key = value lines of the panel's setting tabs; [light N] and [formula N] sections change that light or formula in place"),
+                    ("scene", "string", "a whole scene text to go back to (the panel's undo)"),
                 ],
                 &["file"],
             ),
@@ -464,6 +466,16 @@ fn window_file(a: &Value) -> Result<(Value, Option<String>), String> {
     Ok((Value::Obj(fields), note))
 }
 
+/// The whole scene for the panel's setting tabs: its text and the view
+/// angles (`rotation`).
+fn panel_scene(sc: &Scene) -> Vec<(&'static str, Value)> {
+    let mut v = vec![("scene", s(sc.to_text()))];
+    if let Some(r) = view_angles(sc) {
+        v.push(("rotation", Value::Arr(r.iter().map(|x| Value::Num((x * 100.0).round() / 100.0)).collect())));
+    }
+    v
+}
+
 /// The file is the open window's scene (`file: "window"`, resolved).
 fn is_window(file: &str) -> bool {
     Path::new(file) == crate::remote::window_file()
@@ -511,9 +523,11 @@ fn call_with_meta(opt: &Options, name: &str, a: &Value) -> Result<(Vec<Value>, O
             let file = arg_str(a, "file").ok_or("file is missing")?;
             let (sc, _) = load(file)?;
             let ctl = controls(&sc);
+            let extra = panel_scene(&sc);
             let c = render_scene(opt, sc, a, file, true)?;
             let mut m = vec![("kind", s("picture")), ("controls", ctl)];
             m.extend(panel_file(file));
+            m.extend(extra);
             Ok((c, Some(panel_meta(m))))
         }
         "variations" => variations(opt, a).map(|(c, m)| (c, Some(m))),
@@ -830,6 +844,10 @@ fn app_only(t: Value) -> Value {
 fn adjust(opt: &Options, a: &Value) -> Result<(Vec<Value>, Value), String> {
     let file = arg_str(a, "file").ok_or("file is missing")?;
     let (mut sc, _) = load(file)?;
+    // the panel's undo: a whole earlier scene (its text)
+    if let Some(text) = arg_str(a, "scene") {
+        sc = Scene::parse(text)?;
+    }
     let mut changes = Vec::new();
     for k in CONTROLS {
         if let Some(v) = arg_num(a, k).filter(|v| v.is_finite()) {
@@ -844,6 +862,12 @@ fn adjust(opt: &Options, a: &Value) -> Result<(Vec<Value>, Value), String> {
     }
     if !changes.is_empty() {
         sc = sc.apply(&changes.join("\n"))?;
+    }
+    // the setting tabs: any keys (sections `[light N]`, `[formula N]`
+    // change those in place)
+    if let Some(more) = arg_str(a, "changes") {
+        crate::remote::applicable(more)?;
+        sc = sc.apply(more)?;
     }
     if let (Some(fx), Some(fy)) = (arg_num(a, "fly_x"), arg_num(a, "fly_y")) {
         if !(0.0..=1.0).contains(&fx) || !(0.0..=1.0).contains(&fy) {
@@ -869,14 +893,16 @@ fn adjust(opt: &Options, a: &Value) -> Result<(Vec<Value>, Value), String> {
     let ctl = controls(&sc);
     let width = arg_num(a, "width").unwrap_or(640.0).clamp(160.0, 1280.0).round();
     let args = obj([("width", Value::Num(width))]);
+    let extra = panel_scene(&sc);
     let mut content = render_scene(opt, sc, &args, &dest.to_string_lossy(), false)?;
     if let Some(Value::Obj(f)) = content.first_mut() {
         if let Some((_, Value::Str(t))) = f.iter_mut().find(|(k, _)| k == "text") {
             t.push_str(&format!("; the scene is kept as {}", dest.display()));
         }
     }
-    let meta = panel_meta(vec![("kind", s("picture")), ("file", s(dest.display().to_string())), ("controls", ctl)]);
-    Ok((content, meta))
+    let mut m = vec![("kind", s("picture")), ("file", s(dest.display().to_string())), ("controls", ctl)];
+    m.extend(extra);
+    Ok((content, panel_meta(m)))
 }
 
 /// `adjust` linked to the open window: the changed global keys go into
@@ -885,7 +911,7 @@ fn adjust(opt: &Options, a: &Value) -> Result<(Vec<Value>, Value), String> {
 /// window's fingerprint to tell its own changes from the user's.
 fn adjust_window(opt: &Options, sc: &Scene, a: &Value, file: &str) -> Result<(Vec<Value>, Value), String> {
     let (window, _) = load(file)?;
-    let lines = crate::scene_diff::assignments(&window, sc);
+    let lines = crate::scene_diff::assignments(&window, sc)?;
     let print = if lines.is_empty() {
         crate::remote::request(&crate::remote::Action::State)?.0
     } else {
@@ -895,6 +921,7 @@ fn adjust_window(opt: &Options, sc: &Scene, a: &Value, file: &str) -> Result<(Ve
     let content = render_scene(opt, sc.clone(), &obj([("width", Value::Num(width))]), file, false)?;
     let mut m = vec![("kind", s("picture")), ("controls", controls(sc)), ("fingerprint", s(print.trim()))];
     m.extend(panel_file(file));
+    m.extend(panel_scene(sc));
     Ok((content, panel_meta(m)))
 }
 
