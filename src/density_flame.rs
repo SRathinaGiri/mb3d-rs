@@ -162,8 +162,8 @@ pub fn render(
     }
     .clamp(1, 32)
     .min((80_000_000 / pixels).max(1));
-    let front_depth = if depth_falloff.is_some() {
-        Some(surface_depths(&camera_scene, &geom, threads)?)
+    let front_surface = if depth_falloff.is_some() {
+        Some(surface_map(&camera_scene, &geom, threads)?)
     } else {
         None
     };
@@ -180,7 +180,7 @@ pub fn render(
         search,
         threads,
         None,
-        front_depth.as_deref(),
+        front_surface.as_deref(),
         depth_falloff,
     )?;
     progress(search, opt.samples);
@@ -193,7 +193,7 @@ pub fn render(
             opt.samples - search,
             threads,
             Some(&result.seeds),
-            front_depth.as_deref(),
+            front_surface.as_deref(),
             depth_falloff,
         )?;
         merge(&mut result, local);
@@ -299,13 +299,30 @@ struct Geometry {
 /// marcher as the solid renderer. Unlike a minimum taken from random shell
 /// samples, this has stable silhouettes and cannot be moved forward by a
 /// faint Gaussian or reconstruction-filter tail.
-fn surface_depths(scene: &Scene, geom: &Geometry, threads: usize) -> Result<Vec<f32>, String> {
+#[derive(Clone, Copy)]
+struct SurfacePixel {
+    depth: f32,
+    local: [f32; 3],
+}
+
+impl SurfacePixel {
+    const BACKGROUND: Self = Self {
+        depth: f32::INFINITY,
+        local: [0.0; 3],
+    };
+}
+
+fn surface_map(
+    scene: &Scene,
+    geom: &Geometry,
+    threads: usize,
+) -> Result<Vec<SurfacePixel>, String> {
     let calc = CalcParams::new(scene)?;
     let width = scene.width.max(1) as usize;
     let height = scene.height.max(1) as usize;
     let threads = threads.clamp(1, height);
     let rows = height.div_ceil(threads);
-    let parts: Vec<(usize, Vec<f32>)> = std::thread::scope(|scope| {
+    let parts: Vec<(usize, Vec<SurfacePixel>)> = std::thread::scope(|scope| {
         (0..threads)
             .filter_map(|worker| {
                 let y0 = worker * rows;
@@ -322,9 +339,22 @@ fn surface_depths(scene: &Scene, geom: &Geometry, threads: usize) -> Result<Vec<
                                 marcher.seed = crate::calc::pixel_seed(y as i64, x as i64);
                                 let hit = marcher.march_pixel(x as i32, y as i32);
                                 out.push(if hit.is_background() {
-                                    f32::INFINITY
+                                    SurfacePixel::BACKGROUND
                                 } else {
-                                    geom.camera.depth(marcher.it.c)
+                                    let point = marcher.it.c;
+                                    let p = [
+                                        point[0] - geom.mid[0],
+                                        point[1] - geom.mid[1],
+                                        point[2] - geom.mid[2],
+                                    ];
+                                    SurfacePixel {
+                                        depth: geom.camera.depth(point),
+                                        local: [
+                                            crate::math::dot(&p, &geom.axes[0]) as f32,
+                                            crate::math::dot(&p, &geom.axes[1]) as f32,
+                                            crate::math::dot(&p, &geom.axes[2]) as f32,
+                                        ],
+                                    }
                                 });
                             }
                         }
@@ -338,7 +368,7 @@ fn surface_depths(scene: &Scene, geom: &Geometry, threads: usize) -> Result<Vec<
             .map(|h| h.join().expect("density-flame depth worker panicked"))
             .collect()
     });
-    let mut depth = vec![f32::INFINITY; width * height];
+    let mut depth = vec![SurfacePixel::BACKGROUND; width * height];
     for (y0, part) in parts {
         let i = y0 * width;
         depth[i..i + part.len()].copy_from_slice(&part);
@@ -360,7 +390,7 @@ fn sample_stage(
     samples: usize,
     threads: usize,
     around: Option<&[[f64; 3]]>,
-    front_depth: Option<&[f32]>,
+    front_surface: Option<&[SurfacePixel]>,
     depth_falloff: Option<f32>,
 ) -> Result<WorkerResult, String> {
     let threads = threads.min((samples / 2_000).max(1));
@@ -379,7 +409,7 @@ fn sample_stage(
                         count,
                         worker,
                         around,
-                        front_depth,
+                        front_surface,
                         depth_falloff,
                     )
                 })
@@ -407,7 +437,7 @@ fn sample_worker(
     samples: usize,
     worker: usize,
     around: Option<&[[f64; 3]]>,
-    front_depth: Option<&[f32]>,
+    front_surface: Option<&[SurfacePixel]>,
     depth_falloff: Option<f32>,
 ) -> Result<WorkerResult, String> {
     let calc = CalcParams::new(scene)?;
@@ -436,19 +466,45 @@ fn sample_worker(
                 ];
                 // Clamping concentrates probability on a box face and can
                 // make a bright seam. Out-of-volume proposals are rejected.
-                if candidate[0].abs() > geom.half_x
-                    || candidate[1].abs() > geom.half_y
-                    || candidate[2].abs() > geom.half_z
+                if front_surface.is_none()
+                    && (candidate[0].abs() > geom.half_x
+                        || candidate[1].abs() > geom.half_y
+                        || candidate[2].abs() > geom.half_z)
                 {
                     continue;
                 }
                 candidate
             }
-            None => [
-                rng.signed() * geom.half_x,
-                rng.signed() * geom.half_y,
-                rng.signed() * geom.half_z,
-            ],
+            None => match (front_surface, depth_falloff) {
+                (Some(front_surface), Some(falloff)) => {
+                    // Draw from the actual per-eye perspective view. The old
+                    // centre-aligned box could omit the visible front half of
+                    // an object; the exact depth buffer would then hide all
+                    // remaining (rear) samples and leave a black cut.
+                    let px = (rng.signed() * 0.5 + 0.5) * (opt.width - 1) as f64;
+                    let py = (rng.signed() * 0.5 + 0.5) * (opt.height - 1) as f64;
+                    let ix = px.round().clamp(0.0, (opt.width - 1) as f64) as usize;
+                    let iy = py.round().clamp(0.0, (opt.height - 1) as f64) as usize;
+                    let front = front_surface[iy * opt.width + ix];
+                    if !front.depth.is_finite() {
+                        continue;
+                    }
+                    let near = -3.5 * geom.shell;
+                    let far = 3.5 * geom.shell + 6.0 * falloff as f64;
+                    let mut local = front.local.map(|v| v as f64);
+                    // A little lateral jitter gives the adaptive stage a
+                    // three-dimensional patch rather than one line per ray.
+                    local[0] += rng.signed() * 2.0 * geom.shell;
+                    local[1] += rng.signed() * 2.0 * geom.shell;
+                    local[2] += near + (rng.signed() * 0.5 + 0.5) * (far - near);
+                    local
+                }
+                _ => [
+                    rng.signed() * geom.half_x,
+                    rng.signed() * geom.half_y,
+                    rng.signed() * geom.half_z,
+                ],
+            },
         };
         let mut pos = geom.mid;
         pos = add(pos, scale(geom.axes[0], local[0]));
@@ -481,11 +537,11 @@ fn sample_worker(
             otrap,
             phase_shift,
         );
-        if let (Some(front_depth), Some(falloff)) = (front_depth, depth_falloff) {
+        if let (Some(front_surface), Some(falloff)) = (front_surface, depth_falloff) {
             splat_depth_filtered(
                 &mut out.density,
                 &mut out.colour,
-                front_depth,
+                front_surface,
                 opt.width,
                 opt.height,
                 x,
@@ -561,7 +617,7 @@ fn merge(to: &mut WorkerResult, from: WorkerResult) {
 fn splat_depth_filtered(
     density: &mut [f32],
     colour: &mut [[f32; 3]],
-    front_depth: &[f32],
+    front_surface: &[SurfacePixel],
     width: usize,
     height: usize,
     x: f64,
@@ -577,7 +633,7 @@ fn splat_depth_filtered(
             return;
         }
         let i = yy * width + xx;
-        let front = front_depth[i];
+        let front = front_surface[i].depth;
         let behind = if front.is_finite() {
             (sample_depth - front).max(0.0)
         } else {
@@ -640,12 +696,18 @@ mod tests {
     fn two_depth_splats(falloff: f32, far_first: bool) -> (Vec<f32>, Vec<[f32; 3]>) {
         let mut density = vec![0.0; 9];
         let mut colour = vec![[0.0; 3]; 9];
-        let front_depth = vec![0.0; 9];
+        let front_surface = vec![
+            SurfacePixel {
+                depth: 0.0,
+                local: [0.0; 3],
+            };
+            9
+        ];
         let mut put = |z, col| {
             splat_depth_filtered(
                 &mut density,
                 &mut colour,
-                &front_depth,
+                &front_surface,
                 3,
                 3,
                 1.0,
