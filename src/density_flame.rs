@@ -11,11 +11,17 @@ pub struct DensityFlameParams {
     pub height: usize,
     pub samples: usize,
     pub seed: u64,
-    /// Half-width of the luminous shell as a part of the visible height.
+    /// Half-width of the luminous shell as a part of the visible height;
+    /// 0 chooses it from a distance probe of the scene.
     pub thickness: f64,
     /// Depth of the sampled box relative to the visible height.
     pub depth: f64,
     pub exposure: f32,
+    /// Palette rotation in turns.
+    pub color_shift: f32,
+    /// Palette movement from the back to the front of the sampled volume.
+    pub depth_color: f32,
+    pub saturation: f32,
     /// Gaussian reconstruction radius in pixels.
     pub filter: f32,
     /// Discover the surface first, then concentrate samples around it.
@@ -31,9 +37,12 @@ impl Default for DensityFlameParams {
             height: 540,
             samples: 2_000_000,
             seed: 1,
-            thickness: 0.025,
+            thickness: 0.0,
             depth: 1.0,
             exposure: 5.0,
+            color_shift: 0.0,
+            depth_color: 0.16,
+            saturation: 1.0,
             filter: 1.15,
             adaptive: true,
             threads: 0,
@@ -47,6 +56,8 @@ pub struct DensityFlameImage {
     pub height: usize,
     pub rgb: Vec<u8>,
     pub accepted: usize,
+    /// Shell half-width as a part of the visible height (also when automatic).
+    pub thickness: f64,
 }
 
 /// Integrate a soft luminous shell around a dIFS surface through the view.
@@ -77,7 +88,13 @@ pub fn render(
     let half_y = 1.1 / scene.zoom.max(1e-30);
     let half_x = half_y * aspect;
     let half_z = half_y * opt.depth.clamp(0.01, 8.0);
-    let shell = (2.0 * half_y * opt.thickness.clamp(1e-5, 1.0)).max(1e-12);
+    let shell = if opt.thickness > 0.0 {
+        2.0 * half_y * opt.thickness.clamp(1e-5, 1.0)
+    } else {
+        estimate_shell(&calc, scene, opt, axes, half_x, half_y, half_z)
+    }
+    .max(1e-12);
+    let thickness = shell / (2.0 * half_y);
     let geom = Geometry {
         axes,
         mid: scene.mid,
@@ -132,8 +149,10 @@ pub fn render(
         let d = density[i];
         if d > 0.0 {
             let light = ((1.0 + d * exposure).ln() * scale_log).powf(0.68);
+            let luma = (colour[i][0] * 0.2126 + colour[i][1] * 0.7152 + colour[i][2] * 0.0722) / d;
             for k in 0..3 {
-                linear[i][k] = colour[i][k] / d * light;
+                let average = colour[i][k] / d;
+                linear[i][k] = (luma + (average - luma) * opt.saturation.clamp(0.0, 3.0)) * light;
             }
         }
     }
@@ -150,7 +169,51 @@ pub fn render(
         height: opt.height,
         rgb,
         accepted,
+        thickness,
     })
+}
+
+/// Pick a shell which puts about 1.5% of uniformly sampled points within four
+/// shell widths of the surface. This follows the scene's scale: a plain torus
+/// gets a broad shell, while a densely recursive dIFS chain gets a thin one.
+fn estimate_shell(
+    calc: &CalcParams,
+    scene: &Scene,
+    opt: &DensityFlameParams,
+    axes: [[f64; 3]; 3],
+    half_x: f64,
+    half_y: f64,
+    half_z: f64,
+) -> f64 {
+    let probes = (opt.samples / 20).clamp(4_000, 20_000);
+    let mut marcher = Marcher::new(calc, opt.seed as i32);
+    let mut rng = SplitMix64(opt.seed ^ 0xA0761D6478BD642F);
+    let mut distances = Vec::with_capacity(probes);
+    crate::calc::statistics_off(true);
+    for _ in 0..probes {
+        let local = [
+            rng.signed() * half_x,
+            rng.signed() * half_y,
+            rng.signed() * half_z,
+        ];
+        let mut pos = scene.mid;
+        pos = add(pos, scale(axes[0], local[0]));
+        pos = add(pos, scale(axes[1], local[1]));
+        pos = add(pos, scale(axes[2], local[2]));
+        let d = (marcher.de_at_point(pos, false) * calc.step_width).abs();
+        if d.is_finite() {
+            distances.push(d);
+        }
+    }
+    crate::calc::statistics_off(false);
+    distances.sort_unstable_by(f64::total_cmp);
+    let picked = if distances.is_empty() {
+        2.0 * half_y * 0.01
+    } else {
+        let i = (distances.len() * 15 / 1000).min(distances.len() - 1);
+        distances[i] * 0.25
+    };
+    picked.clamp(2.0 * half_y * 1e-5, 2.0 * half_y * 0.1)
 }
 
 #[derive(Clone, Copy)]
@@ -258,7 +321,9 @@ fn sample_worker(
         let x = (0.5 + local[0] / (2.0 * geom.half_x)) * (opt.width - 1) as f64;
         let y = (0.5 + local[1] / (2.0 * geom.half_y)) * (opt.height - 1) as f64;
         let angle = (local[1].atan2(local[0]) / std::f64::consts::TAU) as f32;
-        let phase = (angle + 0.5 + 0.16 * (local[2] / geom.half_z) as f32).rem_euclid(1.0);
+        let phase =
+            (angle + 0.5 + opt.color_shift + opt.depth_color * (local[2] / geom.half_z) as f32)
+                .rem_euclid(1.0);
         let col = palette(scene, phase);
         splat_filtered(
             &mut out.density,

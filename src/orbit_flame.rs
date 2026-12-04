@@ -23,6 +23,11 @@ pub struct OrbitFlameParams {
     pub depth: f64,
     /// Density curve strength. Larger values bring up faint paths.
     pub exposure: f32,
+    /// Palette rotation in turns.
+    pub color_shift: f32,
+    /// Palette movement with orbit depth.
+    pub depth_color: f32,
+    pub saturation: f32,
     /// Relative contribution of samples which did not escape.
     pub core: f32,
     /// Gaussian reconstruction radius in pixels.
@@ -42,6 +47,9 @@ impl Default for OrbitFlameParams {
             depth: 0.0,
             burn: 4,
             exposure: 3.0,
+            color_shift: 0.0,
+            depth_color: 0.08,
+            saturation: 1.0,
             core: 0.02,
             filter: 0.8,
             threads: 0,
@@ -144,9 +152,10 @@ pub fn render(
         let d = density[i];
         if d > 0.0 {
             let light = ((1.0 + d * exposure).ln() * scale_log).powf(0.72);
+            let luma = (colour[i][0] * 0.2126 + colour[i][1] * 0.7152 + colour[i][2] * 0.0722) / d;
             for k in 0..3 {
                 let average = colour[i][k] / d;
-                linear[i][k] = average * light;
+                linear[i][k] = (luma + (average - luma) * opt.saturation.clamp(0.0, 3.0)) * light;
             }
         }
     }
@@ -247,7 +256,8 @@ fn orbit_worker(
             let x = px * (opt.width - 1) as f64;
             let y = py * (opt.height - 1) as f64;
             let phase = ((n - 1) as f32 / (max_it - 1).max(1) as f32
-                + 0.08 * (dot(&p, &geom.axes[2]) / geom.half_z) as f32)
+                + opt.color_shift
+                + opt.depth_color * (dot(&p, &geom.axes[2]) / geom.half_z) as f32)
                 .rem_euclid(1.0);
             let col = palette(scene, phase);
             splat_filtered(
