@@ -2371,12 +2371,16 @@ OPTIONS:
     -o, --output <FILE>      Output PNG (default: density-flame.png)
     -W, --width <N>          Width (default 960)
     -H, --height <N>         Height (default 540)
+        --quality <LEVEL>    draft, normal or high (sets samples and filter)
         --samples <N>        Volume samples (default 2000000)
         --seed <N>           Repeatable random seed (default 1)
-        --thickness <F>      Shell width as part of view height (default 0.025)
+        --thickness <F|auto> Shell width as part of view height (default auto)
         --depth <F>          Sampled depth relative to view height (default 1)
         --exposure <F>       Lift faint density (default 5; 0.01..100)
         --filter <F>         Sample softness in pixels (default 1.15; 0.5..4)
+        --color-shift <DEG>  Rotate the palette
+        --depth-color <F>    Palette change through the volume (default 0.16)
+        --saturation <F>     Palette saturation (default 1; 0 = grey)
         --uniform            Disable adaptive near-surface sampling
     -t, --threads <N>        CPU workers (default: all cores)
     -s, --set <KEY=VALUE>    Change a scene key (may be repeated)
@@ -2401,12 +2405,24 @@ fn density_flame_cmd(argv: &[String]) -> Result<(), String> {
             "-o" | "--output" => output = val()?,
             "-W" | "--width" => opt.width = integer(val()?, "width")?.clamp(2, 16_384),
             "-H" | "--height" => opt.height = integer(val()?, "height")?.clamp(2, 16_384),
+            "--quality" => match val()?.as_str() {
+                "draft" => { opt.samples = 250_000; opt.filter = 1.5; }
+                "normal" => { opt.samples = 2_000_000; opt.filter = 1.15; }
+                "high" => { opt.samples = 8_000_000; opt.filter = 0.9; }
+                q => return Err(format!("--quality: {q}? (draft, normal or high)")),
+            },
             "--samples" => opt.samples = integer(val()?, "sample count")?.clamp(1, 1_000_000_000),
             "--seed" => opt.seed = val()?.parse().map_err(|_| "bad --seed value".to_string())?,
-            "--thickness" => opt.thickness = number(val()?, "thickness")?.clamp(0.00001, 1.0),
+            "--thickness" => {
+                let v = val()?;
+                opt.thickness = if v.eq_ignore_ascii_case("auto") { 0.0 } else { number(v, "thickness")?.clamp(0.00001, 1.0) };
+            }
             "--depth" => opt.depth = number(val()?, "depth")?.clamp(0.01, 8.0),
             "--exposure" => opt.exposure = number(val()?, "exposure")?.clamp(0.01, 100.0) as f32,
             "--filter" => opt.filter = number(val()?, "filter")?.clamp(0.5, 4.0) as f32,
+            "--color-shift" => opt.color_shift = (number(val()?, "color shift")? / 360.0) as f32,
+            "--depth-color" => opt.depth_color = number(val()?, "depth color")?.clamp(-2.0, 2.0) as f32,
+            "--saturation" => opt.saturation = number(val()?, "saturation")?.clamp(0.0, 3.0) as f32,
             "--uniform" => opt.adaptive = false,
             "-t" | "--threads" => opt.threads = integer(val()?, "thread count")?.clamp(1, 128),
             "-s" | "--set" => overrides.push(val()?),
@@ -2438,7 +2454,12 @@ fn density_flame_cmd(argv: &[String]) -> Result<(), String> {
     let image = mb3d::density_flame::render(&scene, &opt, &progress)?;
     mb3d::png::write_rgb(&output, image.width, image.height, &image.rgb).map_err(|e| output_err(&output, e))?;
     if !quiet {
-        mb3d::elog!("\r  {} near-surface samples in {}, wrote {output}", image.accepted, fmt_dur(t0.elapsed().as_secs_f64()));
+        mb3d::elog!(
+            "\r  {} near-surface samples, thickness {:.6}, in {}, wrote {output}",
+            image.accepted,
+            image.thickness,
+            fmt_dur(t0.elapsed().as_secs_f64())
+        );
     }
     Ok(())
 }
@@ -2458,6 +2479,7 @@ OPTIONS:
     -o, --output <FILE>      Output PNG (default: orbit-flame.png)
     -W, --width <N>          Width (default 960)
     -H, --height <N>         Height (default 540)
+        --quality <LEVEL>    draft, normal or high (sets samples and filter)
         --samples <N>        Starting points (default 750000; more is smoother)
         --steps <N>          Orbit iterations (default: scene iterations)
         --burn <N>           Do not draw the first N vectors (default 4)
@@ -2466,6 +2488,9 @@ OPTIONS:
         --exposure <F>       Lift faint paths (default 3; 0.01..100)
         --core <F>           Bounded-orbit brightness (default 0.02; 0..1)
         --filter <F>         Sample softness in pixels (default 0.8; 0.5..4)
+        --color-shift <DEG>  Rotate the palette
+        --depth-color <F>    Palette change with orbit depth (default 0.08)
+        --saturation <F>     Palette saturation (default 1; 0 = grey)
     -t, --threads <N>        CPU workers (default: all cores)
     -s, --set <KEY=VALUE>    Change a scene key (may be repeated)
     -q, --quiet              No progress output
@@ -2492,6 +2517,12 @@ fn orbit_flame_cmd(argv: &[String]) -> Result<(), String> {
             "-o" | "--output" => output = val()?,
             "-W" | "--width" => opt.width = integer(val()?, "width")?.clamp(2, 16_384),
             "-H" | "--height" => opt.height = integer(val()?, "height")?.clamp(2, 16_384),
+            "--quality" => match val()?.as_str() {
+                "draft" => { opt.samples = 150_000; opt.filter = 1.3; }
+                "normal" => { opt.samples = 750_000; opt.filter = 0.8; }
+                "high" => { opt.samples = 3_000_000; opt.filter = 0.65; }
+                q => return Err(format!("--quality: {q}? (draft, normal or high)")),
+            },
             "--samples" => opt.samples = integer(val()?, "sample count")?.clamp(1, 1_000_000_000),
             "--steps" => opt.iterations = Some(integer(val()?, "step count")?.clamp(1, 10_000) as i32),
             "--burn" => opt.burn = integer(val()?, "burn count")?.clamp(0, 10_000) as i32,
@@ -2500,6 +2531,9 @@ fn orbit_flame_cmd(argv: &[String]) -> Result<(), String> {
             "--exposure" => opt.exposure = number(val()?, "exposure")?.clamp(0.01, 100.0),
             "--core" => opt.core = number(val()?, "core")?.clamp(0.0, 1.0),
             "--filter" => opt.filter = number(val()?, "filter")?.clamp(0.5, 4.0),
+            "--color-shift" => opt.color_shift = number(val()?, "color shift")? / 360.0,
+            "--depth-color" => opt.depth_color = number(val()?, "depth color")?.clamp(-2.0, 2.0),
+            "--saturation" => opt.saturation = number(val()?, "saturation")?.clamp(0.0, 3.0),
             "-t" | "--threads" => opt.threads = integer(val()?, "thread count")?.clamp(1, 128),
             "-s" | "--set" => overrides.push(val()?),
             "-q" | "--quiet" => quiet = true,
