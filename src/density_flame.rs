@@ -5,6 +5,36 @@ use crate::math::{add, normalise_matrix_to, scale};
 use crate::orbit_flame::{blur, palette, splat_filtered, FlameCamera};
 use crate::scene::Scene;
 
+/// How samples behind the nearest luminous shell contribute to a pixel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DepthOcclusion {
+    /// Add every shell crossing, the original fully translucent flame look.
+    Transparent,
+    /// Retain a glow from behind while making the nearer surface readable.
+    Soft,
+    /// Keep only a narrow layer around the nearest surface.
+    Opaque,
+}
+
+impl DepthOcclusion {
+    pub fn parse(s: &str) -> Option<Self> {
+        match s.to_ascii_lowercase().as_str() {
+            "transparent" | "off" | "none" => Some(Self::Transparent),
+            "soft" => Some(Self::Soft),
+            "opaque" | "hard" => Some(Self::Opaque),
+            _ => None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Transparent => "transparent",
+            Self::Soft => "soft depth",
+            Self::Opaque => "opaque depth",
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct DensityFlameParams {
     pub width: usize,
@@ -24,6 +54,8 @@ pub struct DensityFlameParams {
     pub saturation: f32,
     /// Gaussian reconstruction radius in pixels.
     pub filter: f32,
+    /// Attenuation of shell samples hidden behind a nearer surface.
+    pub occlusion: DepthOcclusion,
     /// Discover the surface first, then concentrate samples around it.
     pub adaptive: bool,
     /// CPU workers, 0 = all available cores.
@@ -44,6 +76,7 @@ impl Default for DensityFlameParams {
             depth_color: 0.16,
             saturation: 1.0,
             filter: 1.15,
+            occlusion: DepthOcclusion::Soft,
             adaptive: true,
             threads: 0,
         }
@@ -105,6 +138,15 @@ pub fn render(
         half_z,
         shell,
     };
+    let depth_falloff = match opt.occlusion {
+        DepthOcclusion::Transparent => None,
+        // Soft depth keeps a visible contribution from the rear surface but
+        // prevents it from replacing the colour of the front surface.
+        DepthOcclusion::Soft => Some((half_z * 0.20).max(shell * 8.0) as f32),
+        // Opaque depth retains enough range for a smooth shell rather than a
+        // noisy single nearest sample.
+        DepthOcclusion::Opaque => Some((shell * 2.0).max(half_z * 0.002) as f32),
+    };
     let threads = if opt.threads == 0 {
         std::thread::available_parallelism().map_or(4, |n| n.get())
     } else {
@@ -118,7 +160,7 @@ pub fn render(
     } else {
         opt.samples
     };
-    let mut result = sample_stage(scene, opt, &geom, search, threads, None)?;
+    let mut result = sample_stage(scene, opt, &geom, search, threads, None, depth_falloff)?;
     progress(search, opt.samples);
     if adaptive && search < opt.samples && !result.seeds.is_empty() {
         result.seeds.truncate(250_000);
@@ -129,8 +171,9 @@ pub fn render(
             opt.samples - search,
             threads,
             Some(&result.seeds),
+            depth_falloff,
         )?;
-        merge(&mut result, local);
+        merge(&mut result, local, depth_falloff);
     }
     progress(opt.samples, opt.samples);
     let WorkerResult {
@@ -232,6 +275,7 @@ struct Geometry {
 struct WorkerResult {
     density: Vec<f32>,
     colour: Vec<[f32; 3]>,
+    depth: Option<Vec<f32>>,
     seeds: Vec<[f64; 3]>,
     accepted: usize,
 }
@@ -243,6 +287,7 @@ fn sample_stage(
     samples: usize,
     threads: usize,
     around: Option<&[[f64; 3]]>,
+    depth_falloff: Option<f32>,
 ) -> Result<WorkerResult, String> {
     let threads = threads.min((samples / 2_000).max(1));
     let parts: Vec<Result<WorkerResult, String>> = std::thread::scope(|scope| {
@@ -252,7 +297,9 @@ fn sample_stage(
                 let opt = opt.clone();
                 let geom = *geom;
                 let count = samples / threads + usize::from(worker < samples % threads);
-                scope.spawn(move || sample_worker(&scene, &opt, geom, count, worker, around))
+                scope.spawn(move || {
+                    sample_worker(&scene, &opt, geom, count, worker, around, depth_falloff)
+                })
             })
             .collect::<Vec<_>>()
             .into_iter()
@@ -265,7 +312,7 @@ fn sample_stage(
     let mut parts = parts.into_iter();
     let mut all = parts.next().ok_or("no density-flame workers")??;
     for part in parts {
-        merge(&mut all, part?);
+        merge(&mut all, part?, depth_falloff);
     }
     Ok(all)
 }
@@ -277,6 +324,7 @@ fn sample_worker(
     samples: usize,
     worker: usize,
     around: Option<&[[f64; 3]]>,
+    depth_falloff: Option<f32>,
 ) -> Result<WorkerResult, String> {
     let calc = CalcParams::new(scene)?;
     let mut marcher = Marcher::new(&calc, (opt.seed as usize ^ worker) as i32);
@@ -285,6 +333,7 @@ fn sample_worker(
     let mut out = WorkerResult {
         density: vec![0.0; pixels],
         colour: vec![[0.0; 3]; pixels],
+        depth: depth_falloff.map(|_| vec![f32::INFINITY; pixels]),
         seeds: Vec::new(),
         accepted: 0,
     };
@@ -332,34 +381,144 @@ fn sample_worker(
             (angle + 0.5 + opt.color_shift + opt.depth_color * (local[2] / geom.half_z) as f32)
                 .rem_euclid(1.0);
         let col = palette(scene, phase);
-        splat_filtered(
-            &mut out.density,
-            &mut out.colour,
-            opt.width,
-            opt.height,
-            x,
-            y,
-            weight,
-            col,
-            opt.filter,
-        );
+        if let (Some(depth), Some(falloff)) = (&mut out.depth, depth_falloff) {
+            splat_depth_filtered(
+                &mut out.density,
+                &mut out.colour,
+                depth,
+                opt.width,
+                opt.height,
+                x,
+                y,
+                geom.camera.depth(pos),
+                falloff,
+                weight,
+                col,
+                opt.filter,
+            );
+        } else {
+            splat_filtered(
+                &mut out.density,
+                &mut out.colour,
+                opt.width,
+                opt.height,
+                x,
+                y,
+                weight,
+                col,
+                opt.filter,
+            );
+        }
         out.accepted += 1;
     }
     crate::calc::statistics_off(false);
     Ok(out)
 }
 
-fn merge(to: &mut WorkerResult, from: WorkerResult) {
-    for (a, b) in to.density.iter_mut().zip(from.density) {
-        *a += b;
-    }
-    for (a, b) in to.colour.iter_mut().zip(from.colour) {
-        for k in 0..3 {
-            a[k] += b[k];
+fn merge(to: &mut WorkerResult, from: WorkerResult, depth_falloff: Option<f32>) {
+    let WorkerResult {
+        density,
+        colour,
+        depth,
+        seeds,
+        accepted,
+    } = from;
+    if let (Some(falloff), Some(to_depth), Some(from_depth)) = (depth_falloff, &mut to.depth, depth)
+    {
+        for i in 0..to.density.len() {
+            let nearest = to_depth[i].min(from_depth[i]);
+            let a = depth_scale(to_depth[i], nearest, falloff);
+            let b = depth_scale(from_depth[i], nearest, falloff);
+            to.density[i] = to.density[i] * a + density[i] * b;
+            for k in 0..3 {
+                to.colour[i][k] = to.colour[i][k] * a + colour[i][k] * b;
+            }
+            to_depth[i] = nearest;
+        }
+    } else {
+        for (a, b) in to.density.iter_mut().zip(density) {
+            *a += b;
+        }
+        for (a, b) in to.colour.iter_mut().zip(colour) {
+            for k in 0..3 {
+                a[k] += b[k];
+            }
         }
     }
-    to.seeds.extend(from.seeds);
-    to.accepted += from.accepted;
+    to.seeds.extend(seeds);
+    to.accepted += accepted;
+}
+
+fn depth_scale(depth: f32, nearest: f32, falloff: f32) -> f32 {
+    if !depth.is_finite() || !nearest.is_finite() {
+        0.0
+    } else {
+        (-(depth - nearest).max(0.0) / falloff.max(1e-20)).exp()
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn splat_depth_filtered(
+    density: &mut [f32],
+    colour: &mut [[f32; 3]],
+    depth: &mut [f32],
+    width: usize,
+    height: usize,
+    x: f64,
+    y: f64,
+    sample_depth: f32,
+    falloff: f32,
+    weight: f32,
+    col: [f32; 3],
+    radius: f32,
+) {
+    let mut put = |xx: usize, yy: usize, w: f32| {
+        if w <= 0.0 {
+            return;
+        }
+        let i = yy * width + xx;
+        let old = depth[i];
+        let mut add = w;
+        if sample_depth < old {
+            let keep = depth_scale(old, sample_depth, falloff);
+            density[i] *= keep;
+            for k in 0..3 {
+                colour[i][k] *= keep;
+            }
+            depth[i] = sample_depth;
+        } else {
+            add *= depth_scale(sample_depth, old, falloff);
+        }
+        density[i] += add;
+        for k in 0..3 {
+            colour[i][k] += col[k] * add;
+        }
+    };
+
+    if radius <= 0.65 {
+        let (x0, y0) = (x.floor() as usize, y.floor() as usize);
+        let (fx, fy) = ((x - x0 as f64) as f32, (y - y0 as f64) as f32);
+        for (xx, wx) in [(x0, 1.0 - fx), ((x0 + 1).min(width - 1), fx)] {
+            for (yy, wy) in [(y0, 1.0 - fy), ((y0 + 1).min(height - 1), fy)] {
+                put(xx, yy, weight * wx * wy);
+            }
+        }
+        return;
+    }
+
+    let radius = radius.clamp(0.65, 4.0) as f64;
+    let reach = (radius * 2.5).ceil() as isize;
+    let (cx, cy) = (x.floor() as isize, y.floor() as isize);
+    let inv = -0.5 / (radius * radius);
+    for yy in (cy - reach).max(0)..=(cy + reach).min(height as isize - 1) {
+        for xx in (cx - reach).max(0)..=(cx + reach).min(width as isize - 1) {
+            let (dx, dy) = (xx as f64 + 0.5 - x, yy as f64 + 0.5 - y);
+            let w = weight * ((dx * dx + dy * dy) * inv).exp() as f32;
+            if w >= weight * 0.002 {
+                put(xx as usize, yy as usize, w);
+            }
+        }
+    }
 }
 
 struct SplitMix64(u64);
@@ -383,6 +542,38 @@ impl SplitMix64 {
 mod tests {
     use super::*;
 
+    fn two_depth_splats(falloff: f32, far_first: bool) -> (Vec<f32>, Vec<[f32; 3]>) {
+        let mut density = vec![0.0; 9];
+        let mut colour = vec![[0.0; 3]; 9];
+        let mut depth = vec![f32::INFINITY; 9];
+        let mut put = |z, col| {
+            splat_depth_filtered(
+                &mut density,
+                &mut colour,
+                &mut depth,
+                3,
+                3,
+                1.0,
+                1.0,
+                z,
+                falloff,
+                1.0,
+                col,
+                0.5,
+            )
+        };
+        let near = (0.0, [1.0, 0.0, 0.0]);
+        let far = (1.0, [0.0, 0.0, 1.0]);
+        if far_first {
+            put(far.0, far.1);
+            put(near.0, near.1);
+        } else {
+            put(near.0, near.1);
+            put(far.0, far.1);
+        }
+        (density, colour)
+    }
+
     #[test]
     fn a_surface_formula_is_not_misrepresented_as_difs_density() {
         let scene = Scene::preset("Integer Power").unwrap();
@@ -394,5 +585,25 @@ mod tests {
         };
         let e = render(&scene, &p, &|_, _| {}).unwrap_err();
         assert!(e.contains("needs a dIFS shape"), "{e}");
+    }
+
+    #[test]
+    fn depth_compositing_is_independent_of_sample_order() {
+        let (ad, ac) = two_depth_splats(0.5, false);
+        let (bd, bc) = two_depth_splats(0.5, true);
+        for (a, b) in ad.iter().zip(bd.iter()) {
+            assert!((a - b).abs() < 1e-6, "density {a} != {b}");
+        }
+        for (a, b) in ac.iter().flatten().zip(bc.iter().flatten()) {
+            assert!((a - b).abs() < 1e-6, "colour {a} != {b}");
+        }
+    }
+
+    #[test]
+    fn opaque_depth_hides_more_of_the_far_shell_than_soft_depth() {
+        let (_, soft) = two_depth_splats(0.5, false);
+        let (_, opaque) = two_depth_splats(0.02, false);
+        assert!(soft[4][2] > opaque[4][2] + 0.01);
+        assert_eq!(DepthOcclusion::parse("soft"), Some(DepthOcclusion::Soft));
     }
 }

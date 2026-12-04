@@ -2,7 +2,7 @@
 
 use super::Mb3d;
 use crate::calc::CalcParams;
-use crate::density_flame::DensityFlameParams;
+use crate::density_flame::{DensityFlameParams, DepthOcclusion};
 use crate::orbit_flame::OrbitFlameParams;
 use crate::sync::Locked;
 use crate::vcl::{DialogResult, Event, Ui};
@@ -86,6 +86,7 @@ fn enable(ui: &mut Ui, running: bool) {
         "ShiftEdit",
         "DepthColorEdit",
         "ThicknessEdit",
+        "OcclusionCmb",
         "PreviewBtn",
         "SaveBtn",
     ] {
@@ -156,6 +157,11 @@ fn start(app: &mut Mb3d, ui: &mut Ui, output: Option<PathBuf>) {
         .filter(|v| v.is_finite() && *v > 0.0)
         .unwrap_or(0.0)
         .clamp(0.0, 1.0);
+    let occlusion = match ui.item_index(F, "OcclusionCmb") {
+        0 => DepthOcclusion::Transparent,
+        2 => DepthOcclusion::Opaque,
+        _ => DepthOcclusion::Soft,
+    };
 
     let (samples, filter) = match (mode, quality) {
         (Mode::Orbit, 0) => (150_000, 1.3),
@@ -214,14 +220,17 @@ fn start(app: &mut Mb3d, ui: &mut Ui, output: Option<PathBuf>) {
                         depth_color,
                         saturation,
                         filter,
+                        occlusion,
                         ..Default::default()
                     };
                     crate::density_flame::render(eye_scene, &opt, &progress).map(|image| {
                         (
                             image.rgb,
                             format!(
-                                "{} accepted, thickness {:.6}",
-                                image.accepted, image.thickness
+                                "{} accepted, thickness {:.6}, {}",
+                                image.accepted,
+                                image.thickness,
+                                occlusion.name()
                             ),
                         )
                     })
@@ -333,6 +342,7 @@ pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
                 app.flame.first_show = false;
                 ui.set_item_index(F, "ModeCmb", 0);
                 ui.set_item_index(F, "QualityCmb", 0);
+                ui.set_item_index(F, "OcclusionCmb", 1);
                 let width = 640usize.min(app.scene.width.max(16) as usize);
                 let height = ((width as f64 * app.scene.height.max(1) as f64
                     / app.scene.width.max(1) as f64)
