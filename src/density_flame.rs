@@ -2,7 +2,7 @@
 
 use crate::calc::{CalcParams, Marcher};
 use crate::math::{add, normalise_matrix_to, scale};
-use crate::orbit_flame::{blur, palette, splat_filtered};
+use crate::orbit_flame::{blur, palette, splat_filtered, FlameCamera};
 use crate::scene::Scene;
 
 #[derive(Clone, Debug)]
@@ -88,7 +88,7 @@ pub fn render(
     let half_y = 1.1 / scene.zoom.max(1e-30);
     let half_x = half_y * aspect;
     let half_z = half_y * opt.depth.clamp(0.01, 8.0);
-    let mid = scene.stereo_mid();
+    let mid = scene.mid;
     let shell = if opt.thickness > 0.0 {
         2.0 * half_y * opt.thickness.clamp(1e-5, 1.0)
     } else {
@@ -99,7 +99,7 @@ pub fn render(
     let geom = Geometry {
         axes,
         mid,
-        xoff: scene.stereo_xoff() as f64,
+        camera: FlameCamera::new(scene, opt.width, opt.height, axes),
         half_x,
         half_y,
         half_z,
@@ -222,7 +222,7 @@ fn estimate_shell(
 struct Geometry {
     axes: [[f64; 3]; 3],
     mid: [f64; 3],
-    xoff: f64,
+    camera: FlameCamera,
     half_x: f64,
     half_y: f64,
     half_z: f64,
@@ -321,8 +321,12 @@ fn sample_worker(
         if weight <= 0.002 {
             continue;
         }
-        let x = (geom.xoff + local[0] / (2.0 * geom.half_x)) * (opt.width - 1) as f64;
-        let y = (0.5 + local[1] / (2.0 * geom.half_y)) * (opt.height - 1) as f64;
+        let Some((x, y)) = geom.camera.project(pos, geom.half_x, geom.half_y) else {
+            continue;
+        };
+        if x < 0.0 || x >= opt.width as f64 || y < 0.0 || y >= opt.height as f64 {
+            continue;
+        }
         let angle = (local[1].atan2(local[0]) / std::f64::consts::TAU) as f32;
         let phase =
             (angle + 0.5 + opt.color_shift + opt.depth_color * (local[2] / geom.half_z) as f32)
