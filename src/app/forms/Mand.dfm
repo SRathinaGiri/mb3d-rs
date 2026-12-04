@@ -3412,6 +3412,17 @@ object Mand3DForm: TMand3DForm
             ShowHint = True
             OnClick = SwarmBtnClick
           end
+          object FlameBtn: TSpeedButton
+            Left = 254
+            Top = 4
+            Width = 70
+            Height = 30
+            Hint = 'Render the current formula as a luminous orbit or dIFS density flame'
+            Caption = 'Flame'
+            ParentShowHint = False
+            ShowHint = True
+            OnClick = FlameBtnClick
+          end
         end
         object TabSheet13: TTabSheet
           Caption = '@MB:Prefs'
