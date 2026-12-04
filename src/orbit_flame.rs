@@ -25,6 +25,10 @@ pub struct OrbitFlameParams {
     pub exposure: f32,
     /// Relative contribution of samples which did not escape.
     pub core: f32,
+    /// Gaussian reconstruction radius in pixels.
+    pub filter: f32,
+    /// CPU workers, 0 = all available cores.
+    pub threads: usize,
 }
 
 impl Default for OrbitFlameParams {
@@ -39,6 +43,8 @@ impl Default for OrbitFlameParams {
             burn: 4,
             exposure: 3.0,
             core: 0.02,
+            filter: 0.8,
+            threads: 0,
         }
     }
 }
@@ -66,9 +72,7 @@ pub fn render(
         return Err("orbit flame needs at least one sample".into());
     }
     let calc = CalcParams::new(scene)?;
-    let mut it = calc.new_iteration();
-    it.max_it = opt.iterations.unwrap_or(calc.max_it).clamp(1, 10_000);
-    let max_it = it.max_it.max(1);
+    let max_it = opt.iterations.unwrap_or(calc.max_it).clamp(1, 10_000);
 
     let pixels = opt
         .width
@@ -80,82 +84,54 @@ pub fn render(
     if pixels > 40_000_000 {
         return Err("orbit flame image is too large (use at most 40 million pixels)".into());
     }
-    let mut density = vec![0.0f32; pixels];
-    let mut colour = vec![[0.0f32; 3]; pixels];
     let axes = normalise_matrix_to(1.0, &scene.vgrads);
     let aspect = opt.width as f64 / opt.height as f64;
     let half_y = 1.1 / scene.zoom.max(1e-30);
     let half_x = half_y * aspect;
     let half_z = half_y;
-    let mut rng = SplitMix64(opt.seed);
-    let mut orbit: Vec<([f64; 4], i32)> = Vec::with_capacity(max_it as usize);
-    let (mut escaped, mut bounded, mut plotted) = (0usize, 0usize, 0u64);
-    let tick = (opt.samples / 100).max(1);
-
-    for sample in 0..opt.samples {
-        let local = [
-            rng.signed() * half_x,
-            rng.signed() * half_y,
-            rng.signed() * half_z * opt.depth.clamp(0.0, 4.0),
-        ];
-        let mut c = scene.mid;
-        c = add(c, scale(axes[0], local[0]));
-        c = add(c, scale(axes[1], local[1]));
-        c = add(c, scale(axes[2], local[2]));
-        it.c = c;
-        orbit.clear();
-        it.orbit(calc.mode, &calc.slots, |v, n| {
-            // The first vector mostly redraws the uniformly sampled volume;
-            // later vectors reveal the formula's structure.
-            if n > opt.burn && v.iter().all(|x| x.is_finite()) {
-                orbit.push((v, n));
-            }
-        });
-        // Infinity is an ordinary escaped orbit; only NaN follows Rust's
-        // false comparison and remains in the bounded/faulted group.
-        let did_escape = it.rout > it.rstop;
-        let sample_weight = if did_escape {
-            escaped += 1;
-            1.0
-        } else {
-            bounded += 1;
-            opt.core.max(0.0)
-        };
-        if sample_weight > 0.0 {
-            for &(v, n) in &orbit {
-                let p = [
-                    v[0] - scene.mid[0],
-                    v[1] - scene.mid[1],
-                    v[2] - scene.mid[2],
-                ];
-                let px = 0.5 + dot(&p, &axes[0]) / (2.0 * half_x);
-                let py = 0.5 + dot(&p, &axes[1]) / (2.0 * half_y);
-                if !(0.0..1.0).contains(&px) || !(0.0..1.0).contains(&py) {
-                    continue;
-                }
-                let x = px * (opt.width - 1) as f64;
-                let y = py * (opt.height - 1) as f64;
-                let phase = ((n - 1) as f32 / (max_it - 1).max(1) as f32
-                    + 0.08 * (dot(&p, &axes[2]) / half_z) as f32)
-                    .rem_euclid(1.0);
-                let col = palette(scene, phase);
-                splat(
-                    &mut density,
-                    &mut colour,
-                    opt.width,
-                    opt.height,
-                    x,
-                    y,
-                    sample_weight,
-                    col,
-                );
-                plotted += 1;
-            }
-        }
-        if sample % tick == 0 || sample + 1 == opt.samples {
-            progress(sample + 1, opt.samples);
-        }
+    let geom = OrbitGeometry {
+        axes,
+        half_x,
+        half_y,
+        half_z,
+    };
+    let threads = if opt.threads == 0 {
+        std::thread::available_parallelism().map_or(4, |n| n.get())
+    } else {
+        opt.threads
     }
+    .clamp(1, 32)
+    .min((80_000_000 / pixels).max(1))
+    .min((opt.samples / 2_000).max(1));
+    let parts: Vec<Result<OrbitWorker, String>> = std::thread::scope(|scope| {
+        (0..threads)
+            .map(|worker| {
+                let scene = scene.clone();
+                let opt = opt.clone();
+                let count = opt.samples / threads + usize::from(worker < opt.samples % threads);
+                scope.spawn(move || orbit_worker(&scene, &opt, geom, count, worker, max_it))
+            })
+            .collect::<Vec<_>>()
+            .into_iter()
+            .map(|h| {
+                h.join()
+                    .unwrap_or_else(|_| Err("an orbit-flame worker panicked".into()))
+            })
+            .collect()
+    });
+    let mut parts = parts.into_iter();
+    let mut result = parts.next().ok_or("no orbit-flame workers")??;
+    for part in parts {
+        merge_orbit(&mut result, part?);
+    }
+    progress(opt.samples, opt.samples);
+    let OrbitWorker {
+        density,
+        colour,
+        plotted,
+        escaped,
+        bounded,
+    } = result;
 
     let max_density = density.iter().copied().fold(0.0f32, f32::max);
     if max_density <= 0.0 {
@@ -192,6 +168,117 @@ pub fn render(
         escaped,
         bounded,
     })
+}
+
+#[derive(Clone, Copy)]
+struct OrbitGeometry {
+    axes: [[f64; 3]; 3],
+    half_x: f64,
+    half_y: f64,
+    half_z: f64,
+}
+
+struct OrbitWorker {
+    density: Vec<f32>,
+    colour: Vec<[f32; 3]>,
+    plotted: u64,
+    escaped: usize,
+    bounded: usize,
+}
+
+fn orbit_worker(
+    scene: &Scene,
+    opt: &OrbitFlameParams,
+    geom: OrbitGeometry,
+    samples: usize,
+    worker: usize,
+    max_it: i32,
+) -> Result<OrbitWorker, String> {
+    let calc = CalcParams::new(scene)?;
+    let mut it = calc.new_iteration();
+    it.max_it = max_it;
+    let mut rng = SplitMix64(opt.seed ^ (worker as u64 + 1).wrapping_mul(0xD1B54A32D192ED03));
+    let mut orbit: Vec<([f64; 4], i32)> = Vec::with_capacity(max_it as usize);
+    let mut out = OrbitWorker {
+        density: vec![0.0; opt.width * opt.height],
+        colour: vec![[0.0; 3]; opt.width * opt.height],
+        plotted: 0,
+        escaped: 0,
+        bounded: 0,
+    };
+    for _ in 0..samples {
+        let local = [
+            rng.signed() * geom.half_x,
+            rng.signed() * geom.half_y,
+            rng.signed() * geom.half_z * opt.depth.clamp(0.0, 4.0),
+        ];
+        let mut c = scene.mid;
+        c = add(c, scale(geom.axes[0], local[0]));
+        c = add(c, scale(geom.axes[1], local[1]));
+        c = add(c, scale(geom.axes[2], local[2]));
+        it.c = c;
+        orbit.clear();
+        it.orbit(calc.mode, &calc.slots, |v, n| {
+            if n > opt.burn && v.iter().all(|x| x.is_finite()) {
+                orbit.push((v, n));
+            }
+        });
+        let weight = if it.rout > it.rstop {
+            out.escaped += 1;
+            1.0
+        } else {
+            out.bounded += 1;
+            opt.core.max(0.0)
+        };
+        if weight <= 0.0 {
+            continue;
+        }
+        for &(v, n) in &orbit {
+            let p = [
+                v[0] - scene.mid[0],
+                v[1] - scene.mid[1],
+                v[2] - scene.mid[2],
+            ];
+            let px = 0.5 + dot(&p, &geom.axes[0]) / (2.0 * geom.half_x);
+            let py = 0.5 + dot(&p, &geom.axes[1]) / (2.0 * geom.half_y);
+            if !(0.0..1.0).contains(&px) || !(0.0..1.0).contains(&py) {
+                continue;
+            }
+            let x = px * (opt.width - 1) as f64;
+            let y = py * (opt.height - 1) as f64;
+            let phase = ((n - 1) as f32 / (max_it - 1).max(1) as f32
+                + 0.08 * (dot(&p, &geom.axes[2]) / geom.half_z) as f32)
+                .rem_euclid(1.0);
+            let col = palette(scene, phase);
+            splat_filtered(
+                &mut out.density,
+                &mut out.colour,
+                opt.width,
+                opt.height,
+                x,
+                y,
+                weight,
+                col,
+                opt.filter,
+            );
+            out.plotted += 1;
+        }
+    }
+    Ok(out)
+}
+
+fn merge_orbit(to: &mut OrbitWorker, from: OrbitWorker) {
+    for (a, b) in to.density.iter_mut().zip(from.density) {
+        *a += b;
+    }
+    for (a, b) in to.colour.iter_mut().zip(from.colour) {
+        for k in 0..3 {
+            a[k] += b[k];
+        }
+    }
+    to.plotted += from.plotted;
+    to.escaped += from.escaped;
+    to.bounded += from.bounded;
 }
 
 pub(crate) fn palette(scene: &Scene, t: f32) -> [f32; 3] {
@@ -233,6 +320,43 @@ pub(crate) fn splat(
         for (yy, wy) in [(y0, 1.0 - fy), ((y0 + 1).min(height - 1), fy)] {
             let w = weight * wx * wy;
             let i = yy.min(height - 1) * width + xx.min(width - 1);
+            density[i] += w;
+            for k in 0..3 {
+                colour[i][k] += col[k] * w;
+            }
+        }
+    }
+}
+
+/// A Gaussian reconstruction filter around a projected sample. `radius` is
+/// its standard deviation in pixels; small radii use the faster bilinear
+/// filter above.
+pub(crate) fn splat_filtered(
+    density: &mut [f32],
+    colour: &mut [[f32; 3]],
+    width: usize,
+    height: usize,
+    x: f64,
+    y: f64,
+    weight: f32,
+    col: [f32; 3],
+    radius: f32,
+) {
+    if radius <= 0.65 {
+        return splat(density, colour, width, height, x, y, weight, col);
+    }
+    let radius = radius.clamp(0.65, 4.0) as f64;
+    let reach = (radius * 2.5).ceil() as isize;
+    let (cx, cy) = (x.floor() as isize, y.floor() as isize);
+    let inv = -0.5 / (radius * radius);
+    for yy in (cy - reach).max(0)..=(cy + reach).min(height as isize - 1) {
+        for xx in (cx - reach).max(0)..=(cx + reach).min(width as isize - 1) {
+            let (dx, dy) = (xx as f64 + 0.5 - x, yy as f64 + 0.5 - y);
+            let w = weight * ((dx * dx + dy * dy) * inv).exp() as f32;
+            if w < weight * 0.002 {
+                continue;
+            }
+            let i = yy as usize * width + xx as usize;
             density[i] += w;
             for k in 0..3 {
                 colour[i][k] += col[k] * w;
