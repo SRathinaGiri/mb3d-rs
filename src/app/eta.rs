@@ -289,6 +289,12 @@ pub fn compile_left(since: std::time::Instant) -> Option<f64> {
         .reduce(f64::max)
 }
 
+/// A GUI-only build has no GPU shader compiler running.
+#[cfg(not(feature = "gpu"))]
+pub fn compile_left(_since: std::time::Instant) -> Option<f64> {
+    None
+}
+
 /// A finished calculation for `MB3D_ETA_LOG`: its features, the main
 /// rendering's time (at its pace without compiling), the later stages'
 /// times (None: not in it), whether shaders were compiled meanwhile, and

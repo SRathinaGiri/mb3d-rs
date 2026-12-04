@@ -2775,6 +2775,7 @@ pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
         "BenchBtnClick" => super::bench_form::open(app, ui),
         "TexBtnClick" => super::texture_form::open(app, ui),
         "SwarmBtnClick" => ui.show("SwarmFrm"),
+        "FlameBtnClick" => super::flame_form::open(app, ui),
         "ResumeBtnClick" => ui.show("UnfinishedFrm"),
         // ---- files
         "Button5Click" => {
