@@ -2,7 +2,7 @@
 
 use crate::calc::{CalcParams, Marcher};
 use crate::math::{add, normalise_matrix_to, scale};
-use crate::orbit_flame::{blur, palette, splat_filtered, FlameCamera};
+use crate::orbit_flame::{blur, splat_filtered, FlameCamera};
 use crate::scene::Scene;
 
 /// How samples behind the nearest luminous shell contribute to a pixel.
@@ -129,10 +129,18 @@ pub fn render(
     }
     .max(1e-12);
     let thickness = shell / (2.0 * half_y);
+    // Use the same pixel grid for projection and for the exact surface-depth
+    // prepass. This preserves the scene's vertical field of view even when
+    // the flame image has a different resolution.
+    let mut camera_scene = scene.clone();
+    let vertical_span = scene.step_width() * scene.height.max(1) as f64;
+    camera_scene.width = opt.width as i32;
+    camera_scene.height = opt.height as i32;
+    camera_scene.zoom = 2.1345 * opt.height as f64 / (vertical_span.max(1e-300) * opt.width as f64);
     let geom = Geometry {
         axes,
         mid,
-        camera: FlameCamera::new(scene, opt.width, opt.height, axes),
+        camera: FlameCamera::new(&camera_scene, opt.width, opt.height, axes),
         half_x,
         half_y,
         half_z,
@@ -142,7 +150,7 @@ pub fn render(
         DepthOcclusion::Transparent => None,
         // Soft depth keeps a visible contribution from the rear surface but
         // prevents it from replacing the colour of the front surface.
-        DepthOcclusion::Soft => Some((half_z * 0.20).max(shell * 8.0) as f32),
+        DepthOcclusion::Soft => Some((half_z * 0.02).max(shell * 8.0) as f32),
         // Opaque depth retains enough range for a smooth shell rather than a
         // noisy single nearest sample.
         DepthOcclusion::Opaque => Some((shell * 2.0).max(half_z * 0.002) as f32),
@@ -154,13 +162,27 @@ pub fn render(
     }
     .clamp(1, 32)
     .min((80_000_000 / pixels).max(1));
+    let front_depth = if depth_falloff.is_some() {
+        Some(surface_depths(&camera_scene, &geom, threads)?)
+    } else {
+        None
+    };
     let adaptive = opt.adaptive && opt.samples >= 20_000;
     let search = if adaptive {
         (opt.samples / 4).max(10_000).min(opt.samples)
     } else {
         opt.samples
     };
-    let mut result = sample_stage(scene, opt, &geom, search, threads, None, depth_falloff)?;
+    let mut result = sample_stage(
+        scene,
+        opt,
+        &geom,
+        search,
+        threads,
+        None,
+        front_depth.as_deref(),
+        depth_falloff,
+    )?;
     progress(search, opt.samples);
     if adaptive && search < opt.samples && !result.seeds.is_empty() {
         result.seeds.truncate(250_000);
@@ -171,9 +193,10 @@ pub fn render(
             opt.samples - search,
             threads,
             Some(&result.seeds),
+            front_depth.as_deref(),
             depth_falloff,
         )?;
-        merge(&mut result, local, depth_falloff);
+        merge(&mut result, local);
     }
     progress(opt.samples, opt.samples);
     let WorkerResult {
@@ -272,10 +295,60 @@ struct Geometry {
     shell: f64,
 }
 
+/// Exact first visible dIFS surface for every output pixel, using the same
+/// marcher as the solid renderer. Unlike a minimum taken from random shell
+/// samples, this has stable silhouettes and cannot be moved forward by a
+/// faint Gaussian or reconstruction-filter tail.
+fn surface_depths(scene: &Scene, geom: &Geometry, threads: usize) -> Result<Vec<f32>, String> {
+    let calc = CalcParams::new(scene)?;
+    let width = scene.width.max(1) as usize;
+    let height = scene.height.max(1) as usize;
+    let threads = threads.clamp(1, height);
+    let rows = height.div_ceil(threads);
+    let parts: Vec<(usize, Vec<f32>)> = std::thread::scope(|scope| {
+        (0..threads)
+            .filter_map(|worker| {
+                let y0 = worker * rows;
+                let y1 = (y0 + rows).min(height);
+                (y0 < y1).then(|| {
+                    let calc = &calc;
+                    let geom = *geom;
+                    scope.spawn(move || {
+                        crate::calc::statistics_off(true);
+                        let mut marcher = Marcher::new(calc, 0);
+                        let mut out = Vec::with_capacity((y1 - y0) * width);
+                        for y in y0..y1 {
+                            for x in 0..width {
+                                marcher.seed = crate::calc::pixel_seed(y as i64, x as i64);
+                                let hit = marcher.march_pixel(x as i32, y as i32);
+                                out.push(if hit.is_background() {
+                                    f32::INFINITY
+                                } else {
+                                    geom.camera.depth(marcher.it.c)
+                                });
+                            }
+                        }
+                        crate::calc::statistics_off(false);
+                        (y0, out)
+                    })
+                })
+            })
+            .collect::<Vec<_>>()
+            .into_iter()
+            .map(|h| h.join().expect("density-flame depth worker panicked"))
+            .collect()
+    });
+    let mut depth = vec![f32::INFINITY; width * height];
+    for (y0, part) in parts {
+        let i = y0 * width;
+        depth[i..i + part.len()].copy_from_slice(&part);
+    }
+    Ok(depth)
+}
+
 struct WorkerResult {
     density: Vec<f32>,
     colour: Vec<[f32; 3]>,
-    depth: Option<Vec<f32>>,
     seeds: Vec<[f64; 3]>,
     accepted: usize,
 }
@@ -287,6 +360,7 @@ fn sample_stage(
     samples: usize,
     threads: usize,
     around: Option<&[[f64; 3]]>,
+    front_depth: Option<&[f32]>,
     depth_falloff: Option<f32>,
 ) -> Result<WorkerResult, String> {
     let threads = threads.min((samples / 2_000).max(1));
@@ -298,7 +372,16 @@ fn sample_stage(
                 let geom = *geom;
                 let count = samples / threads + usize::from(worker < samples % threads);
                 scope.spawn(move || {
-                    sample_worker(&scene, &opt, geom, count, worker, around, depth_falloff)
+                    sample_worker(
+                        &scene,
+                        &opt,
+                        geom,
+                        count,
+                        worker,
+                        around,
+                        front_depth,
+                        depth_falloff,
+                    )
                 })
             })
             .collect::<Vec<_>>()
@@ -312,7 +395,7 @@ fn sample_stage(
     let mut parts = parts.into_iter();
     let mut all = parts.next().ok_or("no density-flame workers")??;
     for part in parts {
-        merge(&mut all, part?, depth_falloff);
+        merge(&mut all, part?);
     }
     Ok(all)
 }
@@ -324,16 +407,19 @@ fn sample_worker(
     samples: usize,
     worker: usize,
     around: Option<&[[f64; 3]]>,
+    front_depth: Option<&[f32]>,
     depth_falloff: Option<f32>,
 ) -> Result<WorkerResult, String> {
     let calc = CalcParams::new(scene)?;
+    let lighting = crate::render::effective_lighting(scene);
+    let paint_camera = crate::render::paint_camera(scene, &calc);
+    let light_vals = crate::render::light_vals(scene, &lighting, &paint_camera);
     let mut marcher = Marcher::new(&calc, (opt.seed as usize ^ worker) as i32);
     crate::calc::statistics_off(true);
     let pixels = opt.width * opt.height;
     let mut out = WorkerResult {
         density: vec![0.0; pixels],
         colour: vec![[0.0; 3]; pixels],
-        depth: depth_falloff.map(|_| vec![f32::INFINITY; pixels]),
         seeds: Vec::new(),
         accepted: 0,
     };
@@ -343,11 +429,20 @@ fn sample_worker(
             Some(seeds) => {
                 let base = seeds[(rng.next() as usize) % seeds.len()];
                 let spread = geom.shell * 10.0;
-                [
-                    (base[0] + rng.signed() * spread).clamp(-geom.half_x, geom.half_x),
-                    (base[1] + rng.signed() * spread).clamp(-geom.half_y, geom.half_y),
-                    (base[2] + rng.signed() * spread).clamp(-geom.half_z, geom.half_z),
-                ]
+                let candidate = [
+                    base[0] + rng.signed() * spread,
+                    base[1] + rng.signed() * spread,
+                    base[2] + rng.signed() * spread,
+                ];
+                // Clamping concentrates probability on a box face and can
+                // make a bright seam. Out-of-volume proposals are rejected.
+                if candidate[0].abs() > geom.half_x
+                    || candidate[1].abs() > geom.half_y
+                    || candidate[2].abs() > geom.half_z
+                {
+                    continue;
+                }
+                candidate
             }
             None => [
                 rng.signed() * geom.half_x,
@@ -359,7 +454,8 @@ fn sample_worker(
         pos = add(pos, scale(geom.axes[0], local[0]));
         pos = add(pos, scale(geom.axes[1], local[1]));
         pos = add(pos, scale(geom.axes[2], local[2]));
-        let q = (marcher.de_at_point(pos, false) * calc.step_width).abs() / geom.shell;
+        let de = marcher.de_at_point(pos, true);
+        let q = (de * calc.step_width).abs() / geom.shell;
         if around.is_none() && q.is_finite() && q < 8.0 && out.seeds.len() < 100_000 {
             out.seeds.push(local);
         }
@@ -376,16 +472,20 @@ fn sample_worker(
         if x < 0.0 || x >= opt.width as f64 || y < 0.0 || y >= opt.height as f64 {
             continue;
         }
-        let angle = (local[1].atan2(local[0]) / std::f64::consts::TAU) as f32;
-        let phase =
-            (angle + 0.5 + opt.color_shift + opt.depth_color * (local[2] / geom.half_z) as f32)
-                .rem_euclid(1.0);
-        let col = palette(scene, phase);
-        if let (Some(depth), Some(falloff)) = (&mut out.depth, depth_falloff) {
+        let (si_gradient, otrap) = marcher.color_values(de);
+        let phase_shift = opt.color_shift + opt.depth_color * (local[2] / geom.half_z) as f32;
+        let col = surface_colour(
+            &light_vals,
+            lighting.color_on_otrap,
+            si_gradient,
+            otrap,
+            phase_shift,
+        );
+        if let (Some(front_depth), Some(falloff)) = (front_depth, depth_falloff) {
             splat_depth_filtered(
                 &mut out.density,
                 &mut out.colour,
-                depth,
+                front_depth,
                 opt.width,
                 opt.height,
                 x,
@@ -415,53 +515,53 @@ fn sample_worker(
     Ok(out)
 }
 
-fn merge(to: &mut WorkerResult, from: WorkerResult, depth_falloff: Option<f32>) {
+/// The same formula colouring values and palette mapping as the solid
+/// renderer. Palette/depth shift remain useful by rotating the formula's
+/// colour coordinate rather than replacing it with screen-space angle.
+fn surface_colour(
+    lighting: &crate::lighting::LightVals,
+    color_on_otrap: bool,
+    mut si_gradient: u16,
+    mut otrap: u16,
+    shift: f32,
+) -> [f32; 3] {
+    let delta = (shift * 32768.0).round() as i32;
+    let rotate = |v: u16| {
+        let side = v & 0x8000;
+        side | (((v & 0x7FFF) as i32 + delta).rem_euclid(32768) as u16)
+    };
+    if color_on_otrap {
+        otrap = rotate(otrap);
+    } else {
+        si_gradient = rotate(si_gradient);
+    }
+    lighting.palette_color(si_gradient, otrap).0
+}
+
+fn merge(to: &mut WorkerResult, from: WorkerResult) {
     let WorkerResult {
         density,
         colour,
-        depth,
         seeds,
         accepted,
     } = from;
-    if let (Some(falloff), Some(to_depth), Some(from_depth)) = (depth_falloff, &mut to.depth, depth)
-    {
-        for i in 0..to.density.len() {
-            let nearest = to_depth[i].min(from_depth[i]);
-            let a = depth_scale(to_depth[i], nearest, falloff);
-            let b = depth_scale(from_depth[i], nearest, falloff);
-            to.density[i] = to.density[i] * a + density[i] * b;
-            for k in 0..3 {
-                to.colour[i][k] = to.colour[i][k] * a + colour[i][k] * b;
-            }
-            to_depth[i] = nearest;
-        }
-    } else {
-        for (a, b) in to.density.iter_mut().zip(density) {
-            *a += b;
-        }
-        for (a, b) in to.colour.iter_mut().zip(colour) {
-            for k in 0..3 {
-                a[k] += b[k];
-            }
+    for (a, b) in to.density.iter_mut().zip(density) {
+        *a += b;
+    }
+    for (a, b) in to.colour.iter_mut().zip(colour) {
+        for k in 0..3 {
+            a[k] += b[k];
         }
     }
     to.seeds.extend(seeds);
     to.accepted += accepted;
 }
 
-fn depth_scale(depth: f32, nearest: f32, falloff: f32) -> f32 {
-    if !depth.is_finite() || !nearest.is_finite() {
-        0.0
-    } else {
-        (-(depth - nearest).max(0.0) / falloff.max(1e-20)).exp()
-    }
-}
-
 #[allow(clippy::too_many_arguments)]
 fn splat_depth_filtered(
     density: &mut [f32],
     colour: &mut [[f32; 3]],
-    depth: &mut [f32],
+    front_depth: &[f32],
     width: usize,
     height: usize,
     x: f64,
@@ -477,18 +577,13 @@ fn splat_depth_filtered(
             return;
         }
         let i = yy * width + xx;
-        let old = depth[i];
-        let mut add = w;
-        if sample_depth < old {
-            let keep = depth_scale(old, sample_depth, falloff);
-            density[i] *= keep;
-            for k in 0..3 {
-                colour[i][k] *= keep;
-            }
-            depth[i] = sample_depth;
+        let front = front_depth[i];
+        let behind = if front.is_finite() {
+            (sample_depth - front).max(0.0)
         } else {
-            add *= depth_scale(sample_depth, old, falloff);
-        }
+            0.0
+        };
+        let add = w * (-behind / falloff.max(1e-20)).exp();
         density[i] += add;
         for k in 0..3 {
             colour[i][k] += col[k] * add;
@@ -545,12 +640,12 @@ mod tests {
     fn two_depth_splats(falloff: f32, far_first: bool) -> (Vec<f32>, Vec<[f32; 3]>) {
         let mut density = vec![0.0; 9];
         let mut colour = vec![[0.0; 3]; 9];
-        let mut depth = vec![f32::INFINITY; 9];
+        let front_depth = vec![0.0; 9];
         let mut put = |z, col| {
             splat_depth_filtered(
                 &mut density,
                 &mut colour,
-                &mut depth,
+                &front_depth,
                 3,
                 3,
                 1.0,
@@ -605,5 +700,16 @@ mod tests {
         let (_, opaque) = two_depth_splats(0.02, false);
         assert!(soft[4][2] > opaque[4][2] + 0.01);
         assert_eq!(DepthOcclusion::parse("soft"), Some(DepthOcclusion::Soft));
+    }
+
+    #[test]
+    fn formula_colour_uses_the_solid_palette_mapping() {
+        let scene = Scene::preset("Integer Power").unwrap();
+        let lighting = crate::render::effective_lighting(&scene);
+        let calc = CalcParams::new(&scene).unwrap();
+        let camera = crate::render::paint_camera(&scene, &calc);
+        let light_vals = crate::render::light_vals(&scene, &lighting, &camera);
+        let a = surface_colour(&light_vals, lighting.color_on_otrap, 2000, 8000, 0.0);
+        assert_eq!(a, light_vals.palette_color(2000, 8000).0);
     }
 }
