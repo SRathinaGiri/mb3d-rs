@@ -8,7 +8,7 @@
 
 use crate::calc::CalcParams;
 use crate::math::{add, dot, normalise_matrix_to, scale};
-use crate::scene::Scene;
+use crate::scene::{CameraOptic, Scene};
 
 #[derive(Clone, Debug)]
 pub struct OrbitFlameParams {
@@ -99,8 +99,8 @@ pub fn render(
     let half_z = half_y;
     let geom = OrbitGeometry {
         axes,
-        mid: scene.stereo_mid(),
-        xoff: scene.stereo_xoff() as f64,
+        sample_mid: scene.mid,
+        camera: FlameCamera::new(scene, opt.width, opt.height, axes),
         half_x,
         half_y,
         half_z,
@@ -184,11 +184,78 @@ pub fn render(
 #[derive(Clone, Copy)]
 struct OrbitGeometry {
     axes: [[f64; 3]; 3],
-    mid: [f64; 3],
-    xoff: f64,
+    sample_mid: [f64; 3],
+    camera: FlameCamera,
     half_x: f64,
     half_y: f64,
     half_z: f64,
+}
+
+/// The flame renderers sample points in world space, then look at that same
+/// cloud through each stereo eye.  MB3D's solid renderer starts rays on the
+/// Z-start plane and lets them spread with depth; this is the inverse of that
+/// (pinhole) projection.  Keeping the start-plane pixel size makes the flame
+/// view and its stereo convergence follow the scene rather than inventing an
+/// unrelated eye separation.
+#[derive(Clone, Copy)]
+pub(crate) struct FlameCamera {
+    axes: [[f64; 3]; 3],
+    mid: [f64; 3],
+    xoff: f64,
+    width: usize,
+    height: usize,
+    start_z: f64,
+    pixel_step: f64,
+    slope: f64,
+    perspective: bool,
+}
+
+impl FlameCamera {
+    pub(crate) fn new(scene: &Scene, width: usize, height: usize, axes: [[f64; 3]; 3]) -> Self {
+        let fov = scene.fov_y.to_radians().clamp(0.02, 3.0);
+        Self {
+            axes,
+            mid: scene.stereo_mid(),
+            xoff: scene.stereo_xoff() as f64,
+            width,
+            height,
+            start_z: scene.z_start - scene.mid[2],
+            // Preserve the scene's vertical field when a flame preview uses
+            // a different pixel size from the main image.
+            pixel_step: scene.step_width() * scene.height as f64 / height as f64,
+            slope: 2.0 * (0.5 * fov).tan() / height as f64,
+            perspective: matches!(scene.optic, CameraOptic::Common | CameraOptic::Planar),
+        }
+    }
+
+    pub(crate) fn project(&self, point: [f64; 3], half_x: f64, half_y: f64) -> Option<(f64, f64)> {
+        let p = [
+            point[0] - self.mid[0],
+            point[1] - self.mid[1],
+            point[2] - self.mid[2],
+        ];
+        let x = dot(&p, &self.axes[0]);
+        let y = dot(&p, &self.axes[1]);
+        if !self.perspective {
+            return Some((
+                (self.xoff + x / (2.0 * half_x)) * (self.width - 1) as f64,
+                (0.5 + y / (2.0 * half_y)) * (self.height - 1) as f64,
+            ));
+        }
+
+        let z = dot(&p, &self.axes[2]);
+        let dz = z - self.start_z;
+        let den = self.pixel_step + dz * self.slope;
+        // The virtual eye is where den becomes zero. Points there or behind
+        // it do not have a forward image projection.
+        if !den.is_finite() || den <= 1e-15 {
+            return None;
+        }
+        let w = self.width as f64;
+        let px = (x + 0.5 * w * self.pixel_step - dz * self.slope * (1.0 - self.xoff * w)) / den;
+        let py = 0.5 * self.height as f64 + y / den;
+        Some((px, py))
+    }
 }
 
 struct OrbitWorker {
@@ -225,7 +292,7 @@ fn orbit_worker(
             rng.signed() * geom.half_y,
             rng.signed() * geom.half_z * opt.depth.clamp(0.0, 4.0),
         ];
-        let mut c = geom.mid;
+        let mut c = geom.sample_mid;
         c = add(c, scale(geom.axes[0], local[0]));
         c = add(c, scale(geom.axes[1], local[1]));
         c = add(c, scale(geom.axes[2], local[2]));
@@ -247,14 +314,20 @@ fn orbit_worker(
             continue;
         }
         for &(v, n) in &orbit {
-            let p = [v[0] - geom.mid[0], v[1] - geom.mid[1], v[2] - geom.mid[2]];
-            let px = geom.xoff + dot(&p, &geom.axes[0]) / (2.0 * geom.half_x);
-            let py = 0.5 + dot(&p, &geom.axes[1]) / (2.0 * geom.half_y);
-            if !(0.0..1.0).contains(&px) || !(0.0..1.0).contains(&py) {
+            let Some((x, y)) = geom
+                .camera
+                .project([v[0], v[1], v[2]], geom.half_x, geom.half_y)
+            else {
+                continue;
+            };
+            if x < 0.0 || x >= opt.width as f64 || y < 0.0 || y >= opt.height as f64 {
                 continue;
             }
-            let x = px * (opt.width - 1) as f64;
-            let y = py * (opt.height - 1) as f64;
+            let p = [
+                v[0] - geom.sample_mid[0],
+                v[1] - geom.sample_mid[1],
+                v[2] - geom.sample_mid[2],
+            ];
             let phase = ((n - 1) as f32 / (max_it - 1).max(1) as f32
                 + opt.color_shift
                 + opt.depth_color * (dot(&p, &geom.axes[2]) / geom.half_z) as f32)
@@ -456,5 +529,46 @@ mod tests {
         scene.stereo_mode = 3;
         let right = render(&scene, &p, &|_, _| {}).unwrap();
         assert_ne!(left.rgb, right.rgb);
+    }
+
+    #[test]
+    fn stereo_parallax_changes_with_depth() {
+        let mut scene = Scene::preset("Integer Power").unwrap();
+        scene.stereo_screen = [1.0, 2.0, 1.5];
+        let axes = normalise_matrix_to(1.0, &scene.vgrads);
+        let point = |z: f64| add(scene.mid, scale(axes[2], z));
+
+        scene.stereo_mode = 4;
+        let left = FlameCamera::new(&scene, 480, 270, axes);
+        scene.stereo_mode = 3;
+        let right = FlameCamera::new(&scene, 480, 270, axes);
+        let half_y = 1.1 / scene.zoom;
+        let half_x = half_y * 480.0 / 270.0;
+        let disparity = |z| {
+            let lx = left.project(point(z), half_x, half_y).unwrap().0;
+            let rx = right.project(point(z), half_x, half_y).unwrap().0;
+            lx - rx
+        };
+
+        let near = disparity(-0.25 * half_y);
+        let far = disparity(0.75 * half_y);
+        assert!((near - far).abs() > 0.1, "near {near}, far {far}");
+    }
+
+    #[test]
+    fn flame_projection_inverts_the_solid_planar_camera() {
+        let mut scene = Scene::preset("Integer Power").unwrap();
+        scene.optic = CameraOptic::Planar;
+        scene.width = 480;
+        scene.height = 270;
+        let axes = normalise_matrix_to(1.0, &scene.vgrads);
+        let camera = FlameCamera::new(&scene, scene.width as usize, scene.height as usize, axes);
+        let calc = CalcParams::new(&scene).unwrap();
+        let marcher = crate::calc::Marcher::new(&calc, 1);
+        let (start, direction) = marcher.ray(123.0, 87.0);
+        let point = add(start, scale(direction, 100.0));
+        let (x, y) = camera.project(point, 1.0, 1.0).unwrap();
+        assert!((x - 123.0).abs() < 1e-6, "projected x {x}");
+        assert!((y - 87.0).abs() < 1e-6, "projected y {y}");
     }
 }
