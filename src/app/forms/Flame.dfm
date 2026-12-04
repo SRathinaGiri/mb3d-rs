@@ -63,12 +63,23 @@ object FlameFrm: TFlameFrm
       'Normal'
       'High')
   end
+  object StereoCheck: TCheckBox
+    Left = 334
+    Top = 86
+    Width = 174
+    Height = 17
+    Hint = 'Render both eyes using the current Stereo tab distances and Cross-eyed setting'
+    Caption = 'Stereo (current settings)'
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 2
+  end
   object SizeLabel: TLabel
     Left = 12
     Top = 118
     Width = 150
     Height = 13
-    Caption = 'Image size'
+    Caption = 'Image size (per eye)'
   end
   object WidthEdit: TEdit
     Left = 170

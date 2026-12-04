@@ -99,6 +99,8 @@ pub fn render(
     let half_z = half_y;
     let geom = OrbitGeometry {
         axes,
+        mid: scene.stereo_mid(),
+        xoff: scene.stereo_xoff() as f64,
         half_x,
         half_y,
         half_z,
@@ -182,6 +184,8 @@ pub fn render(
 #[derive(Clone, Copy)]
 struct OrbitGeometry {
     axes: [[f64; 3]; 3],
+    mid: [f64; 3],
+    xoff: f64,
     half_x: f64,
     half_y: f64,
     half_z: f64,
@@ -221,7 +225,7 @@ fn orbit_worker(
             rng.signed() * geom.half_y,
             rng.signed() * geom.half_z * opt.depth.clamp(0.0, 4.0),
         ];
-        let mut c = scene.mid;
+        let mut c = geom.mid;
         c = add(c, scale(geom.axes[0], local[0]));
         c = add(c, scale(geom.axes[1], local[1]));
         c = add(c, scale(geom.axes[2], local[2]));
@@ -243,12 +247,8 @@ fn orbit_worker(
             continue;
         }
         for &(v, n) in &orbit {
-            let p = [
-                v[0] - scene.mid[0],
-                v[1] - scene.mid[1],
-                v[2] - scene.mid[2],
-            ];
-            let px = 0.5 + dot(&p, &geom.axes[0]) / (2.0 * geom.half_x);
+            let p = [v[0] - geom.mid[0], v[1] - geom.mid[1], v[2] - geom.mid[2]];
+            let px = geom.xoff + dot(&p, &geom.axes[0]) / (2.0 * geom.half_x);
             let py = 0.5 + dot(&p, &geom.axes[1]) / (2.0 * geom.half_y);
             if !(0.0..1.0).contains(&px) || !(0.0..1.0).contains(&py) {
                 continue;
@@ -438,5 +438,23 @@ mod tests {
         assert_eq!(a.rgb, b.rgb);
         assert!(a.rgb.iter().any(|&v| v != 0));
         assert!(a.plotted > 0);
+    }
+
+    #[test]
+    fn stereo_eyes_use_different_off_axis_views() {
+        let mut scene = Scene::preset("Integer Power").unwrap();
+        scene.stereo_screen = [1.0, 2.0, 1.5];
+        let p = OrbitFlameParams {
+            width: 48,
+            height: 32,
+            samples: 2_000,
+            iterations: Some(12),
+            ..Default::default()
+        };
+        scene.stereo_mode = 4;
+        let left = render(&scene, &p, &|_, _| {}).unwrap();
+        scene.stereo_mode = 3;
+        let right = render(&scene, &p, &|_, _| {}).unwrap();
+        assert_ne!(left.rgb, right.rgb);
     }
 }
