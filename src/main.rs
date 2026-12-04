@@ -19,6 +19,7 @@ USAGE:
     mb3d mesh FILE -o mesh.obj|.ply|.stl [OPTIONS]                 triangle mesh
     mb3d splat FILE -o splats.ply [OPTIONS]                        Gaussian splats (Blender, splat viewers)
     mb3d orbit-flame FILE [-o image.png] [OPTIONS]                 luminous density of formula paths
+    mb3d density-flame FILE [-o image.png] [OPTIONS]               luminous density around dIFS shapes
     mb3d mutagen FILE [-o DIR] [OPTIONS]                           random variations
     mb3d montecarlo FILE [-o image.png] [OPTIONS]                  path traced image
     mb3d swarm worker DIR | list DIR                               share rendering through a shared folder
@@ -397,6 +398,7 @@ fn run() -> Result<(), String> {
         Some("mesh") => return mesh_cmd(&all[1..]),
         Some("splat") | Some("splats") => return splat_cmd(&all[1..]),
         Some("orbit-flame") | Some("orbitflame") | Some("flame") => return orbit_flame_cmd(&all[1..]),
+        Some("density-flame") | Some("densityflame") => return density_flame_cmd(&all[1..]),
         Some("mutagen") => return mutagen_cmd(&all[1..]),
         Some("montecarlo") | Some("mc") => return mc_cmd(&all[1..]),
         Some("swarm") => return swarm_cmd(&all[1..]),
@@ -2354,6 +2356,86 @@ fn mesh_cmd(argv: &[String]) -> Result<(), String> {
 
 // ---------------------------------------------------------------------------
 // mb3d orbit-flame
+
+const DENSITY_FLAME_USAGE: &str = "\
+mb3d density-flame - luminous density around a dIFS shape
+
+USAGE:
+    mb3d density-flame FILE [-o image.png] [OPTIONS]
+
+Random points in the scene's visible volume are evaluated with the real dIFS
+distance function. Points close to the surface form a soft, translucent shell,
+integrated through the scene view and coloured with its palette.
+
+OPTIONS:
+    -o, --output <FILE>      Output PNG (default: density-flame.png)
+    -W, --width <N>          Width (default 960)
+    -H, --height <N>         Height (default 540)
+        --samples <N>        Volume samples (default 2000000)
+        --seed <N>           Repeatable random seed (default 1)
+        --thickness <F>      Shell width as part of view height (default 0.025)
+        --depth <F>          Sampled depth relative to view height (default 1)
+        --exposure <F>       Lift faint density (default 5; 0.01..100)
+    -s, --set <KEY=VALUE>    Change a scene key (may be repeated)
+    -q, --quiet              No progress output
+        --formulas <DIR>     Directory with .m3f formula files
+        --maps <DIR>         Directory with maps
+";
+
+fn density_flame_cmd(argv: &[String]) -> Result<(), String> {
+    let mut opt = mb3d::density_flame::DensityFlameParams::default();
+    let mut file: Option<String> = None;
+    let mut output = "density-flame.png".to_string();
+    let mut overrides: Vec<String> = Vec::new();
+    let mut quiet = false;
+    let mut args = argv.iter();
+    while let Some(a) = args.next() {
+        let mut val = || args.next().cloned().ok_or_else(|| format!("{a} needs a value"));
+        let integer = |s: String, what: &str| s.parse::<usize>().map_err(|_| format!("bad {what} value"));
+        let number = |s: String, what: &str| s.parse::<f64>().map_err(|_| format!("bad {what} value"));
+        match a.as_str() {
+            "-h" | "--help" => { print!("{DENSITY_FLAME_USAGE}"); return Ok(()); }
+            "-o" | "--output" => output = val()?,
+            "-W" | "--width" => opt.width = integer(val()?, "width")?.clamp(2, 16_384),
+            "-H" | "--height" => opt.height = integer(val()?, "height")?.clamp(2, 16_384),
+            "--samples" => opt.samples = integer(val()?, "sample count")?.clamp(1, 1_000_000_000),
+            "--seed" => opt.seed = val()?.parse().map_err(|_| "bad --seed value".to_string())?,
+            "--thickness" => opt.thickness = number(val()?, "thickness")?.clamp(0.00001, 1.0),
+            "--depth" => opt.depth = number(val()?, "depth")?.clamp(0.01, 8.0),
+            "--exposure" => opt.exposure = number(val()?, "exposure")?.clamp(0.01, 100.0) as f32,
+            "-s" | "--set" => overrides.push(val()?),
+            "-q" | "--quiet" => quiet = true,
+            "--formulas" => mb3d::formulas::add_formula_dir(val()?.into()),
+            "--maps" => mb3d::maps::add_map_dir(val()?.into()),
+            s if s.starts_with('-') => return Err(unknown_option(s, DENSITY_FLAME_USAGE, "mb3d density-flame --help")),
+            s if file.is_none() => file = Some(s.to_string()),
+            s => return Err(format!("more than one parameter file given ('{s}')")),
+        }
+    }
+    let file = file.ok_or_else(|| format!("no parameter file given\n\n{DENSITY_FLAME_USAGE}"))?;
+    args_read();
+    if !output.to_ascii_lowercase().ends_with(".png") {
+        return Err(format!("{output}: use .png"));
+    }
+    let scene = load_for_export(&file, &overrides, quiet)?;
+    if !quiet {
+        mb3d::elog!("dIFS density flame: {}x{}, {} samples, seed {}", opt.width, opt.height, opt.samples, opt.seed);
+    }
+    let tty = std::io::IsTerminal::is_terminal(&std::io::stderr());
+    let progress = |i: usize, n: usize| {
+        if !quiet && tty {
+            eprint!("\r  {:5.1}%", 100.0 * i as f64 / n as f64);
+            let _ = std::io::stderr().flush();
+        }
+    };
+    let t0 = Instant::now();
+    let image = mb3d::density_flame::render(&scene, &opt, &progress)?;
+    mb3d::png::write_rgb(&output, image.width, image.height, &image.rgb).map_err(|e| output_err(&output, e))?;
+    if !quiet {
+        mb3d::elog!("\r  {} near-surface samples in {}, wrote {output}", image.accepted, fmt_dur(t0.elapsed().as_secs_f64()));
+    }
+    Ok(())
+}
 
 const ORBIT_FLAME_USAGE: &str = "\
 mb3d orbit-flame - draw MB3D formula paths as luminous density

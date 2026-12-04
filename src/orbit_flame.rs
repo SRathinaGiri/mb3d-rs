@@ -194,7 +194,7 @@ pub fn render(
     })
 }
 
-fn palette(scene: &Scene, t: f32) -> [f32; 3] {
+pub(crate) fn palette(scene: &Scene, t: f32) -> [f32; 3] {
     let p = &scene.lighting.palette;
     let x = (t.clamp(0.0, 1.0) * 32767.0) as u16;
     let hi = p
@@ -217,7 +217,7 @@ fn palette(scene: &Scene, t: f32) -> [f32; 3] {
     out
 }
 
-fn splat(
+pub(crate) fn splat(
     density: &mut [f32],
     colour: &mut [[f32; 3]],
     width: usize,
@@ -241,7 +241,7 @@ fn splat(
     }
 }
 
-fn blur(src: &[[f32; 3]], width: usize, height: usize) -> Vec<[f32; 3]> {
+pub(crate) fn blur(src: &[[f32; 3]], width: usize, height: usize) -> Vec<[f32; 3]> {
     let weights = [1.0f32, 4.0, 6.0, 4.0, 1.0];
     let mut tmp = vec![[0.0; 3]; src.len()];
     let mut out = vec![[0.0; 3]; src.len()];

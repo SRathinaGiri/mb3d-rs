@@ -51,6 +51,7 @@ pub mod cone;
 pub mod curves;
 pub mod custom;
 pub mod deao;
+pub mod density_flame;
 pub mod denoise;
 pub mod detail;
 pub mod droste;
