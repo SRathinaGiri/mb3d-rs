@@ -88,16 +88,18 @@ pub fn render(
     let half_y = 1.1 / scene.zoom.max(1e-30);
     let half_x = half_y * aspect;
     let half_z = half_y * opt.depth.clamp(0.01, 8.0);
+    let mid = scene.stereo_mid();
     let shell = if opt.thickness > 0.0 {
         2.0 * half_y * opt.thickness.clamp(1e-5, 1.0)
     } else {
-        estimate_shell(&calc, scene, opt, axes, half_x, half_y, half_z)
+        estimate_shell(&calc, opt, axes, mid, half_x, half_y, half_z)
     }
     .max(1e-12);
     let thickness = shell / (2.0 * half_y);
     let geom = Geometry {
         axes,
-        mid: scene.mid,
+        mid,
+        xoff: scene.stereo_xoff() as f64,
         half_x,
         half_y,
         half_z,
@@ -178,9 +180,9 @@ pub fn render(
 /// gets a broad shell, while a densely recursive dIFS chain gets a thin one.
 fn estimate_shell(
     calc: &CalcParams,
-    scene: &Scene,
     opt: &DensityFlameParams,
     axes: [[f64; 3]; 3],
+    mid: [f64; 3],
     half_x: f64,
     half_y: f64,
     half_z: f64,
@@ -196,7 +198,7 @@ fn estimate_shell(
             rng.signed() * half_y,
             rng.signed() * half_z,
         ];
-        let mut pos = scene.mid;
+        let mut pos = mid;
         pos = add(pos, scale(axes[0], local[0]));
         pos = add(pos, scale(axes[1], local[1]));
         pos = add(pos, scale(axes[2], local[2]));
@@ -220,6 +222,7 @@ fn estimate_shell(
 struct Geometry {
     axes: [[f64; 3]; 3],
     mid: [f64; 3],
+    xoff: f64,
     half_x: f64,
     half_y: f64,
     half_z: f64,
@@ -318,7 +321,7 @@ fn sample_worker(
         if weight <= 0.002 {
             continue;
         }
-        let x = (0.5 + local[0] / (2.0 * geom.half_x)) * (opt.width - 1) as f64;
+        let x = (geom.xoff + local[0] / (2.0 * geom.half_x)) * (opt.width - 1) as f64;
         let y = (0.5 + local[1] / (2.0 * geom.half_y)) * (opt.height - 1) as f64;
         let angle = (local[1].atan2(local[0]) / std::f64::consts::TAU) as f32;
         let phase =

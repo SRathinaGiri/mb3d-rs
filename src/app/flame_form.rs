@@ -78,6 +78,7 @@ fn enable(ui: &mut Ui, running: bool) {
     for c in [
         "ModeCmb",
         "QualityCmb",
+        "StereoCheck",
         "WidthEdit",
         "HeightEdit",
         "ExposureEdit",
@@ -125,6 +126,12 @@ fn start(app: &mut Mb3d, ui: &mut Ui, output: Option<PathBuf>) {
     let width = number(ui, "WidthEdit", 640.0, 16.0, 8192.0) as usize;
     let height = number(ui, "HeightEdit", 360.0, 16.0, 8192.0) as usize;
     let quality = ui.item_index(F, "QualityCmb").clamp(0, 2);
+    let stereo = ui.checked(F, "StereoCheck");
+    let layout = if ui.checked(super::MAIN, "StereoCrossCheck") {
+        crate::render::StereoLayout::Cross
+    } else {
+        crate::render::StereoLayout::Parallel
+    };
     let exposure = number(
         ui,
         "ExposureEdit",
@@ -162,7 +169,7 @@ fn start(app: &mut Mb3d, ui: &mut Ui, output: Option<PathBuf>) {
     let state = &mut app.flame;
     state.running = true;
     state.progress = Arc::new(AtomicUsize::new(0));
-    state.total = samples;
+    state.total = samples * if stereo { 2 } else { 1 };
     state.result = Arc::new(Mutex::new(None));
     state.t0 = Instant::now();
     let progress_value = state.progress.clone();
@@ -173,56 +180,95 @@ fn start(app: &mut Mb3d, ui: &mut Ui, output: Option<PathBuf>) {
     ui.set_caption(F, "StatusLabel", "Rendering flame in the background...");
 
     std::thread::spawn(move || {
-        let progress = |done: usize, _total: usize| {
-            progress_value.store(done, Ordering::Relaxed);
-            super::util::wake(&waker);
+        let render_eye = |eye_scene: &crate::scene::Scene,
+                          progress_base: usize|
+         -> Result<(Vec<u8>, String), String> {
+            let progress = |done: usize, _total: usize| {
+                progress_value.store(progress_base + done, Ordering::Relaxed);
+                super::util::wake(&waker);
+            };
+            match mode {
+                Mode::Orbit => {
+                    let opt = OrbitFlameParams {
+                        width,
+                        height,
+                        samples,
+                        exposure,
+                        color_shift,
+                        depth_color,
+                        saturation,
+                        filter,
+                        ..Default::default()
+                    };
+                    crate::orbit_flame::render(eye_scene, &opt, &progress)
+                        .map(|image| (image.rgb, format!("{} plotted points", image.plotted)))
+                }
+                Mode::Density => {
+                    let opt = DensityFlameParams {
+                        width,
+                        height,
+                        samples,
+                        thickness,
+                        exposure,
+                        color_shift,
+                        depth_color,
+                        saturation,
+                        filter,
+                        ..Default::default()
+                    };
+                    crate::density_flame::render(eye_scene, &opt, &progress).map(|image| {
+                        (
+                            image.rgb,
+                            format!(
+                                "{} accepted, thickness {:.6}",
+                                image.accepted, image.thickness
+                            ),
+                        )
+                    })
+                }
+            }
         };
-        let rendered = match mode {
-            Mode::Orbit => {
-                let opt = OrbitFlameParams {
-                    width,
-                    height,
-                    samples,
-                    exposure,
-                    color_shift,
-                    depth_color,
-                    saturation,
-                    filter,
-                    ..Default::default()
-                };
-                crate::orbit_flame::render(&scene, &opt, &progress).map(|image| Finished {
-                    width: image.width,
-                    height: image.height,
-                    rgb: image.rgb,
-                    detail: format!("Orbit Flame: {} plotted points", image.plotted),
+        let rendered: Outcome = (|| {
+            if stereo {
+                let mut left_scene = scene.clone();
+                left_scene.stereo_mode = 4;
+                let (left, left_detail) = render_eye(&left_scene, 0)?;
+                let mut right_scene = scene.clone();
+                right_scene.stereo_mode = 3;
+                let (right, right_detail) = render_eye(&right_scene, samples)?;
+                let (rgb, out_width, out_height) =
+                    crate::render::compose_stereo(&left, &right, width, height, layout);
+                Ok(Finished {
+                    width: out_width,
+                    height: out_height,
+                    rgb,
+                    detail: format!(
+                        "Stereo {}: left {left_detail}; right {right_detail}",
+                        match mode {
+                            Mode::Orbit => "Orbit Flame",
+                            Mode::Density => "dIFS Density Flame",
+                        }
+                    ),
                     output,
                 })
-            }
-            Mode::Density => {
-                let opt = DensityFlameParams {
+            } else {
+                let mut mono_scene = scene;
+                mono_scene.stereo_mode = 0;
+                render_eye(&mono_scene, 0).map(|(rgb, detail)| Finished {
                     width,
                     height,
-                    samples,
-                    thickness,
-                    exposure,
-                    color_shift,
-                    depth_color,
-                    saturation,
-                    filter,
-                    ..Default::default()
-                };
-                crate::density_flame::render(&scene, &opt, &progress).map(|image| Finished {
-                    width: image.width,
-                    height: image.height,
-                    rgb: image.rgb,
+                    rgb,
                     detail: format!(
-                        "dIFS Density Flame: {} accepted samples, thickness {:.6}",
-                        image.accepted, image.thickness
+                        "{}: {detail}",
+                        match mode {
+                            Mode::Orbit => "Orbit Flame",
+                            Mode::Density => "dIFS Density Flame",
+                        }
                     ),
                     output,
                 })
             }
-        };
+        })();
         *result.locked() = Some(rendered);
         super::util::wake(&waker);
     });
