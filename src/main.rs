@@ -2378,6 +2378,7 @@ OPTIONS:
         --depth <F>          Sampled depth relative to view height (default 1)
         --exposure <F>       Lift faint density (default 5; 0.01..100)
         --filter <F>         Sample softness in pixels (default 1.15; 0.5..4)
+        --occlusion <MODE>   transparent, soft (default), or opaque
         --color-shift <DEG>  Rotate the palette
         --depth-color <F>    Palette change through the volume (default 0.16)
         --saturation <F>     Palette saturation (default 1; 0 = grey)
@@ -2420,6 +2421,11 @@ fn density_flame_cmd(argv: &[String]) -> Result<(), String> {
             "--depth" => opt.depth = number(val()?, "depth")?.clamp(0.01, 8.0),
             "--exposure" => opt.exposure = number(val()?, "exposure")?.clamp(0.01, 100.0) as f32,
             "--filter" => opt.filter = number(val()?, "filter")?.clamp(0.5, 4.0) as f32,
+            "--occlusion" => {
+                let v = val()?;
+                opt.occlusion = mb3d::density_flame::DepthOcclusion::parse(&v)
+                    .ok_or_else(|| format!("--occlusion: {v}? (transparent, soft or opaque)"))?;
+            }
             "--color-shift" => opt.color_shift = (number(val()?, "color shift")? / 360.0) as f32,
             "--depth-color" => opt.depth_color = number(val()?, "depth color")?.clamp(-2.0, 2.0) as f32,
             "--saturation" => opt.saturation = number(val()?, "saturation")?.clamp(0.0, 3.0) as f32,

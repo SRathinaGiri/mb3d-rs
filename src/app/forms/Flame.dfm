@@ -3,7 +3,7 @@ object FlameFrm: TFlameFrm
   Top = 160
   BorderStyle = bsDialog
   Caption = 'Flame Rendering'
-  ClientHeight = 410
+  ClientHeight = 442
   ClientWidth = 520
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -190,25 +190,47 @@ object FlameFrm: TFlameFrm
   end
   object PresetNote: TLabel
     Left = 12
-    Top = 244
+    Top = 272
     Width = 496
     Height = 32
     AutoSize = False
     Caption = 'Draft is intended for fast exploration. Normal and High increase samples and refine the reconstruction filter.'
     WordWrap = True
   end
+  object OcclusionLabel: TLabel
+    Left = 12
+    Top = 244
+    Width = 150
+    Height = 13
+    Caption = 'dIFS depth handling'
+  end
+  object OcclusionCmb: TComboBox
+    Left = 170
+    Top = 240
+    Width = 244
+    Height = 21
+    Hint = 'Soft depth keeps flame translucency while making the nearest surface readable'
+    Style = csDropDownList
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 9
+    Items.Strings = (
+      'Transparent'
+      'Soft depth (recommended)'
+      'Opaque depth')
+  end
   object ProgressBar: TProgressBar
     Left = 12
-    Top = 284
+    Top = 312
     Width = 496
     Height = 17
     Max = 1000
     Smooth = True
-    TabOrder = 9
+    TabOrder = 10
   end
   object StatusLabel: TLabel
     Left = 12
-    Top = 307
+    Top = 335
     Width = 496
     Height = 42
     AutoSize = False
@@ -216,29 +238,29 @@ object FlameFrm: TFlameFrm
   end
   object PreviewBtn: TButton
     Left = 12
-    Top = 368
+    Top = 400
     Width = 110
     Height = 26
     Caption = 'Render Preview'
-    TabOrder = 10
+    TabOrder = 11
     OnClick = PreviewBtnClick
   end
   object SaveBtn: TButton
     Left = 128
-    Top = 368
+    Top = 400
     Width = 120
     Height = 26
     Caption = 'Render and Save...'
-    TabOrder = 11
+    TabOrder = 12
     OnClick = SaveBtnClick
   end
   object CloseBtn: TButton
     Left = 418
-    Top = 368
+    Top = 400
     Width = 90
     Height = 26
     Caption = '@MB:Close'
-    TabOrder = 12
+    TabOrder = 13
     OnClick = CloseBtnClick
   end
 end

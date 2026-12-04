@@ -256,6 +256,16 @@ impl FlameCamera {
         let py = 0.5 * self.height as f64 + y / den;
         Some((px, py))
     }
+
+    /// Distance along the view axis. Smaller values are nearer the eye.
+    pub(crate) fn depth(&self, point: [f64; 3]) -> f32 {
+        let p = [
+            point[0] - self.mid[0],
+            point[1] - self.mid[1],
+            point[2] - self.mid[2],
+        ];
+        dot(&p, &self.axes[2]) as f32
+    }
 }
 
 struct OrbitWorker {
