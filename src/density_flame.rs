@@ -155,6 +155,14 @@ pub fn render(
         // noisy single nearest sample.
         DepthOcclusion::Opaque => Some((shell * 2.0).max(half_z * 0.002) as f32),
     };
+    // Soft depth should establish which surface is in front without turning
+    // the flame into an opaque solid. A small part of every rear sample is
+    // transmitted; the remainder still follows the depth falloff. Opaque
+    // deliberately has no transmitted component.
+    let rear_transmission = match opt.occlusion {
+        DepthOcclusion::Soft => 0.24,
+        _ => 0.0,
+    };
     let threads = if opt.threads == 0 {
         std::thread::available_parallelism().map_or(4, |n| n.get())
     } else {
@@ -182,6 +190,7 @@ pub fn render(
         None,
         front_surface.as_deref(),
         depth_falloff,
+        rear_transmission,
     )?;
     progress(search, opt.samples);
     if adaptive && search < opt.samples && !result.seeds.is_empty() {
@@ -195,6 +204,7 @@ pub fn render(
             Some(&result.seeds),
             front_surface.as_deref(),
             depth_falloff,
+            rear_transmission,
         )?;
         merge(&mut result, local);
     }
@@ -392,6 +402,7 @@ fn sample_stage(
     around: Option<&[[f64; 3]]>,
     front_surface: Option<&[SurfacePixel]>,
     depth_falloff: Option<f32>,
+    rear_transmission: f32,
 ) -> Result<WorkerResult, String> {
     let threads = threads.min((samples / 2_000).max(1));
     let parts: Vec<Result<WorkerResult, String>> = std::thread::scope(|scope| {
@@ -411,6 +422,7 @@ fn sample_stage(
                         around,
                         front_surface,
                         depth_falloff,
+                        rear_transmission,
                     )
                 })
             })
@@ -439,6 +451,7 @@ fn sample_worker(
     around: Option<&[[f64; 3]]>,
     front_surface: Option<&[SurfacePixel]>,
     depth_falloff: Option<f32>,
+    rear_transmission: f32,
 ) -> Result<WorkerResult, String> {
     let calc = CalcParams::new(scene)?;
     let lighting = crate::render::effective_lighting(scene);
@@ -490,7 +503,17 @@ fn sample_worker(
                         continue;
                     }
                     let near = -3.5 * geom.shell;
-                    let far = 3.5 * geom.shell + 6.0 * falloff as f64;
+                    // Most samples stay near the exact first surface so its
+                    // silhouette remains complete. In Soft mode, also send
+                    // part of the search farther down the same camera ray so
+                    // rear shells can contribute through the translucent
+                    // depth blend. Opaque needs only the nearest layer.
+                    let near_surface = rear_transmission <= 0.0 || rng.signed() < 0.35;
+                    let far = if near_surface {
+                        3.5 * geom.shell + 6.0 * falloff as f64
+                    } else {
+                        2.0 * geom.half_z
+                    };
                     let mut local = front.local.map(|v| v as f64);
                     // A little lateral jitter gives the adaptive stage a
                     // three-dimensional patch rather than one line per ray.
@@ -548,6 +571,7 @@ fn sample_worker(
                 y,
                 geom.camera.depth(pos),
                 falloff,
+                rear_transmission,
                 weight,
                 col,
                 opt.filter,
@@ -624,6 +648,7 @@ fn splat_depth_filtered(
     y: f64,
     sample_depth: f32,
     falloff: f32,
+    rear_transmission: f32,
     weight: f32,
     col: [f32; 3],
     radius: f32,
@@ -639,7 +664,10 @@ fn splat_depth_filtered(
         } else {
             0.0
         };
-        let add = w * (-behind / falloff.max(1e-20)).exp();
+        let transmission = rear_transmission.clamp(0.0, 1.0);
+        let depth_weight =
+            transmission + (1.0 - transmission) * (-behind / falloff.max(1e-20)).exp();
+        let add = w * depth_weight;
         density[i] += add;
         for k in 0..3 {
             colour[i][k] += col[k] * add;
@@ -693,7 +721,11 @@ impl SplitMix64 {
 mod tests {
     use super::*;
 
-    fn two_depth_splats(falloff: f32, far_first: bool) -> (Vec<f32>, Vec<[f32; 3]>) {
+    fn two_depth_splats(
+        falloff: f32,
+        rear_transmission: f32,
+        far_first: bool,
+    ) -> (Vec<f32>, Vec<[f32; 3]>) {
         let mut density = vec![0.0; 9];
         let mut colour = vec![[0.0; 3]; 9];
         let front_surface = vec![
@@ -714,6 +746,7 @@ mod tests {
                 1.0,
                 z,
                 falloff,
+                rear_transmission,
                 1.0,
                 col,
                 0.5,
@@ -746,8 +779,8 @@ mod tests {
 
     #[test]
     fn depth_compositing_is_independent_of_sample_order() {
-        let (ad, ac) = two_depth_splats(0.5, false);
-        let (bd, bc) = two_depth_splats(0.5, true);
+        let (ad, ac) = two_depth_splats(0.5, 0.24, false);
+        let (bd, bc) = two_depth_splats(0.5, 0.24, true);
         for (a, b) in ad.iter().zip(bd.iter()) {
             assert!((a - b).abs() < 1e-6, "density {a} != {b}");
         }
@@ -758,9 +791,10 @@ mod tests {
 
     #[test]
     fn opaque_depth_hides_more_of_the_far_shell_than_soft_depth() {
-        let (_, soft) = two_depth_splats(0.5, false);
-        let (_, opaque) = two_depth_splats(0.02, false);
+        let (_, soft) = two_depth_splats(0.5, 0.24, false);
+        let (_, opaque) = two_depth_splats(0.02, 0.0, false);
         assert!(soft[4][2] > opaque[4][2] + 0.01);
+        assert!(soft[4][2] >= 0.24, "rear light should remain transmitted");
         assert_eq!(DepthOcclusion::parse("soft"), Some(DepthOcclusion::Soft));
     }
 
