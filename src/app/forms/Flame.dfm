@@ -2,7 +2,7 @@ object FlameFrm: TFlameFrm
   Left = 260
   Top = 160
   BorderStyle = bsDialog
-  Caption = 'Flame Rendering'
+  Caption = 'Experimental Flame Rendering'
   ClientHeight = 442
   ClientWidth = 520
   Color = clBtnFace
@@ -22,7 +22,7 @@ object FlameFrm: TFlameFrm
     Width = 496
     Height = 34
     AutoSize = False
-    Caption = 'Render the current MB3D formula as luminous paths. Auto uses dIFS Density Flame for dIFS scenes and Orbit Flame for other formulas.'
+    Caption = 'Experimental luminous-density rendering. Auto uses dIFS Density Flame for dIFS scenes and Orbit Flame for other formulas.'
     WordWrap = True
   end
   object ModeLabel: TLabel

@@ -3417,7 +3417,7 @@ object Mand3DForm: TMand3DForm
             Top = 4
             Width = 48
             Height = 30
-            Hint = 'Render the current formula as a luminous orbit or dIFS density flame'
+            Hint = 'Experimental luminous orbit and dIFS surface-density rendering'
             Caption = 'Flame'
             ParentShowHint = False
             ShowHint = True
