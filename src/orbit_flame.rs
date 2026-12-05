@@ -23,6 +23,8 @@ pub struct OrbitFlameParams {
     pub depth: f64,
     /// Density curve strength. Larger values bring up faint paths.
     pub exposure: f32,
+    /// Strength of the blurred emitted-light layer (1 = normal, 0 = none).
+    pub glow: f32,
     /// Palette rotation in turns.
     pub color_shift: f32,
     /// Palette movement with orbit depth.
@@ -47,6 +49,7 @@ impl Default for OrbitFlameParams {
             depth: 0.0,
             burn: 4,
             exposure: 3.0,
+            glow: 1.0,
             color_shift: 0.0,
             depth_color: 0.08,
             saturation: 1.0,
@@ -167,7 +170,7 @@ pub fn render(
     let mut rgb = vec![0u8; pixels * 3];
     for i in 0..pixels {
         for k in 0..3 {
-            let v = (linear[i][k] + glow[i][k] * 0.28).clamp(0.0, 1.0);
+            let v = (linear[i][k] + glow[i][k] * 0.28 * opt.glow.clamp(0.0, 5.0)).clamp(0.0, 1.0);
             rgb[i * 3 + k] = (v.powf(1.0 / 2.2) * 255.0 + 0.5) as u8;
         }
     }
@@ -459,6 +462,60 @@ pub(crate) fn splat_filtered(
 }
 
 pub(crate) fn blur(src: &[[f32; 3]], width: usize, height: usize) -> Vec<[f32; 3]> {
+    let stride = glow_stride(height);
+    if stride == 1 {
+        return blur_unit(src, width, height);
+    }
+
+    // Blur a downsampled light buffer, then interpolate it back. This gives
+    // large renders a continuous, inexpensive bloom instead of sampling a
+    // wide kernel at isolated offsets (which would make ghost dots).
+    let low_w = width.div_ceil(stride);
+    let low_h = height.div_ceil(stride);
+    let mut low = vec![[0.0f32; 3]; low_w * low_h];
+    for ly in 0..low_h {
+        for lx in 0..low_w {
+            let x1 = ((lx + 1) * stride).min(width);
+            let y1 = ((ly + 1) * stride).min(height);
+            let mut n = 0.0f32;
+            for y in ly * stride..y1 {
+                for x in lx * stride..x1 {
+                    for k in 0..3 {
+                        low[ly * low_w + lx][k] += src[y * width + x][k];
+                    }
+                    n += 1.0;
+                }
+            }
+            for k in 0..3 {
+                low[ly * low_w + lx][k] /= n.max(1.0);
+            }
+        }
+    }
+    let low = blur_unit(&low, low_w, low_h);
+    let mut out = vec![[0.0f32; 3]; src.len()];
+    for y in 0..height {
+        let fy = (y as f32 + 0.5) / stride as f32 - 0.5;
+        let y0f = fy.floor() as isize;
+        let y0 = y0f.clamp(0, low_h as isize - 1) as usize;
+        let y1 = (y0f + 1).clamp(0, low_h as isize - 1) as usize;
+        let wy = fy - y0f as f32;
+        for x in 0..width {
+            let fx = (x as f32 + 0.5) / stride as f32 - 0.5;
+            let x0f = fx.floor() as isize;
+            let x0 = x0f.clamp(0, low_w as isize - 1) as usize;
+            let x1 = (x0f + 1).clamp(0, low_w as isize - 1) as usize;
+            let wx = fx - x0f as f32;
+            for k in 0..3 {
+                let a = low[y0 * low_w + x0][k] * (1.0 - wx) + low[y0 * low_w + x1][k] * wx;
+                let b = low[y1 * low_w + x0][k] * (1.0 - wx) + low[y1 * low_w + x1][k] * wx;
+                out[y * width + x][k] = a * (1.0 - wy) + b * wy;
+            }
+        }
+    }
+    out
+}
+
+fn blur_unit(src: &[[f32; 3]], width: usize, height: usize) -> Vec<[f32; 3]> {
     let weights = [1.0f32, 4.0, 6.0, 4.0, 1.0];
     let mut tmp = vec![[0.0; 3]; src.len()];
     let mut out = vec![[0.0; 3]; src.len()];
@@ -483,6 +540,10 @@ pub(crate) fn blur(src: &[[f32; 3]], width: usize, height: usize) -> Vec<[f32; 3
         }
     }
     out
+}
+
+fn glow_stride(height: usize) -> usize {
+    ((height as f32 / 360.0).round() as usize).clamp(1, 8)
 }
 
 struct SplitMix64(u64);
@@ -580,5 +641,20 @@ mod tests {
         let (x, y) = camera.project(point, 1.0, 1.0).unwrap();
         assert!((x - 123.0).abs() < 1e-6, "projected x {x}");
         assert!((y - 87.0).abs() < 1e-6, "projected y {y}");
+    }
+
+    #[test]
+    fn glow_radius_follows_output_resolution() {
+        assert_eq!(glow_stride(360), 1);
+        assert_eq!(glow_stride(1080), 3);
+        assert_eq!(glow_stride(2700), 8);
+
+        let constant = vec![[0.25, 0.5, 0.75]; 16 * 720];
+        let blurred = blur(&constant, 16, 720);
+        for (a, b) in blurred.iter().zip(constant) {
+            for k in 0..3 {
+                assert!((a[k] - b[k]).abs() < 1e-5);
+            }
+        }
     }
 }

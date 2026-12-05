@@ -135,6 +135,8 @@ you check further on your own:
   `.flame` importer or chaos-game implementation. Density Flame currently
   needs a dIFS shape scene; both modes are stochastic, can need many samples
   for fine detail, and may change their apparent density when the view moves.
+  *Samples* controls detail/noise, *Filter* controls point sharpness and
+  *Glow* controls emitted-light bloom separately from the sharp density layer.
   The same renderers are available as `mb3d orbit-flame` and
   `mb3d density-flame`.
 * **Eight looks** for the windows, all of them theme files you can copy and

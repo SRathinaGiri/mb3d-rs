@@ -44,27 +44,41 @@ object FlameFrm: TFlameFrm
       'Orbit Flame'
       'dIFS Density Flame')
   end
-  object QualityLabel: TLabel
+  object SamplesLabel: TLabel
     Left = 12
     Top = 88
     Width = 150
     Height = 13
-    Caption = 'Quality'
+    Caption = 'Samples (millions)'
   end
-  object QualityCmb: TComboBox
+  object SamplesEdit: TEdit
     Left = 170
     Top = 84
-    Width = 150
+    Width = 64
     Height = 21
-    Style = csDropDownList
     TabOrder = 1
-    Items.Strings = (
-      'Draft'
-      'Normal'
-      'High')
+    Text = '1.0'
+  end
+  object FilterLabel: TLabel
+    Left = 244
+    Top = 88
+    Width = 38
+    Height = 13
+    Caption = 'Filter'
+  end
+  object FilterEdit: TEdit
+    Left = 286
+    Top = 84
+    Width = 44
+    Height = 21
+    Hint = 'Gaussian point radius in pixels; smaller is sharper, larger is smoother'
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 2
+    Text = '1.0'
   end
   object StereoCheck: TCheckBox
-    Left = 334
+    Left = 344
     Top = 86
     Width = 174
     Height = 17
@@ -134,6 +148,24 @@ object FlameFrm: TFlameFrm
     TabOrder = 5
     Text = '1.0'
   end
+  object GlowLabel: TLabel
+    Left = 422
+    Top = 148
+    Width = 36
+    Height = 13
+    Caption = 'Glow'
+  end
+  object GlowEdit: TEdit
+    Left = 464
+    Top = 144
+    Width = 44
+    Height = 21
+    Hint = 'Strength of the emitted-light bloom; 0 disables it'
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 6
+    Text = '1.0'
+  end
   object ShiftLabel: TLabel
     Left = 12
     Top = 178
@@ -194,7 +226,7 @@ object FlameFrm: TFlameFrm
     Width = 496
     Height = 32
     AutoSize = False
-    Caption = 'Draft is intended for fast exploration. Normal and High increase samples and refine the reconstruction filter.'
+    Caption = 'More samples reveal detail and reduce noise. Filter is the point radius in pixels: smaller is sharper, larger is smoother.'
     WordWrap = True
   end
   object OcclusionLabel: TLabel
