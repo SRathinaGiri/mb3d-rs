@@ -177,7 +177,7 @@ object FlameFrm: TFlameFrm
     Width = 64
     Height = 21
     TabOrder = 8
-    Text = 'auto'
+    Text = '0'
   end
   object ThicknessNote: TLabel
     Left = 244
@@ -185,7 +185,7 @@ object FlameFrm: TFlameFrm
     Width = 264
     Height = 30
     AutoSize = False
-    Caption = 'Use auto, or enter a fraction of the visible height.'
+    Caption = 'Use 0 for automatic, or enter a fraction of the visible height.'
     WordWrap = True
   end
   object PresetNote: TLabel
