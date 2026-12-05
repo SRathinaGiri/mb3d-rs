@@ -47,6 +47,8 @@ pub struct DensityFlameParams {
     /// Depth of the sampled box relative to the visible height.
     pub depth: f64,
     pub exposure: f32,
+    /// Strength of the blurred emitted-light layer (1 = normal, 0 = none).
+    pub glow: f32,
     /// Palette rotation in turns.
     pub color_shift: f32,
     /// Palette movement from the back to the front of the sampled volume.
@@ -72,6 +74,7 @@ impl Default for DensityFlameParams {
             thickness: 0.0,
             depth: 1.0,
             exposure: 5.0,
+            glow: 1.0,
             color_shift: 0.0,
             depth_color: 0.16,
             saturation: 1.0,
@@ -238,7 +241,7 @@ pub fn render(
     let mut rgb = vec![0u8; pixels * 3];
     for i in 0..pixels {
         for k in 0..3 {
-            let v = (linear[i][k] + glow[i][k] * 0.5).clamp(0.0, 1.0);
+            let v = (linear[i][k] + glow[i][k] * 0.5 * opt.glow.clamp(0.0, 5.0)).clamp(0.0, 1.0);
             rgb[i * 3 + k] = (v.powf(1.0 / 2.2) * 255.0 + 0.5) as u8;
         }
     }

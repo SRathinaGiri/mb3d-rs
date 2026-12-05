@@ -77,12 +77,14 @@ fn selected_mode(ui: &Ui, difs: bool) -> Mode {
 fn enable(ui: &mut Ui, running: bool) {
     for c in [
         "ModeCmb",
-        "QualityCmb",
+        "SamplesEdit",
+        "FilterEdit",
         "StereoCheck",
         "WidthEdit",
         "HeightEdit",
         "ExposureEdit",
         "SaturationEdit",
+        "GlowEdit",
         "ShiftEdit",
         "DepthColorEdit",
         "ThicknessEdit",
@@ -126,7 +128,8 @@ fn start(app: &mut Mb3d, ui: &mut Ui, output: Option<PathBuf>) {
 
     let width = number(ui, "WidthEdit", 640.0, 16.0, 8192.0) as usize;
     let height = number(ui, "HeightEdit", 360.0, 16.0, 8192.0) as usize;
-    let quality = ui.item_index(F, "QualityCmb").clamp(0, 2);
+    let samples = (number(ui, "SamplesEdit", 1.0, 0.01, 1000.0) * 1_000_000.0).round() as usize;
+    let filter = number(ui, "FilterEdit", 1.0, 0.5, 4.0) as f32;
     let stereo = ui.checked(F, "StereoCheck");
     let layout = if ui.checked(super::MAIN, "StereoCrossCheck") {
         crate::render::StereoLayout::Cross
@@ -141,6 +144,7 @@ fn start(app: &mut Mb3d, ui: &mut Ui, output: Option<PathBuf>) {
         100.0,
     ) as f32;
     let saturation = number(ui, "SaturationEdit", 1.0, 0.0, 4.0) as f32;
+    let glow = number(ui, "GlowEdit", 1.0, 0.0, 5.0) as f32;
     let color_shift = number(ui, "ShiftEdit", 0.0, -3600.0, 3600.0) as f32 / 360.0;
     let depth_color = number(
         ui,
@@ -161,15 +165,6 @@ fn start(app: &mut Mb3d, ui: &mut Ui, output: Option<PathBuf>) {
         0 => DepthOcclusion::Transparent,
         2 => DepthOcclusion::Opaque,
         _ => DepthOcclusion::Soft,
-    };
-
-    let (samples, filter) = match (mode, quality) {
-        (Mode::Orbit, 0) => (150_000, 1.3),
-        (Mode::Orbit, 2) => (3_000_000, 0.65),
-        (Mode::Orbit, _) => (750_000, 0.8),
-        (Mode::Density, 0) => (250_000, 1.5),
-        (Mode::Density, 2) => (8_000_000, 0.9),
-        (Mode::Density, _) => (2_000_000, 1.15),
     };
 
     let state = &mut app.flame;
@@ -200,14 +195,19 @@ fn start(app: &mut Mb3d, ui: &mut Ui, output: Option<PathBuf>) {
                         height,
                         samples,
                         exposure,
+                        glow,
                         color_shift,
                         depth_color,
                         saturation,
                         filter,
                         ..Default::default()
                     };
-                    crate::orbit_flame::render(eye_scene, &opt, &progress)
-                        .map(|image| (image.rgb, format!("{} plotted points", image.plotted)))
+                    crate::orbit_flame::render(eye_scene, &opt, &progress).map(|image| {
+                        (
+                            image.rgb,
+                            format!("{} plotted points from {samples} starts", image.plotted),
+                        )
+                    })
                 }
                 Mode::Density => {
                     let opt = DensityFlameParams {
@@ -216,6 +216,7 @@ fn start(app: &mut Mb3d, ui: &mut Ui, output: Option<PathBuf>) {
                         samples,
                         thickness,
                         exposure,
+                        glow,
                         color_shift,
                         depth_color,
                         saturation,
@@ -341,7 +342,6 @@ pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
             if app.flame.first_show {
                 app.flame.first_show = false;
                 ui.set_item_index(F, "ModeCmb", 0);
-                ui.set_item_index(F, "QualityCmb", 0);
                 ui.set_item_index(F, "OcclusionCmb", 1);
                 let width = 640usize.min(app.scene.width.max(16) as usize);
                 let height = ((width as f64 * app.scene.height.max(1) as f64

@@ -2378,6 +2378,7 @@ OPTIONS:
         --thickness <F>      Shell width as part of view height; 0 = auto (default 0)
         --depth <F>          Sampled depth relative to view height (default 1)
         --exposure <F>       Lift faint density (default 5; 0.01..100)
+        --glow <F>           Emitted-light bloom strength (default 1; 0 disables)
         --filter <F>         Sample softness in pixels (default 1.15; 0.5..4)
         --occlusion <MODE>   transparent, soft (default), or opaque
         --color-shift <DEG>  Rotate the palette
@@ -2428,6 +2429,7 @@ fn density_flame_cmd(argv: &[String]) -> Result<(), String> {
             }
             "--depth" => opt.depth = number(val()?, "depth")?.clamp(0.01, 8.0),
             "--exposure" => opt.exposure = number(val()?, "exposure")?.clamp(0.01, 100.0) as f32,
+            "--glow" => opt.glow = number(val()?, "glow")?.clamp(0.0, 5.0) as f32,
             "--filter" => opt.filter = number(val()?, "filter")?.clamp(0.5, 4.0) as f32,
             "--occlusion" => {
                 let v = val()?;
@@ -2500,6 +2502,7 @@ OPTIONS:
         --seed <N>           Repeatable random seed (default 1)
         --depth <F>          Seed-volume depth (default 0 = view plane; 1 = full box)
         --exposure <F>       Lift faint paths (default 3; 0.01..100)
+        --glow <F>           Emitted-light bloom strength (default 1; 0 disables)
         --core <F>           Bounded-orbit brightness (default 0.02; 0..1)
         --filter <F>         Sample softness in pixels (default 0.8; 0.5..4)
         --color-shift <DEG>  Rotate the palette
@@ -2543,6 +2546,7 @@ fn orbit_flame_cmd(argv: &[String]) -> Result<(), String> {
             "--seed" => opt.seed = val()?.parse().map_err(|_| "bad --seed value".to_string())?,
             "--depth" => opt.depth = number(val()?, "depth")?.clamp(0.0, 4.0) as f64,
             "--exposure" => opt.exposure = number(val()?, "exposure")?.clamp(0.01, 100.0),
+            "--glow" => opt.glow = number(val()?, "glow")?.clamp(0.0, 5.0),
             "--core" => opt.core = number(val()?, "core")?.clamp(0.0, 1.0),
             "--filter" => opt.filter = number(val()?, "filter")?.clamp(0.5, 4.0),
             "--color-shift" => opt.color_shift = number(val()?, "color shift")? / 360.0,
