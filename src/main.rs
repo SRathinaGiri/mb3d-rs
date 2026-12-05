@@ -2374,7 +2374,7 @@ OPTIONS:
         --quality <LEVEL>    draft, normal or high (sets samples and filter)
         --samples <N>        Volume samples (default 2000000)
         --seed <N>           Repeatable random seed (default 1)
-        --thickness <F|auto> Shell width as part of view height (default auto)
+        --thickness <F>      Shell width as part of view height; 0 = auto (default 0)
         --depth <F>          Sampled depth relative to view height (default 1)
         --exposure <F>       Lift faint density (default 5; 0.01..100)
         --filter <F>         Sample softness in pixels (default 1.15; 0.5..4)
@@ -2416,7 +2416,14 @@ fn density_flame_cmd(argv: &[String]) -> Result<(), String> {
             "--seed" => opt.seed = val()?.parse().map_err(|_| "bad --seed value".to_string())?,
             "--thickness" => {
                 let v = val()?;
-                opt.thickness = if v.eq_ignore_ascii_case("auto") { 0.0 } else { number(v, "thickness")?.clamp(0.00001, 1.0) };
+                // Keep accepting the older "auto" spelling in scripts, but
+                // present this as a numeric option: zero selects estimation.
+                opt.thickness = if v.eq_ignore_ascii_case("auto") {
+                    0.0
+                } else {
+                    let thickness = number(v, "thickness")?;
+                    if thickness <= 0.0 { 0.0 } else { thickness.clamp(0.00001, 1.0) }
+                };
             }
             "--depth" => opt.depth = number(val()?, "depth")?.clamp(0.01, 8.0),
             "--exposure" => opt.exposure = number(val()?, "exposure")?.clamp(0.01, 100.0) as f32,
