@@ -126,6 +126,17 @@ you check further on your own:
   | ![Visual themes at 100 %](docs/img/themes_100.png) | ![Visual themes at 150 %](docs/img/themes_150.png) |
 
   </details>
+* **Experimental flame rendering:** the *Flame* button on the Tools tab
+  renders the current view as luminous density, optionally as a stereo pair.
+  *Orbit Flame* plots the vectors visited while MB3D's own formula or hybrid
+  iterates. *dIFS Density Flame* samples a glowing shell around a dIFS
+  distance-field surface, with transparent, soft-depth and opaque-depth
+  handling. These are MB3D-native experimental renderers, not a JWildFire
+  `.flame` importer or chaos-game implementation. Density Flame currently
+  needs a dIFS shape scene; both modes are stochastic, can need many samples
+  for fine detail, and may change their apparent density when the view moves.
+  The same renderers are available as `mb3d orbit-flame` and
+  `mb3d density-flame`.
 * **Eight looks** for the windows, all of them theme files you can copy and
   change: two reproduce MB3D's looks, six are new.
 

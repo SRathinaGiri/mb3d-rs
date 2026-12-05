@@ -2358,7 +2358,7 @@ fn mesh_cmd(argv: &[String]) -> Result<(), String> {
 // mb3d orbit-flame
 
 const DENSITY_FLAME_USAGE: &str = "\
-mb3d density-flame - luminous density around a dIFS shape
+mb3d density-flame - experimental luminous density around a dIFS shape
 
 USAGE:
     mb3d density-flame FILE [-o image.png] [OPTIONS]
@@ -2366,6 +2366,7 @@ USAGE:
 Random points in the scene's visible volume are evaluated with the real dIFS
 distance function. Points close to the surface form a soft, translucent shell,
 integrated through the scene view and coloured with its palette.
+This is surface-density rendering, not a JWildFire chaos game.
 
 OPTIONS:
     -o, --output <FILE>      Output PNG (default: density-flame.png)
@@ -2478,7 +2479,7 @@ fn density_flame_cmd(argv: &[String]) -> Result<(), String> {
 }
 
 const ORBIT_FLAME_USAGE: &str = "\
-mb3d orbit-flame - draw MB3D formula paths as luminous density
+mb3d orbit-flame - experimental MB3D formula paths as luminous density
 
 USAGE:
     mb3d orbit-flame FILE [-o image.png] [OPTIONS]
