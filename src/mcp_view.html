@@ -21,6 +21,7 @@
     --bg2: var(--color-background-secondary, #f0eee8);
     --line: var(--color-border-primary, rgba(0,0,0,0.14));
     --accent: var(--color-text-info, #2f6fde);
+    --bg: var(--color-background-primary, #ffffff);
     --radius: var(--border-radius-md, 8px);
     --font: var(--font-sans, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
   }
@@ -30,6 +31,7 @@
     --bg2: var(--color-background-secondary, #2a2927);
     --line: var(--color-border-primary, rgba(255,255,255,0.16));
     --accent: var(--color-text-info, #7aa7ff);
+    --bg: var(--color-background-primary, #262624);
   }
   /* (an app that gives no theme: the system's) */
   @media (prefers-color-scheme: dark) {
@@ -39,6 +41,7 @@
       --bg2: var(--color-background-secondary, #2a2927);
       --line: var(--color-border-primary, rgba(255,255,255,0.16));
       --accent: var(--color-text-info, #7aa7ff);
+      --bg: var(--color-background-primary, #262624);
     }
   }
   html, body { margin: 0; padding: 0; background: transparent; }
@@ -85,6 +88,36 @@
   .fields input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
   .fields h4 { grid-column: 1 / -1; margin: 8px 0 0; font-size: 12px; color: var(--fg); display: flex; align-items: center; gap: 8px; }
   .fields .hint { grid-column: 1 / -1; color: var(--fg2); font-size: 12px; }
+  /* the picture panel keeps its picture in sight (issue 40): a fixed
+     height, the picture on top and the controls scrolling under it; wide
+     (full screen) the picture beside the controls, in smaller type */
+  #panel.pic { display: flex; flex-direction: column; height: 600px; border: 1px solid var(--line);
+               border-radius: var(--radius); overflow: hidden; }
+  #panel.pic .top { flex: none; display: flex; justify-content: center; padding: 6px; background: var(--bg2); }
+  #panel.pic .top .stage { width: auto; max-width: 100%; }
+  #panel.pic .top .stage img { width: auto; max-width: 100%; max-height: 290px; }
+  #panel.pic .rest { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 10px; }
+  #panel.pic .tabs { position: sticky; top: 0; z-index: 1; background: var(--bg); margin-top: 6px; padding: 6px 0; }
+  :root[data-mode="fullscreen"] #panel.pic { height: calc(100vh - 40px); }
+  @media (min-width: 900px) {
+    #panel.pic { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr);
+                 grid-template-rows: auto minmax(0, 1fr); column-gap: 12px; font-size: 12px; }
+    #panel.pic .rest { display: contents; }
+    #panel.pic .top { grid-column: 1; grid-row: 1; }
+    /* (grows past its own size to fill the column: --ar is its aspect) */
+    #panel.pic .top .stage img { max-height: none; width: min(100%, calc(var(--ar, 1.33) * 430px)); }
+    :root[data-mode="fullscreen"] #panel.pic .top .stage img { width: min(100%, calc(var(--ar, 1.33) * (100vh - 220px))); }
+    #panel.pic .top .stage { width: 100%; max-width: none; display: flex; justify-content: center; }
+    #panel.pic .side { grid-column: 1; grid-row: 2; overflow-y: auto; padding: 0 0 10px 10px; }
+    #panel.pic .side .sliders { gap: 4px 14px; }
+    #panel.pic .ctl { grid-column: 2; grid-row: 1 / 3; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 10px 0; }
+    #panel.pic .tabs { margin-top: 0; }
+    #panel.pic .tabs button { padding: 2px 7px; min-height: 24px; }
+    #panel.pic .fields { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    #panel.pic .fields label { min-height: 22px; }
+    #panel.pic .fields input[type=number], #panel.pic .fields input[type=text], #panel.pic .fields select { width: 110px; }
+    #panel.pic button { min-height: 28px; padding: 4px 10px; }
+  }
   #note { color: var(--fg2); margin-top: 8px; min-height: 1em; }
   #wait { padding: 8px 2px; color: var(--fg2); }
   [hidden] { display: none !important; }
@@ -196,6 +229,7 @@
     box.textContent = "";
     pics.forEach(function (c) { var i = el("img", { alt: "mb3d picture" }); i.onload = size; i.src = src(c); box.appendChild(i); });
     document.getElementById("panel").hidden = true;
+    document.getElementById("panel").className = "";
     size();
   }
 
@@ -233,10 +267,14 @@
     var panel = document.getElementById("panel");
     panel.textContent = "";
     panel.hidden = false;
+    panel.className = "pic";
     var stage = el("div", { "class": "stage tap" });
     var pic = el("img", { alt: "The picture; tap a place to fly there" });
     pic.id = "pic";
-    pic.onload = size;
+    pic.onload = function () {
+      if (pic.naturalHeight) panel.style.setProperty("--ar", String(pic.naturalWidth / pic.naturalHeight));
+      size();
+    };
     pic.src = src(img);
     var ring = el("div", { "class": "ring" });
     stage.appendChild(pic); stage.appendChild(ring); stage.appendChild(el("div", { "class": "busy" }, "Rendering…"));
@@ -244,10 +282,16 @@
       if (!canCall || stage.classList.contains("working")) return;
       var r = pic.getBoundingClientRect();
       var fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
-      ring.style.left = (e.clientX - r.left) + "px"; ring.style.top = (e.clientY - r.top) + "px"; ring.style.display = "block";
+      // (the ring sits in the stage, which can be wider than the picture)
+      var sr = stage.getBoundingClientRect();
+      ring.style.left = (e.clientX - sr.left) + "px"; ring.style.top = (e.clientY - sr.top) + "px"; ring.style.display = "block";
       apply({ fly_x: fx, fly_y: fy }, "flew towards the tapped point");
     });
-    panel.appendChild(stage);
+    var top = el("div", { "class": "top" }), rest = el("div", { "class": "rest" });
+    var side = el("div", { "class": "side" }), ctl = el("div", { "class": "ctl" });
+    top.appendChild(stage);
+    rest.appendChild(side); rest.appendChild(ctl);
+    panel.appendChild(top); panel.appendChild(rest);
     var sliders = el("div", { "class": "sliders" });
     SL.forEach(function (d) {
       var v = d.log ? 0 : (c[d.key] || 0);
@@ -266,8 +310,8 @@
       lab.appendChild(row); lab.appendChild(inp);
       sliders.appendChild(lab);
     });
-    panel.appendChild(sliders);
-    panel.appendChild(settingTabs());
+    side.appendChild(sliders);
+    ctl.appendChild(settingTabs());
     var bar = el("div", { "class": "buttons" });
     var undo = el("button", { type: "button" }, "Undo"); undo.id = "undo"; undo.disabled = true;
     undo.onclick = function () {
@@ -292,7 +336,16 @@
     open.onclick = function () { openInProgram(state.file); };
     // (linked, the picture already is the program's)
     [undo, full, vars].concat(state.linked ? [] : [open]).forEach(function (b) { bar.appendChild(b); });
-    panel.appendChild(bar);
+    var big = el("button", { type: "button" }); big.id = "big";
+    big.onclick = function () {
+      var to = host.displayMode === "fullscreen" ? "inline" : "fullscreen";
+      request("ui/request-display-mode", { mode: to }).then(function (r) {
+        mode(r && r.mode ? { displayMode: r.mode } : null);
+      }).catch(failed);
+    };
+    bar.appendChild(big);
+    side.appendChild(bar);
+    mode();
     note(!canCall ? "" : state.linked ? LINKED
       : "Tap the picture to fly there; the sliders change the scene (a copy: your file stays as it is).");
     if (state.linked) watch();
@@ -751,7 +804,7 @@
     state = { kind: "variations", members: m.members || [], chosen: -1 };
     document.getElementById("pictures").textContent = "";
     var panel = document.getElementById("panel");
-    panel.textContent = ""; panel.hidden = false;
+    panel.textContent = ""; panel.hidden = false; panel.className = "";
     var grid = el("div", { "class": "grid" });
     state.members.forEach(function (mem, i) {
       var b = el("button", { type: "button", "aria-label": "Variation " + mem.n });
@@ -792,7 +845,7 @@
     state = { kind: "navigator" };
     document.getElementById("pictures").textContent = "";
     var panel = document.getElementById("panel");
-    panel.textContent = ""; panel.hidden = false;
+    panel.textContent = ""; panel.hidden = false; panel.className = "";
     var stage = el("div", { "class": "stage" });
     var pic = el("img", { alt: "The Navigator's view" }); pic.id = "pic"; pic.onload = size; pic.src = src(img);
     stage.appendChild(pic); stage.appendChild(el("div", { "class": "busy" }, "Flying…"));
@@ -826,8 +879,21 @@
   }
 
   // ---- the app's messages --------------------------------------------------
+  // what the app said of itself (merged: a change names only what changed)
+  var host = {};
+  function mode(ctx) {
+    for (var k in (ctx || {})) host[k] = ctx[k];
+    document.documentElement.setAttribute("data-mode", host.displayMode || "inline");
+    var big = document.getElementById("big");
+    if (!big) return;
+    var can = (host.availableDisplayModes || []).indexOf("fullscreen") >= 0;
+    big.hidden = !can;
+    big.textContent = host.displayMode === "fullscreen" ? "Back to the chat" : "Full screen";
+    size();
+  }
   function theme(ctx) {
     if (!ctx) return;
+    mode(ctx);
     if (ctx.theme) document.documentElement.setAttribute("data-theme", ctx.theme);
     var v = ctx.styles && ctx.styles.variables;
     if (v) for (var k in v) { if (/^--[\w-]+$/.test(k) && typeof v[k] === "string") document.documentElement.style.setProperty(k, v[k]); }
@@ -851,7 +917,7 @@
   request("ui/initialize", {
     protocolVersion: "2026-01-26",
     clientInfo: { name: "mb3d picture", version: "2" },
-    appCapabilities: { availableDisplayModes: ["inline"] },
+    appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] },
     capabilities: {}
   }).then(function (r) {
     theme(r && r.hostContext);
