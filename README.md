@@ -7,7 +7,7 @@
 <!-- languages:end -->
 
 <!-- latest:start -->
-**Latest release: [v0.3.23](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.23)** (1 Dec 2026, 16:44 UTC) · [Download](#download) · [What's new](docs/UPDATES.md)
+**Latest release: [v0.3.24](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.24)** (7 Dec 2026, 20:03 UTC) · [Download](#download) · [What's new](docs/UPDATES.md)
 <!-- latest:end -->
 
 mb3d-rs is [Mandelbulb3D](https://github.com/thargor6/mb3d) (MB3D), the
@@ -1554,6 +1554,14 @@ Each commit links to its full description and code on GitHub; the downloads
 of a release are on its page. Times are in UTC.
 
 <!-- updates:start -->
+### [v0.3.24](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.24) · 7 Dec 2026, 20:03 UTC
+
+| Commit | What it does |
+|---|---|
+| [`19d643d`](https://github.com/thr32423/mb3d-rs/commit/19d643db407c09be1e5fa368bc58bb308399349b) | Version number and release notes of this release |
+| [`1151bc2`](https://github.com/thr32423/mb3d-rs/commit/1151bc263a100bc9531ac172b253e92df6ebe1cd) | picture panel keeps the picture in sight (issue 40): fixed height with the picture on top and the controls scrolling under it; 900 px and wider (Claude's expanded pane) the picture beside the fields in smaller type; Full screen button where the app offers it. Tested in Claude's desktop app on Windows (VM) |
+| [`562fb47`](https://github.com/thr32423/mb3d-rs/commit/562fb47999e0408d67961a4aedbf6c609150b4da) | README: Updates for v0.3.23 |
+
 ### [v0.3.23](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.23) · 1 Dec 2026, 16:44 UTC
 
 | Commit | What it does |
@@ -1586,18 +1594,7 @@ of a release are on its page. Times are in UTC.
 | [`06ac36f`](https://github.com/thr32423/mb3d-rs/commit/06ac36f008a9a0fb98aa250211ae89e291a449d1) | mb3d mcp: the picture panel works in the chat, and Claude can drive the open program. |
 | [`ab445cc`](https://github.com/thr32423/mb3d-rs/commit/ab445cc0e879a35e3ab20e8fc1fd486884390925) | README: Updates for v0.3.21 |
 
-### [v0.3.21](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.21) · 29 Nov 2026, 19:59 UTC
-
-| Commit | What it does |
-|---|---|
-| [`3d091b9`](https://github.com/thr32423/mb3d-rs/commit/3d091b91ce4957286cd6a25d502cf01db7140818) | Version number and release notes of this release |
-| [`bc59a1a`](https://github.com/thr32423/mb3d-rs/commit/bc59a1a96f4ecef7fddf45888c8d2c72618c13f5) | mb3d mcp: the pictures of render, variations and preview_folder show in the chat too (issue 39: Claude's desktop app gave a tool's picture only to the assistant, the user saw text). MCP Apps: the three tools name the view ui://mb3d/picture.html (_meta.ui.resourceUri), the server lists and serves it (resources/list, resources/read, text/html;profile=mcp-app); the page (src/mcp_view.html) takes the call's result from the app and shows its pictures, no network. Apps without MCP Apps ignore it |
-| [`272a4ca`](https://github.com/thr32423/mb3d-rs/commit/272a4ca3cd4e4759f2d7acfab39664751264c301) | Fern Fractals page: mb3d-rs, not the original Mandelbulb3D, is the program the app is the iPad version of (title, scenes, licence) |
-| [`eb6ffdc`](https://github.com/thr32423/mb3d-rs/commit/eb6ffdccb272bc5376bee46b37cb948177051cc4) | Fern Fractals page for users (docs/FERN_FRACTALS.md): what the iPad app is (mb3d-rs's engine with an interface made for the iPad), the TestFlight link and how to join, what it can do, six screenshots of the renamed app on a 13-inch iPad (docs/img/fern) |
-| [`f442373`](https://github.com/thr32423/mb3d-rs/commit/f442373783859e70b63e6aa2e907b7a0440ededb) | iPad app: renamed Fern Fractals ("Fern" alone is taken on the App Store), with a new icon: a Barnsley fern, glowing green on dark green, drawn by ios/icon/fern_icon.py (the loxodrome icon's scene is gone). The name under the icon, the About text, the privacy manifest's note and the privacy page (which now says that the app is the iPad version of mb3d-rs: the same rendering engine with a user interface made for iOS); the two showcase scenes are Fern 1 - Coral dusk and Fern 2 - Dunes. The bundle ID, the product name and the signing profile keep their names |
-| [`67ac504`](https://github.com/thr32423/mb3d-rs/commit/67ac5045ecede333874f6ab7dd832b436e95fc5a) | README: Updates for v0.3.20 |
-
-All 134 releases, back to v0.1.0: [the whole list](docs/UPDATES.md).
+All 135 releases, back to v0.1.0: [the whole list](docs/UPDATES.md).
 <!-- updates:end -->
 
 ## For developers

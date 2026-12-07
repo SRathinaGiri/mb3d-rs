@@ -5,6 +5,14 @@ Every release of mb3d-rs, newest first, with the time it was published
 description and code; the downloads of a release are on its page. Back to
 the [README](../README.md).
 
+## [v0.3.24](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.24) · 7 Dec 2026, 20:03 UTC
+
+| Commit | What it does |
+|---|---|
+| [`19d643d`](https://github.com/thr32423/mb3d-rs/commit/19d643db407c09be1e5fa368bc58bb308399349b) | Version number and release notes of this release |
+| [`1151bc2`](https://github.com/thr32423/mb3d-rs/commit/1151bc263a100bc9531ac172b253e92df6ebe1cd) | picture panel keeps the picture in sight (issue 40): fixed height with the picture on top and the controls scrolling under it; 900 px and wider (Claude's expanded pane) the picture beside the fields in smaller type; Full screen button where the app offers it. Tested in Claude's desktop app on Windows (VM) |
+| [`562fb47`](https://github.com/thr32423/mb3d-rs/commit/562fb47999e0408d67961a4aedbf6c609150b4da) | README: Updates for v0.3.23 |
+
 ## [v0.3.23](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.23) · 1 Dec 2026, 16:44 UTC
 
 | Commit | What it does |
