@@ -323,6 +323,8 @@ Author2=ஆசிரியர்
 ;Author
 Auto=தானியங்கு
 ;Auto
+AutoRecommended=தானியங்கு (பரிந்துரை)
+;Auto (recommended)
 AutoRenderAllFollowingTiles=அடுத்த எல்லா ஓடுகளையும் தானாக ரெண்டர் செய்
 ;Auto render all following tiles
 AutoSavingTheM3cFile=m3c கோப்பைத் தானாகச் சேமித்தல்:
@@ -941,8 +943,16 @@ DFog=d.Fog
 ;d.Fog
 DIFS=dIFS
 ;dIFS
+DIFSDensityFlame=dIFS அடர்த்தி ஃப்ளேம்
+;dIFS Density Flame
+DIFSDensityFlameNeedsADIFS=dIFS அடர்த்தி ஃப்ளேமுக்கு dIFS வடிவம் வேண்டும். இந்த ஃபார்முலாவுக்குத் தானியங்கு அல்லது ஆர்பிட் ஃப்ளேம் தேர்வு செய்.
+;dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
+DIFSDepthHandling=dIFS ஆழக் கையாளுதல்
+;dIFS depth handling
 DIFSShapes=dIFS வடிவங்கள்
 ;dIFS shapes
+DIFSThickness=dIFS தடிமன்
+;dIFS thickness
 DIFSTransformations=dIFS உருமாற்றங்கள்
 ;dIFS transformations
 DOUBLEIMAGESIZE=படஅளவை இரட்டிப்பாக்கு
@@ -1027,6 +1037,8 @@ Depth=ஆழம்
 ;Depth
 DepthColon=ஆழம்:
 ;Depth:
+DepthColour=ஆழ நிறம்
+;Depth colour
 DepthGradientFunctionWorksOnlyIf=ஆழச் சரிவுச் சார்பு, 'Relative to object' இல்லாதபோது மட்டும் வேலை செய்யும்.
 ;Depth gradient function, works only if not 'Relative to object'.
 DepthOfField=\sகளஆழம்
@@ -1149,6 +1161,10 @@ DownscaleDiffuseKeepReflections=பரவலைக் கீழ்அளவி�
 ;Downscale diffuse, keep reflections
 DownscaleSpecular=specular ஐக் கீழ்அளவிடு
 ;Downscale specular
+DrawsTheSceneAsGlowingLight=காட்சியை திடமான மேற்பரப்பாக அல்லாமல் ஒளிரும் ஒளியாக வரைகிறது (சோதனை முயற்சி)
+;Draws the scene as glowing light instead of a solid surface (experimental)
+DrawsTheSceneAsGlowingLight2=காட்சியை திடமான மேற்பரப்பாக அல்லாமல் ஒளிரும் ஒளியாக வரைகிறது. ஆர்பிட் ஃப்ளேம் ஃபார்முலாவின் புள்ளிகள் செல்லும் பாதைகளை வரையும் (3D Buddhabrot); dIFS அடர்த்தி ஃப்ளேம் dIFS வடிவத்தைச் சுற்றி ஒளிரும் ஓட்டை வரையும். தானியங்கு காட்சிக்குப் பொருந்துவதைத் தேர்ந்தெடுக்கும்.
+;Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
 DropTheLoosePiecesSmallerThan=மிகப்பெரிய துண்டின் முக்கோணங்களில் இந்தப் பங்கை விடச் சிறிய தளர்ந்த துண்டுகளை நீக்கு (சதவீதம்); 0 எல்லாத் துண்டுகளையும் வைத்திருக்கும்
 ;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 DrosteEffect=ட்ரோஸ்டே விளைவு
@@ -1331,6 +1347,8 @@ Filmic=Filmic
 ;Filmic
 FilmicToneMappingBrightLightRolls=Filmic டோன் மேப்பிங்: பிரகாசமான ஒளி தட்டையான வெள்ளையாகாமல் மென்மையாக மங்கும்
 ;Filmic tone mapping: bright light rolls off softly instead of turning flat white
+Filter=வடிகட்டி
+;Filter
 FilterNewPicturesAutomatically=புதிய படங்களைத் தானாக வடிகட்டு
 ;Filter new pictures automatically
 FilterNow=இப்போது வடிகட்டு
@@ -1371,6 +1389,12 @@ FitLeftRightBorders=இடது+வலது விளிம்புகளை�
 ;Fit left+right borders
 FixedZoomAndSteps=நிலையான பெரிதாக்கமும் படிகளும்
 ;Fixed zoom and steps
+Flame=ஃப்ளேம்...
+;Flame...
+FlameExperimental=ஃப்ளேம் (சோதனை முயற்சி)
+;Flame (experimental)
+FlameRenderFailed=ஃப்ளேம் ரெண்டர் தோல்வி: {}
+;Flame render failed: {}
 FlatSolid=தட்டை திண்மம்
 ;Flat Solid
 FlatSolidWithEdges=விளிம்புகளுடன் தட்டை திண்மம்
@@ -2403,6 +2427,8 @@ MonteCarloRendering2=மான்டே கார்லோ ரெண்டர்
 ;Monte carlo rendering\s
 MoreOptionsSendParasToMain=மேலும் விருப்பங்கள்: அளவுருக்களை முதன்மைக்கு அனுப்பு, சரிசெய், இறக்குமதி செய்.
 ;More options: send paras to main, adjust and import.
+MoreSamplesShowMoreDetailAnd=அதிக மாதிரிகள் அதிக விவரத்தையும் குறைந்த இரைச்சலையும் தரும். படம் இங்கே தோன்றும்; முதன்மை சாளரம் தன் படத்தையே வைத்திருக்கும்.
+;More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
 MotionBlur=இயக்க மங்கல்:
 ;Motion blur:
 MotionBlurThePicturesAveragedFor=இயக்க மங்கல்: ஒவ்வொரு பிரேமுக்கும் சராசரியாக்கப்படும் படங்கள், நகர்வது மங்கும் (1 = அணை); ரெண்டர் அத்தனை மடங்கு நேரம் எடுக்கும்
@@ -2441,6 +2467,8 @@ Mutation=மாற்றம் {}
 ;Mutation {}
 MutationType=மாற்ற வகை
 ;Mutation type
+N0IsAutomaticOtherwiseAPart=0 என்றால் தானியங்கு; இல்லையெனில் தெரியும் உயரத்தின் ஒரு பகுதி.
+;0 is automatic; otherwise a part of the visible height.
 N0No255FullTransparency=0: இல்லை, 255: முழு ஒளிபுகுதன்மை
 ;0: no, 255: Full transparency
 N0Of1Formulas={1} இல் {0} சூத்திரங்கள்
@@ -2719,6 +2747,8 @@ OnlyToTheActualKeyframe=தற்போதைய முக்கிய பிர
 ;Only to the actual keyframe
 OnlyWorkingIfSmoothNormalsWas=கணக்கீட்டில் 'Smooth normals' பூஜ்ஜியத்தை விடப் பெரிதாக அமைக்கப்பட்டிருந்தால் மட்டும் வேலை செய்யும்.
 ;Only working if 'Smooth normals' was set bigger than zero on calculation.
+OpaqueDepth=ஒளிபுகா ஆழம்
+;Opaque depth
 Open=திற
 ;Open
 Open2=&திற
@@ -2801,6 +2831,8 @@ OrMousewheel=(அல்லது சுட்டிச் சக்கரம்)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// அல்லது எதிர்மறை, இது உயர்வரிசைக் குறி பிட்டில் குறிப்பிடப்படுகிறது.
 ;// or negative, which is specified in the high-order, sign bit.
+OrbitFlame=ஆர்பிட் ஃப்ளேம்
+;Orbit Flame
 OrbitTrapMindistTo0=சுற்றுப்பாதைப் பொறி (0 க்கு குறைந்த தூரம்)
 ;Orbit trap (mindist. to 0)
 Orig=அசல்:
@@ -2863,6 +2895,8 @@ PaintingAPreview=முன்னோட்டம் வரையப்படு�
 ;painting a preview
 PaintsThePictureAgainWithThe=இங்கே அமைத்த மேகங்களுடன் படத்தை மீண்டும் வரைகிறது
 ;Paints the picture again with the clouds as set here
+PaletteShiftDegrees=தட்டு நகர்வு (பாகை)
+;Palette shift (degrees)
 Pano=பனோ.
 ;pano.
 PanoramaModeTheFOVIsChoosen=பனோரமா முறை:\n- FOV தானாகத் தேர்ந்தெடுக்கப்படும்\n- சூழல் நிழல்களுக்கு 24பிட் SSAO அல்லது DEAO ஐப் பயன்படுத்தவும்\n- 2:1 விகிதம் பரிந்துரைக்கப்படுகிறது, ஆனால் அவசியமில்லை.
@@ -2913,6 +2947,8 @@ Picture=படம்
 ;picture
 PictureJPEG=படம் (JPEG)
 ;Picture (JPEG)
+PictureSizePerEye=படத்தின் அளவு (ஒரு கண்ணுக்கு)
+;Picture size (per eye)
 Pictures=படங்கள்
 ;pictures
 PicturesAndFilesTheAssistantMakes=உதவியாளர் உருவாக்கும் படங்களும் கோப்புகளும் {} இல் போகும்; எதுவும் நீக்கப்படாது. 4K ஐ விடப் பெரிய படங்கள் நீங்கள் ஒப்புக்கொண்ட பின்னரே உருவாக்கப்படும், கணக்கீடு 10 நிமிடங்களுக்குப் பின் நிற்கும். அது செய்யும் அனைத்தும் பதிவில் உள்ளது.
@@ -2931,10 +2967,14 @@ Png=Png
 ;Png
 PngPar=png அளவுரு:
 ;png par:
+PointRadiusInPixelsSmallerIs=புள்ளி ஆரம் பிக்சலில்: சிறியது கூர்மை, பெரியது மென்மை
+;Point radius in pixels: smaller is sharper, larger is smoother
 Points=புள்ளிகள்
 ;Points
 PointsColor=புள்ளிகளின் நிறம்
 ;Points color
+PointsInS={}: {} புள்ளிகள், {} வினாடியில்
+;{}: {} points in {} s
 PortableGrayMap=Portable Gray Map
 ;Portable Gray Map
 PortableNetworkGraphic=Portable Network Graphic
@@ -3155,6 +3195,8 @@ Remove=நீக்கு
 ;Remove
 RemoveThisFormulaFromTheLocal=இந்தச் சூத்திரத்தை உள்ளூர் appdata கோப்புறையிலிருந்து நீக்கு
 ;Remove this formula from the local appdata folder
+Render=ரெண்டர்
+;Render
 RenderAllTilesIncludedInThe=வரிகளில் உள்ள எல்லா ஓடுகளையும் ரெண்டர் செய்:
 ;Render all tiles included in the lines:
 RenderBothEyeImagesAndShow=இரு கண் படங்களையும் ரெண்டர் செய்து சேமிக்காமல் அருகருகே ஸ்டீரியோ முன்னோட்டத்தைக் காட்டு.
@@ -3187,10 +3229,16 @@ RenderThisTile=இந்த ஓட்டை ரெண்டர் செய்
 ;Render this tile
 RenderThisTileAgain=இந்த ஓட்டை மீண்டும் ரெண்டர் செய்
 ;Render this tile again
+Renderer=ரெண்டரர்
+;Renderer
+Rendering=ரெண்டர் ஆகிறது...
+;Rendering...
 RenderingNow=இப்போது ரெண்டர் செய்கிறது
 ;rendering now
 RenderingSliceOf=துண்டு ரெண்டர்: {} / {}
 ;Rendering slice: {} of {}
+RendersBothEyesWithTheDistances=ஸ்டீரியோ தாவலின் தூரங்கள், குறுக்குக் கண் அமைப்புடன் இரு கண்களையும் ரெண்டர் செய்கிறது
+;Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
 RendersTheFixedBenchmarkSceneInteger=நிலையான சோதனைக் காட்சியை (Integer Power, 640 x 512, 120 மறுசெயல்கள், முதன்மைக் கடவு) செயலியிலும் கிராபிக்ஸ் அட்டையிலும் ரெண்டர் செய்யும், அதனால் வெவ்வேறு கணினிகளின் முடிவுகள் ஒப்பிடத்தக்கவை. உரையை அப்படியே பதிவிடவும்.
 ;Renders the fixed benchmark scene (Integer Power, 640 x 512, 120 iterations, the main pass) on the processor and on the graphics card, so results from different computers compare. Post the text as it is.
 RendersTheMiddleOfThePicture=படத்தின் நடுவை முதன்மைக் கடவு மட்டும் கொண்டு மூன்று படி அமைப்புகளில் ரெண்டர் செய்து ஒவ்வொன்றிலும் புள்ளிகளையும் துளைகளையும் எண்ணும். பரிந்துரைத்த அமைப்பைக் காட்சிக்குப் பயன்படுத்தலாம்.
@@ -3297,6 +3345,8 @@ SSAO24=SSAO24
 ;SSAO24
 SSAO24r=SSAO24r
 ;SSAO24r
+SamplesMillions=மாதிரிகள் (மில்லியன்)
+;Samples (millions)
 SartTheMainRenderingOfThe=படத்தின் முதன்மை ரெண்டரைத் தொடங்கு.
 ;Sart the main rendering of the image.
 Saturation=செறிவு
@@ -3351,6 +3401,8 @@ SavePic=படத்தைச் சேமி
 ;Save pic
 SavePicture=படத்தைச் சேமி:
 ;Save picture:
+SavePicture2=படத்தைச் சேமி...
+;Save picture...
 SaveProject=திட்டத்தைச் சேமி
 ;Save project
 SaveStereoSettings=ஸ்டீரியோ அமைப்புகளைச் சேமி
@@ -3597,6 +3649,10 @@ SmoothSolidWithEdges=விளிம்புகளுடன் மென்ம�
 ;Smooth Solid with Edges
 SoftClipping=மென்மையான வெட்டு:
 ;Soft clipping:
+SoftDepthKeepsTheFlameSee=மென்மையான ஆழம் ஃப்ளேமை ஊடுருவிப் பார்க்கும்படி வைத்து, எந்த மேற்பரப்பு முன்னால் என்று காட்டும்
+;Soft depth keeps the flame see-through but shows which surface is in front
+SoftDepthRecommended=மென்மையான ஆழம் (பரிந்துரை)
+;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=கடின நிழல்களை மென்மையாக்குகிறது. மதிப்பு ஒளி மூலத்தின் அளவுக்குச் சார்பானது, பெரிய மதிப்பு மென்மையான நிழலைத் தரும்.
 ;Softens the hard shadows. The value is relative to the size of the lightsource, a bigger value leads to a softer shadow.
 SofterHS=மென்மையான H.S.
@@ -3671,8 +3727,12 @@ Stereo=ஸ்டீரியோ
 ;Stereo
 StereoComposingPreview=ஸ்டீரியோ: முன்னோட்டம் இணைக்கப்படுகிறது
 ;stereo: composing preview
+StereoCurrentSettings=ஸ்டீரியோ (தற்போதைய அமைப்புகள்)
+;Stereo (current settings)
 StereoPairsCannotBeRenderedWith=ஸ்டீரியோ ஜோடிகளை ஓடுகளுடன் ரெண்டர் செய்ய முடியாது. முதலில் ஓடுகளை அணைக்கவும்.
 ;Stereo pairs cannot be rendered with tiles. Turn tiling off first.
+StereoPointsInS=ஸ்டீரியோ {}: {} புள்ளிகள், {} வினாடியில்
+;Stereo {}: {} points in {} s
 StereoRenderingLeftEye=ஸ்டீரியோ: இடது கண் ரெண்டர்
 ;stereo: rendering left eye
 StereoRenderingRightEye=ஸ்டீரியோ: வலது கண் ரெண்டர்
@@ -3695,6 +3755,8 @@ StopRenderingTheAnimation=அனிமேஷன் ரெண்டரை நி�
 ;Stop rendering the animation.
 StopTheCurrentCalculation=தற்போதைய கணக்கீட்டை நிறுத்து.
 ;Stop the current calculation.
+Stopped=நிறுத்தப்பட்டது.
+;Stopped.
 Stopping=நிறுத்துகிறது...
 ;Stopping...
 StoppingThisComputerFinishesThePart=நிறுத்துகிறது: இந்தக் கணினி ரெண்டர் செய்யும் பகுதியை முடிக்கும்
@@ -4099,6 +4161,8 @@ TransparencyIntensity=ஒளிபுகுதன்மைத் தீவிர
 ;Transparency intensity
 TransparencySpecular=ஒளிபுகுதன்மை + Specular
 ;Transparency + Specular
+Transparent=ஒளி ஊடுருவும்
+;Transparent
 TransparentBackground=ஒளிபுகும் பின்னணி
 ;Transparent background
 TrigonometricFunctions={ முக்கோணவியல் சார்புகள் }
@@ -4421,38 +4485,3 @@ Zpos=Zpos
 ;Zpos
 Zrot=Zrot
 ;Zrot
-
-[Labels]
-; Not translated yet (shown in English): remove the ";" and translate
-;AutoRecommended=Auto (recommended)
-;DIFSDensityFlame=dIFS Density Flame
-;DIFSDensityFlameNeedsADIFS=dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
-;DIFSDepthHandling=dIFS depth handling
-;DIFSThickness=dIFS thickness
-;DepthColour=Depth colour
-;DrawsTheSceneAsGlowingLight=Draws the scene as glowing light instead of a solid surface (experimental)
-;DrawsTheSceneAsGlowingLight2=Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
-;Filter=Filter
-;Flame=Flame...
-;FlameExperimental=Flame (experimental)
-;FlameRenderFailed=Flame render failed: {}
-;MoreSamplesShowMoreDetailAnd=More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
-;N0IsAutomaticOtherwiseAPart=0 is automatic; otherwise a part of the visible height.
-;OpaqueDepth=Opaque depth
-;OrbitFlame=Orbit Flame
-;PaletteShiftDegrees=Palette shift (degrees)
-;PictureSizePerEye=Picture size (per eye)
-;PointRadiusInPixelsSmallerIs=Point radius in pixels: smaller is sharper, larger is smoother
-;PointsInS={}: {} points in {} s
-;Render=Render
-;Renderer=Renderer
-;Rendering=Rendering...
-;RendersBothEyesWithTheDistances=Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
-;SamplesMillions=Samples (millions)
-;SavePicture2=Save picture...
-;SoftDepthKeepsTheFlameSee=Soft depth keeps the flame see-through but shows which surface is in front
-;SoftDepthRecommended=Soft depth (recommended)
-;StereoCurrentSettings=Stereo (current settings)
-;StereoPointsInS=Stereo {}: {} points in {} s
-;Stopped=Stopped.
-;Transparent=Transparent

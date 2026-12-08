@@ -322,6 +322,8 @@ Author2=Autor
 ;Author
 Auto=Auto
 ;Auto
+AutoRecommended=Auto (empfohlen)
+;Auto (recommended)
 AutoRenderAllFollowingTiles=Alle folgenden Kacheln automatisch rendern
 ;Auto render all following tiles
 AutoSavingTheM3cFile=m3c-Datei automatisch speichern:
@@ -940,8 +942,16 @@ DFog=d.Nebel
 ;d.Fog
 DIFS=dIFS
 ;dIFS
+DIFSDensityFlame=dIFS-Dichteflamme
+;dIFS Density Flame
+DIFSDensityFlameNeedsADIFS=Die dIFS-Dichteflamme braucht eine dIFS-Form. Wählen Sie für diese Formel Auto oder Orbit-Flamme.
+;dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
+DIFSDepthHandling=Umgang mit dIFS-Tiefe
+;dIFS depth handling
 DIFSShapes=dIFS-Formen
 ;dIFS shapes
+DIFSThickness=dIFS-Dicke
+;dIFS thickness
 DIFSTransformations=dIFS-Transformationen
 ;dIFS transformations
 DOUBLEIMAGESIZE=DOPPELTE BILDGRÖSSE
@@ -1026,6 +1036,8 @@ Depth=Tiefe
 ;Depth
 DepthColon=Tiefe:
 ;Depth:
+DepthColour=Tiefenfarbe
+;Depth colour
 DepthGradientFunctionWorksOnlyIf=Tiefenverlaufsfunktion, wirkt nur, wenn nicht „Relativ zum Objekt“ gesetzt ist.
 ;Depth gradient function, works only if not 'Relative to object'.
 DepthOfField=\sTiefenschärfe
@@ -1148,6 +1160,10 @@ DownscaleDiffuseKeepReflections=Diffus verkleinern, Reflexionen behalten
 ;Downscale diffuse, keep reflections
 DownscaleSpecular=Glanz verkleinern
 ;Downscale specular
+DrawsTheSceneAsGlowingLight=Zeichnet die Szene als leuchtendes Licht statt als feste Oberfläche (experimentell)
+;Draws the scene as glowing light instead of a solid surface (experimental)
+DrawsTheSceneAsGlowingLight2=Zeichnet die Szene als leuchtendes Licht statt als feste Oberfläche. Die Orbit-Flamme zeichnet die Wege, die die Punkte der Formel zurücklegen (ein 3D-Buddhabrot); die dIFS-Dichteflamme zeichnet eine leuchtende Hülle um eine dIFS-Form. Auto wählt, was zur Szene passt.
+;Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
 DropTheLoosePiecesSmallerThan=Lose Teile verwerfen, die kleiner sind als dieser Anteil der Dreiecke des größten Teils (Prozent); 0 behält alle
 ;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 DrosteEffect=Droste-Effekt
@@ -1330,6 +1346,8 @@ Filmic=Filmisch
 ;Filmic
 FilmicToneMappingBrightLightRolls=Filmisches Tone-Mapping: helles Licht läuft weich aus, statt flach weiß zu werden
 ;Filmic tone mapping: bright light rolls off softly instead of turning flat white
+Filter=Filter
+;Filter
 FilterNewPicturesAutomatically=Neue Bilder automatisch filtern
 ;Filter new pictures automatically
 FilterNow=Jetzt filtern
@@ -1370,6 +1388,12 @@ FitLeftRightBorders=Linken+rechten Rand angleichen
 ;Fit left+right borders
 FixedZoomAndSteps=Fester Zoom und Schritte
 ;Fixed zoom and steps
+Flame=Flamme...
+;Flame...
+FlameExperimental=Flamme (experimentell)
+;Flame (experimental)
+FlameRenderFailed=Flammen-Rendering fehlgeschlagen: {}
+;Flame render failed: {}
 FlatSolid=Flächen flach
 ;Flat Solid
 FlatSolidWithEdges=Flächen flach mit Kanten
@@ -2402,6 +2426,8 @@ MonteCarloRendering2=Monte-Carlo-Rendering\s
 ;Monte carlo rendering\s
 MoreOptionsSendParasToMain=Mehr Optionen: Parameter ans Hauptfenster senden, anpassen und importieren.
 ;More options: send paras to main, adjust and import.
+MoreSamplesShowMoreDetailAnd=Mehr Samples zeigen mehr Details und weniger Rauschen. Das Bild erscheint hier; das Hauptfenster behält sein eigenes Bild.
+;More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
 MotionBlur=Motion Blur:
 ;Motion blur:
 MotionBlurThePicturesAveragedFor=Bewegungsunschärfe: die je Frame gemittelten Bilder, sodass Bewegtes verwischt (1 = aus); das Rendern dauert entsprechend viel länger
@@ -2440,6 +2466,8 @@ Mutation=Mutation {}
 ;Mutation {}
 MutationType=Mutationstyp
 ;Mutation type
+N0IsAutomaticOtherwiseAPart=0 ist automatisch; sonst ein Teil der sichtbaren Höhe.
+;0 is automatic; otherwise a part of the visible height.
 N0No255FullTransparency=0: keine, 255: volle Transparenz
 ;0: no, 255: Full transparency
 N0Of1Formulas={0} von {1} Formeln
@@ -2718,6 +2746,8 @@ OnlyToTheActualKeyframe=Nur auf das aktuelle Keyframe
 ;Only to the actual keyframe
 OnlyWorkingIfSmoothNormalsWas=Wirkt nur, wenn „Glatte Normalen“ bei der Berechnung größer als null war.
 ;Only working if 'Smooth normals' was set bigger than zero on calculation.
+OpaqueDepth=Deckende Tiefe
+;Opaque depth
 Open=Öffnen
 ;Open
 Open2=&Öffnen
@@ -2800,6 +2830,8 @@ OrMousewheel=(oder Mausrad)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// oder negativ sein, was im höchstwertigen Bit, dem Vorzeichenbit, festgelegt ist.
 ;// or negative, which is specified in the high-order, sign bit.
+OrbitFlame=Orbit-Flamme
+;Orbit Flame
 OrbitTrapMindistTo0=Orbit-Trap (Mindestabst. zu 0)
 ;Orbit trap (mindist. to 0)
 Orig=Orig:
@@ -2862,6 +2894,8 @@ PaintingAPreview=Vorschau wird gezeichnet
 ;painting a preview
 PaintsThePictureAgainWithThe=Malt das Bild noch einmal mit den Wolken, wie hier eingestellt
 ;Paints the picture again with the clouds as set here
+PaletteShiftDegrees=Palettenverschiebung (Grad)
+;Palette shift (degrees)
 Pano=Pano.
 ;pano.
 PanoramaModeTheFOVIsChoosen=Panoramamodus:\n- Das FOV wird automatisch gewählt\n- Verwenden Sie 24bit SSAO oder DEAO für Umgebungsschatten\n- Ein Seitenverhältnis von 2:1 wird empfohlen, ist aber nicht nötig.
@@ -2912,6 +2946,8 @@ Picture=Bild
 ;picture
 PictureJPEG=Bild (JPEG)
 ;Picture (JPEG)
+PictureSizePerEye=Bildgröße (pro Auge)
+;Picture size (per eye)
 Pictures=Bilder
 ;pictures
 PicturesAndFilesTheAssistantMakes=Bilder und Dateien, die der Assistent erstellt, kommen in {}; nichts wird gelöscht. Bilder größer als 4K entstehen nur mit Ihrer Zustimmung, und eine Berechnung endet nach 10 Minuten. Alles, was er tut, steht im Protokoll.
@@ -2930,10 +2966,14 @@ Png=Png
 ;Png
 PngPar=png Par.:
 ;png par:
+PointRadiusInPixelsSmallerIs=Punktradius in Pixeln: kleiner ist schärfer, größer ist weicher
+;Point radius in pixels: smaller is sharper, larger is smoother
 Points=Punkte
 ;Points
 PointsColor=Punktfarbe
 ;Points color
+PointsInS={}: {} Punkte in {} s
+;{}: {} points in {} s
 PortableGrayMap=Portable Gray Map
 ;Portable Gray Map
 PortableNetworkGraphic=Portable Network Graphic
@@ -3154,6 +3194,8 @@ Remove=Entfernen
 ;Remove
 RemoveThisFormulaFromTheLocal=Diese Formel aus dem lokalen Appdata-Ordner entfernen
 ;Remove this formula from the local appdata folder
+Render=Rendern
+;Render
 RenderAllTilesIncludedInThe=Alle Kacheln in den Zeilen rendern:
 ;Render all tiles included in the lines:
 RenderBothEyeImagesAndShow=Rendert beide Augenbilder und zeigt eine Stereo-Vorschau nebeneinander, ohne sie zu speichern.
@@ -3186,10 +3228,16 @@ RenderThisTile=Diese Kachel rendern
 ;Render this tile
 RenderThisTileAgain=Diese Kachel erneut rendern
 ;Render this tile again
+Renderer=Renderer
+;Renderer
+Rendering=Wird gerendert...
+;Rendering...
 RenderingNow=rendert gerade
 ;rendering now
 RenderingSliceOf=Rendere Schicht: {} von {}
 ;Rendering slice: {} of {}
+RendersBothEyesWithTheDistances=Rendert beide Augen mit den Abständen und der Einstellung für Schielblick des Tabs Stereo
+;Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
 RendersTheFixedBenchmarkSceneInteger=Rendert die feste Benchmark-Szene (Integer Power, 640 x 512, 120 Iterationen, Hauptdurchgang) auf dem Prozessor und der Grafikkarte, damit Ergebnisse verschiedener Rechner vergleichbar sind. Den Text unverändert posten.
 ;Renders the fixed benchmark scene (Integer Power, 640 x 512, 120 iterations, the main pass) on the processor and on the graphics card, so results from different computers compare. Post the text as it is.
 RendersTheMiddleOfThePicture=Rendert die Bildmitte nur mit dem Hauptdurchgang unter drei Schritteinstellungen und zählt in jeder die Sprenkel und Löcher. Die empfohlene Einstellung lässt sich auf die Szene anwenden.
@@ -3296,6 +3344,8 @@ SSAO24=SSAO24
 ;SSAO24
 SSAO24r=SSAO24r
 ;SSAO24r
+SamplesMillions=Samples (Millionen)
+;Samples (millions)
 SartTheMainRenderingOfThe=Startet das Hauptrendering des Bildes.
 ;Sart the main rendering of the image.
 Saturation=Sättigung
@@ -3350,6 +3400,8 @@ SavePic=Bild speichern
 ;Save pic
 SavePicture=Bild speichern:
 ;Save picture:
+SavePicture2=Bild speichern...
+;Save picture...
 SaveProject=Projekt speichern
 ;Save project
 SaveStereoSettings=Stereo-Einstellungen speichern
@@ -3596,6 +3648,10 @@ SmoothSolidWithEdges=Flächen glatt mit Kanten
 ;Smooth Solid with Edges
 SoftClipping=Weiches Clipping:
 ;Soft clipping:
+SoftDepthKeepsTheFlameSee=Weiche Tiefe lässt die Flamme durchsichtig, zeigt aber, welche Fläche vorn liegt
+;Soft depth keeps the flame see-through but shows which surface is in front
+SoftDepthRecommended=Weiche Tiefe (empfohlen)
+;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=Weicht die harten Schatten auf. Der Wert ist relativ zur Größe der Lichtquelle, ein größerer Wert ergibt einen weicheren Schatten.
 ;Softens the hard shadows. The value is relative to the size of the lightsource, a bigger value leads to a softer shadow.
 SofterHS=Weichere H.S.
@@ -3670,8 +3726,12 @@ Stereo=Stereo
 ;Stereo
 StereoComposingPreview=Stereo: Vorschau wird zusammengesetzt
 ;stereo: composing preview
+StereoCurrentSettings=Stereo (aktuelle Einstellungen)
+;Stereo (current settings)
 StereoPairsCannotBeRenderedWith=Stereopaare können nicht mit Kacheln gerendert werden. Schalten Sie zuerst die Kachelung aus.
 ;Stereo pairs cannot be rendered with tiles. Turn tiling off first.
+StereoPointsInS=Stereo {}: {} Punkte in {} s
+;Stereo {}: {} points in {} s
 StereoRenderingLeftEye=Stereo: linkes Auge wird gerendert
 ;stereo: rendering left eye
 StereoRenderingRightEye=Stereo: rechtes Auge wird gerendert
@@ -3694,6 +3754,8 @@ StopRenderingTheAnimation=Stoppt das Rendern der Animation.
 ;Stop rendering the animation.
 StopTheCurrentCalculation=Stoppt die laufende Berechnung.
 ;Stop the current calculation.
+Stopped=Gestoppt.
+;Stopped.
 Stopping=Wird gestoppt...
 ;Stopping...
 StoppingThisComputerFinishesThePart=Wird gestoppt: Dieser Computer stellt den Teil fertig, den er gerade rendert
@@ -4098,6 +4160,8 @@ TransparencyIntensity=Transparenzstärke
 ;Transparency intensity
 TransparencySpecular=Transparenz + Glanz
 ;Transparency + Specular
+Transparent=Transparent
+;Transparent
 TransparentBackground=Transparenter Hintergrund
 ;Transparent background
 TrigonometricFunctions={ Trigonometrische Funktionen }
@@ -4451,38 +4515,3 @@ Label6.Caption = Spiegelnd
 [MutaGenFrm]
 Label4.Caption = von Formeln
 Label11.Caption = Ändern der
-
-[Labels]
-; Not translated yet (shown in English): remove the ";" and translate
-;AutoRecommended=Auto (recommended)
-;DIFSDensityFlame=dIFS Density Flame
-;DIFSDensityFlameNeedsADIFS=dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
-;DIFSDepthHandling=dIFS depth handling
-;DIFSThickness=dIFS thickness
-;DepthColour=Depth colour
-;DrawsTheSceneAsGlowingLight=Draws the scene as glowing light instead of a solid surface (experimental)
-;DrawsTheSceneAsGlowingLight2=Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
-;Filter=Filter
-;Flame=Flame...
-;FlameExperimental=Flame (experimental)
-;FlameRenderFailed=Flame render failed: {}
-;MoreSamplesShowMoreDetailAnd=More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
-;N0IsAutomaticOtherwiseAPart=0 is automatic; otherwise a part of the visible height.
-;OpaqueDepth=Opaque depth
-;OrbitFlame=Orbit Flame
-;PaletteShiftDegrees=Palette shift (degrees)
-;PictureSizePerEye=Picture size (per eye)
-;PointRadiusInPixelsSmallerIs=Point radius in pixels: smaller is sharper, larger is smoother
-;PointsInS={}: {} points in {} s
-;Render=Render
-;Renderer=Renderer
-;Rendering=Rendering...
-;RendersBothEyesWithTheDistances=Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
-;SamplesMillions=Samples (millions)
-;SavePicture2=Save picture...
-;SoftDepthKeepsTheFlameSee=Soft depth keeps the flame see-through but shows which surface is in front
-;SoftDepthRecommended=Soft depth (recommended)
-;StereoCurrentSettings=Stereo (current settings)
-;StereoPointsInS=Stereo {}: {} points in {} s
-;Stopped=Stopped.
-;Transparent=Transparent

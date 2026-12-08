@@ -322,6 +322,8 @@ Author2=Ùsôdzca
 ;Author
 Auto=Aùto
 ;Auto
+AutoRecommended=Aùto (zalécóné)
+;Auto (recommended)
 AutoRenderAllFollowingTiles=Aùtomaticzno renderëj wszëtczé pòsobné kachle
 ;Auto render all following tiles
 AutoSavingTheM3cFile=Aùtomaticzné zapisywanié lopka m3c:
@@ -940,8 +942,16 @@ DFog=d.Mgła
 ;d.Fog
 DIFS=dIFS
 ;dIFS
+DIFSDensityFlame=dIFS Density Flame
+;dIFS Density Flame
+DIFSDensityFlameNeedsADIFS=dIFS Density Flame biéra dIFS-forma. Wëbierzë Aùto abò Orbit Flame dlô tegò wzoru.
+;dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
+DIFSDepthHandling=Òbsłëdżenié głãbi dIFS
+;dIFS depth handling
 DIFSShapes=sztôłtë dIFS
 ;dIFS shapes
+DIFSThickness=Grëbòta dIFS
+;dIFS thickness
 DIFSTransformations=transfòrmacje dIFS
 ;dIFS transformations
 DOUBLEIMAGESIZE=PÒDWÒJENIÉ WIÔLGÒSCË ÒBRÔZKA
@@ -1026,6 +1036,8 @@ Depth=Głãbia
 ;Depth
 DepthColon=Głãbia:
 ;Depth:
+DepthColour=Farwa głãbi
+;Depth colour
 DepthGradientFunctionWorksOnlyIf=Fùnkcja gradientu głãbi, dzejô leno, czej nie je 'Wzglãdno òbiektu'.
 ;Depth gradient function, works only if not 'Relative to object'.
 DepthOfField=\sGłãbia òstroscë
@@ -1148,6 +1160,10 @@ DownscaleDiffuseKeepReflections=Zmniészë rozproszoné, òstawi òdbicô
 ;Downscale diffuse, keep reflections
 DownscaleSpecular=Zmniészë òdbłësk
 ;Downscale specular
+DrawsTheSceneAsGlowingLight=Rësëje scenã jakno swiécące swiatło place stałi pòwierzchnie (eksperimentalno)
+;Draws the scene as glowing light instead of a solid surface (experimental)
+DrawsTheSceneAsGlowingLight2=Rësëje scenã jakno swiécące swiatło place stałi pòwierzchnie. Orbit Flame rësëje stegnë, pò jaczich wãdrëją pùnktë wzoru (3D Buddhabrot); dIFS Density Flame rësëje swiécącą skòrãpã òkòlo dIFS-formë. Aùto wëbiérô to, co pasëje do scenë.
+;Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
 DropTheLoosePiecesSmallerThan=Òdrzucë lózné sztëczczi mniészé jak ten dzél trójkątów nôwikszégò sztëczka (procent); 0 zachòwiwô wszëtczé
 ;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 DrosteEffect=Efekt Droste
@@ -1330,6 +1346,8 @@ Filmic=Filmòwé
 ;Filmic
 FilmicToneMappingBrightLightRolls=Filmòwé mapòwanié tónów: jasné swiatło miãkkò gasnie, a nie stôwô sã płaską bielą
 ;Filmic tone mapping: bright light rolls off softly instead of turning flat white
+Filter=Filtr
+;Filter
 FilterNewPicturesAutomatically=Filtrëj nowé òbrôzczi aùtomatno
 ;Filter new pictures automatically
 FilterNow=Filtrëj terô
@@ -1370,6 +1388,12 @@ FitLeftRightBorders=Dopasuj lewi+prawi kréz
 ;Fit left+right borders
 FixedZoomAndSteps=Stałi zoom i kroczi
 ;Fixed zoom and steps
+Flame=Flame...
+;Flame...
+FlameExperimental=Flame (eksperimentalno)
+;Flame (experimental)
+FlameRenderFailed=Render Flame sã nie ùdôł: {}
+;Flame render failed: {}
 FlatSolid=Płaskô brëła
 ;Flat Solid
 FlatSolidWithEdges=Płaskô brëła z kańtama
@@ -2402,6 +2426,8 @@ MonteCarloRendering2=Renderowanié Monte Carlo\s
 ;Monte carlo rendering\s
 MoreOptionsSendParasToMain=Wicy òptacjów: sélôj parametrë do głównégò òkna, nastawi ë impòrtëj.
 ;More options: send paras to main, adjust and import.
+MoreSamplesShowMoreDetailAnd=Wicy próbków dôwô wicy detalów i mni szumù. Òbrôzk sã zjawiô tuwò; głównô òkno mô swój òbrôzk.
+;More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
 MotionBlur=Rozmëcé rëchù:
 ;Motion blur:
 MotionBlurThePicturesAveragedFor=Rozmëcé rëchù: wielëna òbrôzków ùsrzédnionëch na klatkã, żebë to, co sã rëszô, sã rozmazywało (1 = wëł.); renderowanié trwô tëli razë dłëżi
@@ -2440,6 +2466,8 @@ Mutation=Mùtacjô {}
 ;Mutation {}
 MutationType=Ôrt mùtacji
 ;Mutation type
+N0IsAutomaticOtherwiseAPart=0 je aùtomaticzno; jinaczi tel widzałi wëższi.
+;0 is automatic; otherwise a part of the visible height.
 N0No255FullTransparency=0: bez, 255: Całô przezérnosc
 ;0: no, 255: Full transparency
 N0Of1Formulas={0} z {1} wzorów
@@ -2718,6 +2746,8 @@ OnlyToTheActualKeyframe=Le do aktualny kluczowi klatczi
 ;Only to the actual keyframe
 OnlyWorkingIfSmoothNormalsWas=Dzejô leno, jeżlë 'Gładczé normalné' bëło przë rechòwanim nastawioné wikszé òd zera.
 ;Only working if 'Smooth normals' was set bigger than zero on calculation.
+OpaqueDepth=Nieprzezérnô głãbiô
+;Opaque depth
 Open=Òtemkni
 ;Open
 Open2=&Òtemkni
@@ -2800,6 +2830,8 @@ OrMousewheel=(abò kółkò mëszë)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// abò ùjemnô, co òznôczô nôwëższi bit, bit znakù.
 ;// or negative, which is specified in the high-order, sign bit.
+OrbitFlame=Orbit Flame
+;Orbit Flame
 OrbitTrapMindistTo0=Orbit trap (min. òdl. do 0)
 ;Orbit trap (mindist. to 0)
 Orig=Òrig:
@@ -2862,6 +2894,8 @@ PaintingAPreview=malowanié pòdzérkù
 ;painting a preview
 PaintsThePictureAgainWithThe=Malëje òbrôz jesz rôz z chmùrama ùstawionyma tuwò
 ;Paints the picture again with the clouds as set here
+PaletteShiftDegrees=Przesënienié palétë (stopnie)
+;Palette shift (degrees)
 Pano=pano.
 ;pano.
 PanoramaModeTheFOVIsChoosen=Trib panoramë:\n- FOV je wëbiéróny aùtomatno\n- Brëkùj 24bit SSAO abò DEAO do céniów òkòlô\n- Zalécóny je stosënk bòków 2:1, ale nie je nót.
@@ -2912,6 +2946,8 @@ Picture=òbrôzk
 ;picture
 PictureJPEG=Òbrôzk (JPEG)
 ;Picture (JPEG)
+PictureSizePerEye=Wiôlgòsc òbrôzka (na òkò)
+;Picture size (per eye)
 Pictures=òbrôzków
 ;pictures
 PicturesAndFilesTheAssistantMakes=Òbrôzczi ë lopczi, jaczé robi asystent, trôfiają do {}; nic nie je rëmóné. Òbrôzczi wikszé jak 4K są robioné le pò Twòjim przëzwòlenim, a rechòwanié sã zatrzimùje pò 10 minutach. Wszëtkò, co òn robi, je w dzénnikù.
@@ -2930,10 +2966,14 @@ Png=Png
 ;Png
 PngPar=par. png:
 ;png par:
+PointRadiusInPixelsSmallerIs=Radius pùnktu w pikselach: mniészi je ostrzészi, wikszi je gładszi
+;Point radius in pixels: smaller is sharper, larger is smoother
 Points=Pùnktë
 ;Points
 PointsColor=Farwa pùnktów
 ;Points color
+PointsInS={}: {} pùnktów w {} s
+;{}: {} points in {} s
 PortableGrayMap=Portable Gray Map
 ;Portable Gray Map
 PortableNetworkGraphic=Portable Network Graphic
@@ -3154,6 +3194,8 @@ Remove=Rëmôj
 ;Remove
 RemoveThisFormulaFromTheLocal=Rëmôj tã fòrmùłã z lokalnégò katalogù appdata
 ;Remove this formula from the local appdata folder
+Render=Renderëj
+;Render
 RenderAllTilesIncludedInThe=Renderëj wszëtczé kachle w régach:
 ;Render all tiles included in the lines:
 RenderBothEyeImagesAndShow=Renderuje òbrôzczi òbù òczów i pòkazywô pòdzérk stereo wedle se bez zapisywaniô.
@@ -3186,10 +3228,16 @@ RenderThisTile=Renderëj nen kachel
 ;Render this tile
 RenderThisTileAgain=Renderëj nen kachel znowa
 ;Render this tile again
+Renderer=Renderer
+;Renderer
+Rendering=Renderowanié...
+;Rendering...
 RenderingNow=terô renderowanié
 ;rendering now
 RenderingSliceOf=Renderowanié skrôwka: {} z {}
 ;Rendering slice: {} of {}
+RendersBothEyesWithTheDistances=Renderëje òbâ òczë z òdlégłosciama ë nastawã krziżową z kartë Stereo
+;Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
 RendersTheFixedBenchmarkSceneInteger=Renderëje stałą testową scenã (Integer Power, 640 x 512, 120 iteracjów, przédny przebiég) na procesorze i graficzny karce, żebë wińdżi z różnëch kòmpùtrów szło pòrównac. Òpùblikùj tekst bez zmianów.
 ;Renders the fixed benchmark scene (Integer Power, 640 x 512, 120 iterations, the main pass) on the processor and on the graphics card, so results from different computers compare. Post the text as it is.
 RendersTheMiddleOfThePicture=Renderëje strzódk òbrazu samim przédnym przebiegã przë trzech nastôwach krokù i rechùje w kòżdim plamczi i dzurë. Zalécóny nastôw mòże bëc ùżëti do scenë.
@@ -3296,6 +3344,8 @@ SSAO24=SSAO24
 ;SSAO24
 SSAO24r=SSAO24r
 ;SSAO24r
+SamplesMillions=Próbczi (miliony)
+;Samples (millions)
 SartTheMainRenderingOfThe=Zacznij przédné renderowanié òbrôzka.
 ;Sart the main rendering of the image.
 Saturation=Nasëcenié
@@ -3350,6 +3400,8 @@ SavePic=Zapiszë òbr.
 ;Save pic
 SavePicture=Zapiszë òbrôzk:
 ;Save picture:
+SavePicture2=Zapiszë òbrôzk...
+;Save picture...
 SaveProject=Zapiszë projekt
 ;Save project
 SaveStereoSettings=Zapiszë nastôwë stereo
@@ -3596,6 +3648,10 @@ SmoothSolidWithEdges=Gładkô brëła z kańtama
 ;Smooth Solid with Edges
 SoftClipping=Miãtczé òbcynanié:
 ;Soft clipping:
+SoftDepthKeepsTheFlameSee=Miãkô głãbiô òstawiô flame przezérnym, ale pòkazywô, chtërna pòwierzchniô je z przédkù
+;Soft depth keeps the flame see-through but shows which surface is in front
+SoftDepthRecommended=Miãkô głãbiô (zalécóné)
+;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=Miãtczi cwiardé cénie. Wôrtnota je wzglãdnô do wiôlgòscë zdrzódła widu, wikszô wôrtnota dôwô miãtszi céń.
 ;Softens the hard shadows. The value is relative to the size of the lightsource, a bigger value leads to a softer shadow.
 SofterHS=Miãkszi H.S.
@@ -3670,8 +3726,12 @@ Stereo=Stereo
 ;Stereo
 StereoComposingPreview=stereo: składanié pòdzérkù
 ;stereo: composing preview
+StereoCurrentSettings=Stereo (terôczasné nastawë)
+;Stereo (current settings)
 StereoPairsCannotBeRenderedWith=Stereo pôrë nie dadzą sã renderowac w kachlach. Nôprzód wëłączë kachle.
 ;Stereo pairs cannot be rendered with tiles. Turn tiling off first.
+StereoPointsInS=Stereo {}: {} pùnktów w {} s
+;Stereo {}: {} points in {} s
 StereoRenderingLeftEye=stereo: renderowanié lewégò òka
 ;stereo: rendering left eye
 StereoRenderingRightEye=stereo: renderowanié prawégò òka
@@ -3694,6 +3754,8 @@ StopRenderingTheAnimation=Zatrzëmôj renderowanié animacji.
 ;Stop rendering the animation.
 StopTheCurrentCalculation=Zatrzëmôj biéżné rechòwanié.
 ;Stop the current calculation.
+Stopped=Zatrzëmóné.
+;Stopped.
 Stopping=Zatrzëmiwanié...
 ;Stopping...
 StoppingThisComputerFinishesThePart=Zatrzëmiwanié: nen kòmpùtr kùńczi dzél, chtëren renderëje
@@ -4098,6 +4160,8 @@ TransparencyIntensity=Mòc przezérnoscë
 ;Transparency intensity
 TransparencySpecular=Przezérnosc + spekùlarnô
 ;Transparency + Specular
+Transparent=Przezérny
+;Transparent
 TransparentBackground=Przezérné tło
 ;Transparent background
 TrigonometricFunctions={ Trigònometriczné fùnkcje }
@@ -4477,38 +4541,3 @@ ListView1.Columns.4 = Grafikòwô kôrta
 
 [TilingForm]
 Label24.Caption = òstri:
-
-[Labels]
-; Not translated yet (shown in English): remove the ";" and translate
-;AutoRecommended=Auto (recommended)
-;DIFSDensityFlame=dIFS Density Flame
-;DIFSDensityFlameNeedsADIFS=dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
-;DIFSDepthHandling=dIFS depth handling
-;DIFSThickness=dIFS thickness
-;DepthColour=Depth colour
-;DrawsTheSceneAsGlowingLight=Draws the scene as glowing light instead of a solid surface (experimental)
-;DrawsTheSceneAsGlowingLight2=Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
-;Filter=Filter
-;Flame=Flame...
-;FlameExperimental=Flame (experimental)
-;FlameRenderFailed=Flame render failed: {}
-;MoreSamplesShowMoreDetailAnd=More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
-;N0IsAutomaticOtherwiseAPart=0 is automatic; otherwise a part of the visible height.
-;OpaqueDepth=Opaque depth
-;OrbitFlame=Orbit Flame
-;PaletteShiftDegrees=Palette shift (degrees)
-;PictureSizePerEye=Picture size (per eye)
-;PointRadiusInPixelsSmallerIs=Point radius in pixels: smaller is sharper, larger is smoother
-;PointsInS={}: {} points in {} s
-;Render=Render
-;Renderer=Renderer
-;Rendering=Rendering...
-;RendersBothEyesWithTheDistances=Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
-;SamplesMillions=Samples (millions)
-;SavePicture2=Save picture...
-;SoftDepthKeepsTheFlameSee=Soft depth keeps the flame see-through but shows which surface is in front
-;SoftDepthRecommended=Soft depth (recommended)
-;StereoCurrentSettings=Stereo (current settings)
-;StereoPointsInS=Stereo {}: {} points in {} s
-;Stopped=Stopped.
-;Transparent=Transparent

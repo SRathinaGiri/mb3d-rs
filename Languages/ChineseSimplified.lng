@@ -323,6 +323,8 @@ Author2=作者
 ;Author
 Auto=自动
 ;Auto
+AutoRecommended=自动（推荐）
+;Auto (recommended)
 AutoRenderAllFollowingTiles=自动渲染后续所有图块
 ;Auto render all following tiles
 AutoSavingTheM3cFile=自动保存 m3c 文件：
@@ -941,8 +943,16 @@ DFog=动态雾
 ;d.Fog
 DIFS=dIFS
 ;dIFS
+DIFSDensityFlame=dIFS 密度火焰
+;dIFS Density Flame
+DIFSDensityFlameNeedsADIFS=dIFS 密度火焰需要 dIFS 形状。请为此公式选择“自动”或“轨道火焰”。
+;dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
+DIFSDepthHandling=dIFS 深度处理
+;dIFS depth handling
 DIFSShapes=dIFS 形状
 ;dIFS shapes
+DIFSThickness=dIFS 厚度
+;dIFS thickness
 DIFSTransformations=dIFS 变换
 ;dIFS transformations
 DOUBLEIMAGESIZE=图像尺寸加倍
@@ -1027,6 +1037,8 @@ Depth=深度
 ;Depth
 DepthColon=深度：
 ;Depth:
+DepthColour=深度颜色
+;Depth colour
 DepthGradientFunctionWorksOnlyIf=深度渐变函数，仅在未选"相对于物体"时有效。
 ;Depth gradient function, works only if not 'Relative to object'.
 DepthOfField=\s景深
@@ -1149,6 +1161,10 @@ DownscaleDiffuseKeepReflections=降低漫反射，保留反射
 ;Downscale diffuse, keep reflections
 DownscaleSpecular=降低高光
 ;Downscale specular
+DrawsTheSceneAsGlowingLight=将场景绘制为发光的光线，而不是实体表面（实验性）
+;Draws the scene as glowing light instead of a solid surface (experimental)
+DrawsTheSceneAsGlowingLight2=将场景绘制为发光的光线，而不是实体表面。轨道火焰绘制公式的点所经过的路径（3D Buddhabrot）；dIFS 密度火焰在 dIFS 形状周围绘制发光的外壳。“自动”会选择适合场景的一种。
+;Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
 DropTheLoosePiecesSmallerThan=丢弃三角形数少于最大部分此比例（百分比）的零散部分；0 保留全部
 ;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 DrosteEffect=德罗斯特效应
@@ -1331,6 +1347,8 @@ Filmic=胶片
 ;Filmic
 FilmicToneMappingBrightLightRolls=胶片色调映射：强光柔和过渡，而不是变成一片纯白
 ;Filmic tone mapping: bright light rolls off softly instead of turning flat white
+Filter=滤镜
+;Filter
 FilterNewPicturesAutomatically=自动过滤新图像
 ;Filter new pictures automatically
 FilterNow=立即过滤
@@ -1371,6 +1389,12 @@ FitLeftRightBorders=拼合左右边缘
 ;Fit left+right borders
 FixedZoomAndSteps=固定缩放和步长
 ;Fixed zoom and steps
+Flame=火焰...
+;Flame...
+FlameExperimental=火焰（实验性）
+;Flame (experimental)
+FlameRenderFailed=火焰渲染失败：{}
+;Flame render failed: {}
 FlatSolid=平面实体
 ;Flat Solid
 FlatSolidWithEdges=带边线的平面实体
@@ -2403,6 +2427,8 @@ MonteCarloRendering2=蒙特卡洛渲染\s
 ;Monte carlo rendering\s
 MoreOptionsSendParasToMain=更多选项：发送参数到主窗口，调整后再导入。
 ;More options: send paras to main, adjust and import.
+MoreSamplesShowMoreDetailAnd=采样越多，细节越多，噪点越少。图像显示在这里；主窗口保留自己的图像。
+;More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
 MotionBlur=运动模糊：
 ;Motion blur:
 MotionBlurThePicturesAveragedFor=运动模糊：每帧平均的图片数，使移动的物体产生拖影（1 = 关）；渲染时间相应成倍增加
@@ -2441,6 +2467,8 @@ Mutation=变异 {}
 ;Mutation {}
 MutationType=变异类型
 ;Mutation type
+N0IsAutomaticOtherwiseAPart=0 表示自动；否则为可见高度的一部分。
+;0 is automatic; otherwise a part of the visible height.
 N0No255FullTransparency=0：不透明，255：完全透明
 ;0: no, 255: Full transparency
 N0Of1Formulas={1} 个公式中的 {0} 个
@@ -2719,6 +2747,8 @@ OnlyToTheActualKeyframe=仅应用到当前关键帧
 ;Only to the actual keyframe
 OnlyWorkingIfSmoothNormalsWas=仅当计算时"平滑法线"设置为大于零时有效。
 ;Only working if 'Smooth normals' was set bigger than zero on calculation.
+OpaqueDepth=不透明深度
+;Opaque depth
 Open=打开
 ;Open
 Open2=打开(&O)
@@ -2801,6 +2831,8 @@ OrMousewheel=（或鼠标滚轮）
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// 或为负，由最高位（符号位）指定。
 ;// or negative, which is specified in the high-order, sign bit.
+OrbitFlame=轨道火焰
+;Orbit Flame
 OrbitTrapMindistTo0=轨道陷阱（到 0 的最小距离）
 ;Orbit trap (mindist. to 0)
 Orig=原作：
@@ -2863,6 +2895,8 @@ PaintingAPreview=正在绘制预览
 ;painting a preview
 PaintsThePictureAgainWithThe=按这里的设置重新绘制带云的图片
 ;Paints the picture again with the clouds as set here
+PaletteShiftDegrees=调色板偏移（度）
+;Palette shift (degrees)
 Pano=全景
 ;pano.
 PanoramaModeTheFOVIsChoosen=全景模式：\n- FOV 自动选取\n- 使用 24 位 SSAO 或 DEAO 产生环境阴影\n- 推荐 2:1 的宽高比，但并非必须。
@@ -2913,6 +2947,8 @@ Picture=张图像
 ;picture
 PictureJPEG=图像（JPEG）
 ;Picture (JPEG)
+PictureSizePerEye=图像大小（每只眼）
+;Picture size (per eye)
 Pictures=张图像
 ;pictures
 PicturesAndFilesTheAssistantMakes=助手生成的图像和文件会保存到 {}；不会删除任何内容。大于 4K 的图像只有在您同意后才会生成，计算在 10 分钟后停止。助手所做的一切都记录在日志中。
@@ -2931,10 +2967,14 @@ Png=Png
 ;Png
 PngPar=png 参数：
 ;png par:
+PointRadiusInPixelsSmallerIs=点半径（像素）：越小越清晰，越大越平滑
+;Point radius in pixels: smaller is sharper, larger is smoother
 Points=点
 ;Points
 PointsColor=点颜色
 ;Points color
+PointsInS={}：{} 个点，用时 {} 秒
+;{}: {} points in {} s
 PortableGrayMap=Portable Gray Map
 ;Portable Gray Map
 PortableNetworkGraphic=Portable Network Graphic
@@ -3155,6 +3195,8 @@ Remove=移除
 ;Remove
 RemoveThisFormulaFromTheLocal=从本地应用数据文件夹中移除此公式
 ;Remove this formula from the local appdata folder
+Render=渲染
+;Render
 RenderAllTilesIncludedInThe=渲染以下行中包含的所有图块：
 ;Render all tiles included in the lines:
 RenderBothEyeImagesAndShow=渲染双眼图像并显示并排立体预览，不保存。
@@ -3187,10 +3229,16 @@ RenderThisTile=渲染此图块
 ;Render this tile
 RenderThisTileAgain=重新渲染此图块
 ;Render this tile again
+Renderer=渲染器
+;Renderer
+Rendering=正在渲染...
+;Rendering...
 RenderingNow=正在渲染
 ;rendering now
 RenderingSliceOf=正在渲染切片：{}/{}
 ;Rendering slice: {} of {}
+RendersBothEyesWithTheDistances=使用立体选项卡中的距离和交叉眼设置渲染双眼
+;Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
 RendersTheFixedBenchmarkSceneInteger=在处理器和显卡上渲染固定的基准场景（Integer Power，640 x 512，120 次迭代，主通道），使不同电脑的结果可以比较。请原样发布文本。
 ;Renders the fixed benchmark scene (Integer Power, 640 x 512, 120 iterations, the main pass) on the processor and on the graphics card, so results from different computers compare. Post the text as it is.
 RendersTheMiddleOfThePicture=仅用主通道在三种步长设置下渲染画面中央，并统计各自的斑点和孔洞。推荐的设置可以应用到场景。
@@ -3297,6 +3345,8 @@ SSAO24=SSAO24
 ;SSAO24
 SSAO24r=SSAO24r
 ;SSAO24r
+SamplesMillions=采样（百万）
+;Samples (millions)
 SartTheMainRenderingOfThe=开始图像的主渲染。
 ;Sart the main rendering of the image.
 Saturation=饱和度
@@ -3351,6 +3401,8 @@ SavePic=保存图片
 ;Save pic
 SavePicture=保存图像:
 ;Save picture:
+SavePicture2=保存图像...
+;Save picture...
 SaveProject=保存项目
 ;Save project
 SaveStereoSettings=保存立体设置
@@ -3597,6 +3649,10 @@ SmoothSolidWithEdges=带边线的平滑实体
 ;Smooth Solid with Edges
 SoftClipping=软裁剪：
 ;Soft clipping:
+SoftDepthKeepsTheFlameSee=柔和深度让火焰保持半透明，同时显示哪个表面在前面
+;Soft depth keeps the flame see-through but shows which surface is in front
+SoftDepthRecommended=柔和深度（推荐）
+;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=柔化硬阴影。该值相对于光源大小，值越大阴影越柔和。
 ;Softens the hard shadows. The value is relative to the size of the lightsource, a bigger value leads to a softer shadow.
 SofterHS=更柔和的硬阴影
@@ -3671,8 +3727,12 @@ Stereo=立体
 ;Stereo
 StereoComposingPreview=立体：正在合成预览
 ;stereo: composing preview
+StereoCurrentSettings=立体（当前设置）
+;Stereo (current settings)
 StereoPairsCannotBeRenderedWith=立体图像对无法分块渲染。请先关闭分块。
 ;Stereo pairs cannot be rendered with tiles. Turn tiling off first.
+StereoPointsInS=立体 {}：{} 个点，用时 {} 秒
+;Stereo {}: {} points in {} s
 StereoRenderingLeftEye=立体：正在渲染左眼
 ;stereo: rendering left eye
 StereoRenderingRightEye=立体：正在渲染右眼
@@ -3695,6 +3755,8 @@ StopRenderingTheAnimation=停止渲染动画。
 ;Stop rendering the animation.
 StopTheCurrentCalculation=停止当前计算。
 ;Stop the current calculation.
+Stopped=已停止。
+;Stopped.
 Stopping=正在停止...
 ;Stopping...
 StoppingThisComputerFinishesThePart=正在停止：本机将完成正在渲染的部分
@@ -4099,6 +4161,8 @@ TransparencyIntensity=透明强度
 ;Transparency intensity
 TransparencySpecular=透明 + 高光
 ;Transparency + Specular
+Transparent=透明
+;Transparent
 TransparentBackground=透明背景
 ;Transparent background
 TrigonometricFunctions={ 三角函数 }
@@ -4456,38 +4520,3 @@ LightSheet.Caption = 光源
 
 [PostProForm]
 RadioGroup2.Caption = 计算方式
-
-[Labels]
-; Not translated yet (shown in English): remove the ";" and translate
-;AutoRecommended=Auto (recommended)
-;DIFSDensityFlame=dIFS Density Flame
-;DIFSDensityFlameNeedsADIFS=dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
-;DIFSDepthHandling=dIFS depth handling
-;DIFSThickness=dIFS thickness
-;DepthColour=Depth colour
-;DrawsTheSceneAsGlowingLight=Draws the scene as glowing light instead of a solid surface (experimental)
-;DrawsTheSceneAsGlowingLight2=Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
-;Filter=Filter
-;Flame=Flame...
-;FlameExperimental=Flame (experimental)
-;FlameRenderFailed=Flame render failed: {}
-;MoreSamplesShowMoreDetailAnd=More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
-;N0IsAutomaticOtherwiseAPart=0 is automatic; otherwise a part of the visible height.
-;OpaqueDepth=Opaque depth
-;OrbitFlame=Orbit Flame
-;PaletteShiftDegrees=Palette shift (degrees)
-;PictureSizePerEye=Picture size (per eye)
-;PointRadiusInPixelsSmallerIs=Point radius in pixels: smaller is sharper, larger is smoother
-;PointsInS={}: {} points in {} s
-;Render=Render
-;Renderer=Renderer
-;Rendering=Rendering...
-;RendersBothEyesWithTheDistances=Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
-;SamplesMillions=Samples (millions)
-;SavePicture2=Save picture...
-;SoftDepthKeepsTheFlameSee=Soft depth keeps the flame see-through but shows which surface is in front
-;SoftDepthRecommended=Soft depth (recommended)
-;StereoCurrentSettings=Stereo (current settings)
-;StereoPointsInS=Stereo {}: {} points in {} s
-;Stopped=Stopped.
-;Transparent=Transparent

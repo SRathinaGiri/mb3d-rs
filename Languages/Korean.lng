@@ -323,6 +323,8 @@ Author2=작성자
 ;Author
 Auto=자동
 ;Auto
+AutoRecommended=자동 (권장)
+;Auto (recommended)
 AutoRenderAllFollowingTiles=이후 타일 모두 자동 렌더링
 ;Auto render all following tiles
 AutoSavingTheM3cFile=m3c 파일 자동 저장:
@@ -941,8 +943,16 @@ DFog=동적 안개
 ;d.Fog
 DIFS=dIFS
 ;dIFS
+DIFSDensityFlame=dIFS 밀도 플레임
+;dIFS Density Flame
+DIFSDensityFlameNeedsADIFS=dIFS 밀도 플레임에는 dIFS 모양이 필요합니다. 이 포뮬러에는 자동 또는 오빗 플레임을 선택하세요.
+;dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
+DIFSDepthHandling=dIFS 깊이 처리
+;dIFS depth handling
 DIFSShapes=dIFS 도형
 ;dIFS shapes
+DIFSThickness=dIFS 두께
+;dIFS thickness
 DIFSTransformations=dIFS 변환
 ;dIFS transformations
 DOUBLEIMAGESIZE=이미지 크기 2배
@@ -1027,6 +1037,8 @@ Depth=깊이
 ;Depth
 DepthColon=깊이:
 ;Depth:
+DepthColour=깊이 색상
+;Depth colour
 DepthGradientFunctionWorksOnlyIf=깊이 그라데이션 함수입니다. '물체 기준'이 아닐 때만 작동합니다.
 ;Depth gradient function, works only if not 'Relative to object'.
 DepthOfField=\s심도(DoF)
@@ -1149,6 +1161,10 @@ DownscaleDiffuseKeepReflections=디퓨즈 줄이기, 반사 유지
 ;Downscale diffuse, keep reflections
 DownscaleSpecular=스페큘러 줄이기
 ;Downscale specular
+DrawsTheSceneAsGlowingLight=장면을 단단한 표면 대신 빛나는 빛으로 그립니다 (실험적)
+;Draws the scene as glowing light instead of a solid surface (experimental)
+DrawsTheSceneAsGlowingLight2=장면을 단단한 표면 대신 빛나는 빛으로 그립니다. 오빗 플레임은 포뮬러의 점이 지나는 경로(3D Buddhabrot)를 그리고, dIFS 밀도 플레임은 dIFS 모양 둘레에 빛나는 껍질을 그립니다. 자동은 장면에 맞는 쪽을 고릅니다.
+;Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
 DropTheLoosePiecesSmallerThan=가장 큰 조각의 삼각형 수 대비 이 비율(퍼센트)보다 작은 떨어진 조각을 버립니다. 0이면 모두 유지
 ;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 DrosteEffect=드로스테 효과
@@ -1331,6 +1347,8 @@ Filmic=필름 톤
 ;Filmic
 FilmicToneMappingBrightLightRolls=필름 톤 매핑: 밝은 빛이 평평한 흰색이 되지 않고 부드럽게 줄어듭니다
 ;Filmic tone mapping: bright light rolls off softly instead of turning flat white
+Filter=필터
+;Filter
 FilterNewPicturesAutomatically=새 이미지를 자동으로 필터링
 ;Filter new pictures automatically
 FilterNow=지금 필터링
@@ -1371,6 +1389,12 @@ FitLeftRightBorders=왼쪽+오른쪽 가장자리 맞추기
 ;Fit left+right borders
 FixedZoomAndSteps=고정 줌 및 단계
 ;Fixed zoom and steps
+Flame=플레임...
+;Flame...
+FlameExperimental=플레임 (실험적)
+;Flame (experimental)
+FlameRenderFailed=플레임 렌더링 실패: {}
+;Flame render failed: {}
 FlatSolid=플랫 솔리드
 ;Flat Solid
 FlatSolidWithEdges=플랫 솔리드 + 모서리
@@ -2403,6 +2427,8 @@ MonteCarloRendering2=몬테카를로 렌더링\s
 ;Monte carlo rendering\s
 MoreOptionsSendParasToMain=추가 옵션: 파라미터를 메인으로 보내 조정한 뒤 가져오십시오.
 ;More options: send paras to main, adjust and import.
+MoreSamplesShowMoreDetailAnd=샘플이 많을수록 세부가 늘고 노이즈가 줄어듭니다. 이미지는 여기에 표시되며 메인 창의 이미지는 그대로 유지됩니다.
+;More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
 MotionBlur=모션 블러:
 ;Motion blur:
 MotionBlurThePicturesAveragedFor=모션 블러: 각 프레임마다 평균할 이미지 수로, 움직이는 것이 번집니다 (1 = 끔). 렌더링 시간이 그 배수만큼 걸립니다
@@ -2441,6 +2467,8 @@ Mutation=변이 {}
 ;Mutation {}
 MutationType=변이 유형
 ;Mutation type
+N0IsAutomaticOtherwiseAPart=0은 자동이며, 그 외에는 보이는 높이의 일부입니다.
+;0 is automatic; otherwise a part of the visible height.
 N0No255FullTransparency=0: 없음, 255: 완전 투명
 ;0: no, 255: Full transparency
 N0Of1Formulas={1}개 중 {0}개 수식
@@ -2719,6 +2747,8 @@ OnlyToTheActualKeyframe=현재 키프레임에만
 ;Only to the actual keyframe
 OnlyWorkingIfSmoothNormalsWas=계산 시 '부드러운 법선'이 0보다 크게 설정된 경우에만 작동합니다.
 ;Only working if 'Smooth normals' was set bigger than zero on calculation.
+OpaqueDepth=불투명 깊이
+;Opaque depth
 Open=열기
 ;Open
 Open2=열기(&O)
@@ -2801,6 +2831,8 @@ OrMousewheel=(또는 마우스 휠)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// 이는 최상위 부호 비트로 지정됩니다.
 ;// or negative, which is specified in the high-order, sign bit.
+OrbitFlame=오빗 플레임
+;Orbit Flame
 OrbitTrapMindistTo0=궤도 트랩 (0까지 최소 거리)
 ;Orbit trap (mindist. to 0)
 Orig=원작자:
@@ -2863,6 +2895,8 @@ PaintingAPreview=미리보기 그리는 중
 ;painting a preview
 PaintsThePictureAgainWithThe=여기서 설정한 구름으로 그림을 다시 그립니다
 ;Paints the picture again with the clouds as set here
+PaletteShiftDegrees=팔레트 이동 (도)
+;Palette shift (degrees)
 Pano=파노
 ;pano.
 PanoramaModeTheFOVIsChoosen=파노라마 모드:\n- FOV는 자동으로 선택됩니다\n- 주변 그림자에는 24bit SSAO 또는 DEAO를 사용하십시오\n- 2:1 화면 비율을 권장하지만 필수는 아닙니다.
@@ -2913,6 +2947,8 @@ Picture=이미지
 ;picture
 PictureJPEG=이미지(JPEG)
 ;Picture (JPEG)
+PictureSizePerEye=이미지 크기 (눈 하나당)
+;Picture size (per eye)
 Pictures=이미지
 ;pictures
 PicturesAndFilesTheAssistantMakes=어시스턴트가 만든 이미지와 파일은 {}에 저장되며, 아무것도 삭제되지 않습니다. 4K보다 큰 이미지는 동의한 경우에만 만들어지고, 계산은 10분 후에 멈춥니다. 어시스턴트가 하는 모든 작업은 로그에 남습니다.
@@ -2931,10 +2967,14 @@ Png=Png
 ;Png
 PngPar=png 매개변수:
 ;png par:
+PointRadiusInPixelsSmallerIs=점 반지름 (픽셀): 작을수록 선명하고 클수록 부드럽습니다
+;Point radius in pixels: smaller is sharper, larger is smoother
 Points=점
 ;Points
 PointsColor=점 색상
 ;Points color
+PointsInS={}: {}개 점, {}초
+;{}: {} points in {} s
 PortableGrayMap=Portable Gray Map
 ;Portable Gray Map
 PortableNetworkGraphic=Portable Network Graphic
@@ -3155,6 +3195,8 @@ Remove=제거
 ;Remove
 RemoveThisFormulaFromTheLocal=로컬 appdata 폴더에서 이 공식 제거
 ;Remove this formula from the local appdata folder
+Render=렌더링
+;Render
 RenderAllTilesIncludedInThe=다음 줄에 포함된 타일 모두 렌더링:
 ;Render all tiles included in the lines:
 RenderBothEyeImagesAndShow=양쪽 눈 이미지를 렌더링하고 저장하지 않은 채 나란히 놓인 스테레오 미리보기를 표시합니다.
@@ -3187,10 +3229,16 @@ RenderThisTile=이 타일 렌더링
 ;Render this tile
 RenderThisTileAgain=이 타일 다시 렌더링
 ;Render this tile again
+Renderer=렌더러
+;Renderer
+Rendering=렌더링 중...
+;Rendering...
 RenderingNow=지금 렌더링 중
 ;rendering now
 RenderingSliceOf=슬라이스 렌더링 중: {}/{}
 ;Rendering slice: {} of {}
+RendersBothEyesWithTheDistances=스테레오 탭의 거리와 교차 보기 설정으로 양쪽 눈을 렌더링합니다
+;Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
 RendersTheFixedBenchmarkSceneInteger=고정 벤치마크 장면(Integer Power, 640 x 512, 120회 반복, 메인 패스)을 프로세서와 그래픽 카드에서 렌더링하여 다른 컴퓨터의 결과와 비교할 수 있게 합니다. 텍스트를 그대로 게시하세요.
 ;Renders the fixed benchmark scene (Integer Power, 640 x 512, 120 iterations, the main pass) on the processor and on the graphics card, so results from different computers compare. Post the text as it is.
 RendersTheMiddleOfThePicture=그림의 중앙을 메인 패스만으로 세 가지 단계 설정에서 렌더링하고 각각의 반점과 구멍을 셉니다. 권장 설정을 장면에 적용할 수 있습니다.
@@ -3297,6 +3345,8 @@ SSAO24=SSAO24
 ;SSAO24
 SSAO24r=SSAO24r
 ;SSAO24r
+SamplesMillions=샘플 (백만)
+;Samples (millions)
 SartTheMainRenderingOfThe=이미지의 메인 렌더링을 시작합니다.
 ;Sart the main rendering of the image.
 Saturation=채도
@@ -3351,6 +3401,8 @@ SavePic=그림 저장
 ;Save pic
 SavePicture=그림 저장:
 ;Save picture:
+SavePicture2=이미지 저장...
+;Save picture...
 SaveProject=프로젝트 저장
 ;Save project
 SaveStereoSettings=스테레오 설정 저장
@@ -3597,6 +3649,10 @@ SmoothSolidWithEdges=스무스 솔리드 + 모서리
 ;Smooth Solid with Edges
 SoftClipping=소프트 클리핑:
 ;Soft clipping:
+SoftDepthKeepsTheFlameSee=부드러운 깊이는 플레임을 투명하게 유지하면서 어느 면이 앞에 있는지 보여줍니다
+;Soft depth keeps the flame see-through but shows which surface is in front
+SoftDepthRecommended=부드러운 깊이 (권장)
+;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=하드 섀도를 부드럽게 합니다. 값은 광원 크기에 대한 상대값이며, 값이 클수록 그림자가 부드러워집니다.
 ;Softens the hard shadows. The value is relative to the size of the lightsource, a bigger value leads to a softer shadow.
 SofterHS=부드러운 H.S.
@@ -3671,8 +3727,12 @@ Stereo=스테레오
 ;Stereo
 StereoComposingPreview=스테레오: 미리보기 합성 중
 ;stereo: composing preview
+StereoCurrentSettings=스테레오 (현재 설정)
+;Stereo (current settings)
 StereoPairsCannotBeRenderedWith=스테레오 쌍은 타일로 렌더링할 수 없습니다. 먼저 타일 방식을 끄십시오.
 ;Stereo pairs cannot be rendered with tiles. Turn tiling off first.
+StereoPointsInS=스테레오 {}: {}개 점, {}초
+;Stereo {}: {} points in {} s
 StereoRenderingLeftEye=스테레오: 왼쪽 눈 렌더링 중
 ;stereo: rendering left eye
 StereoRenderingRightEye=스테레오: 오른쪽 눈 렌더링 중
@@ -3695,6 +3755,8 @@ StopRenderingTheAnimation=애니메이션 렌더링을 중지합니다.
 ;Stop rendering the animation.
 StopTheCurrentCalculation=현재 계산을 중지합니다.
 ;Stop the current calculation.
+Stopped=중지됨.
+;Stopped.
 Stopping=중지하는 중...
 ;Stopping...
 StoppingThisComputerFinishesThePart=중지 중: 이 컴퓨터는 렌더링 중인 부분을 마칩니다
@@ -4099,6 +4161,8 @@ TransparencyIntensity=투명도 강도
 ;Transparency intensity
 TransparencySpecular=투명도 + 스페큘러
 ;Transparency + Specular
+Transparent=투명
+;Transparent
 TransparentBackground=투명 배경
 ;Transparent background
 TrigonometricFunctions={ 삼각 함수 }
@@ -4467,38 +4531,3 @@ Label6.Caption = 반사광
 [MutaGenFrm]
 Label4.Caption = 교환, 추가
 Label11.Caption = 반복 횟수
-
-[Labels]
-; Not translated yet (shown in English): remove the ";" and translate
-;AutoRecommended=Auto (recommended)
-;DIFSDensityFlame=dIFS Density Flame
-;DIFSDensityFlameNeedsADIFS=dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
-;DIFSDepthHandling=dIFS depth handling
-;DIFSThickness=dIFS thickness
-;DepthColour=Depth colour
-;DrawsTheSceneAsGlowingLight=Draws the scene as glowing light instead of a solid surface (experimental)
-;DrawsTheSceneAsGlowingLight2=Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
-;Filter=Filter
-;Flame=Flame...
-;FlameExperimental=Flame (experimental)
-;FlameRenderFailed=Flame render failed: {}
-;MoreSamplesShowMoreDetailAnd=More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
-;N0IsAutomaticOtherwiseAPart=0 is automatic; otherwise a part of the visible height.
-;OpaqueDepth=Opaque depth
-;OrbitFlame=Orbit Flame
-;PaletteShiftDegrees=Palette shift (degrees)
-;PictureSizePerEye=Picture size (per eye)
-;PointRadiusInPixelsSmallerIs=Point radius in pixels: smaller is sharper, larger is smoother
-;PointsInS={}: {} points in {} s
-;Render=Render
-;Renderer=Renderer
-;Rendering=Rendering...
-;RendersBothEyesWithTheDistances=Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
-;SamplesMillions=Samples (millions)
-;SavePicture2=Save picture...
-;SoftDepthKeepsTheFlameSee=Soft depth keeps the flame see-through but shows which surface is in front
-;SoftDepthRecommended=Soft depth (recommended)
-;StereoCurrentSettings=Stereo (current settings)
-;StereoPointsInS=Stereo {}: {} points in {} s
-;Stopped=Stopped.
-;Transparent=Transparent

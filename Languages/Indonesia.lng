@@ -322,6 +322,8 @@ Author2=Pembuat
 ;Author
 Auto=Otomatis
 ;Auto
+AutoRecommended=Otomatis (disarankan)
+;Auto (recommended)
 AutoRenderAllFollowingTiles=Render otomatis semua tile berikutnya
 ;Auto render all following tiles
 AutoSavingTheM3cFile=Simpan otomatis file m3c:
@@ -940,8 +942,16 @@ DFog=k.Kabut
 ;d.Fog
 DIFS=dIFS
 ;dIFS
+DIFSDensityFlame=Flame Kepadatan dIFS
+;dIFS Density Flame
+DIFSDensityFlameNeedsADIFS=Flame Kepadatan dIFS memerlukan bentuk dIFS. Pilih Otomatis atau Flame Orbit untuk formula ini.
+;dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
+DIFSDepthHandling=Penanganan kedalaman dIFS
+;dIFS depth handling
 DIFSShapes=Bentuk dIFS
 ;dIFS shapes
+DIFSThickness=Ketebalan dIFS
+;dIFS thickness
 DIFSTransformations=Transformasi dIFS
 ;dIFS transformations
 DOUBLEIMAGESIZE=GANDAKAN UKURAN GAMBAR
@@ -1026,6 +1036,8 @@ Depth=Kedalaman
 ;Depth
 DepthColon=Kedalaman:
 ;Depth:
+DepthColour=Warna kedalaman
+;Depth colour
 DepthGradientFunctionWorksOnlyIf=Fungsi gradien kedalaman, hanya berfungsi jika bukan 'Relatif terhadap objek'.
 ;Depth gradient function, works only if not 'Relative to object'.
 DepthOfField=\sDepth of Field
@@ -1148,6 +1160,10 @@ DownscaleDiffuseKeepReflections=Perkecil difus, pertahankan refleksi
 ;Downscale diffuse, keep reflections
 DownscaleSpecular=Perkecil spekular
 ;Downscale specular
+DrawsTheSceneAsGlowingLight=Menggambar adegan sebagai cahaya berpendar, bukan permukaan padat (eksperimental)
+;Draws the scene as glowing light instead of a solid surface (experimental)
+DrawsTheSceneAsGlowingLight2=Menggambar adegan sebagai cahaya berpendar, bukan permukaan padat. Flame Orbit menggambar jalur yang dilalui titik-titik formula (Buddhabrot 3D); Flame Kepadatan dIFS menggambar cangkang berpendar di sekitar bentuk dIFS. Otomatis memilih yang cocok untuk adegan.
+;Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
 DropTheLoosePiecesSmallerThan=Buang potongan lepas yang lebih kecil dari bagian segitiga potongan terbesar ini (persen); 0 menyimpan semua
 ;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 DrosteEffect=Efek Droste
@@ -1330,6 +1346,8 @@ Filmic=Filmik
 ;Filmic
 FilmicToneMappingBrightLightRolls=Tone mapping filmik: cahaya terang meredup lembut alih-alih menjadi putih datar
 ;Filmic tone mapping: bright light rolls off softly instead of turning flat white
+Filter=Filter
+;Filter
 FilterNewPicturesAutomatically=Filter gambar baru otomatis
 ;Filter new pictures automatically
 FilterNow=Filter sekarang
@@ -1370,6 +1388,12 @@ FitLeftRightBorders=Sesuaikan tepi kiri+kanan
 ;Fit left+right borders
 FixedZoomAndSteps=Zoom dan langkah tetap
 ;Fixed zoom and steps
+Flame=Flame...
+;Flame...
+FlameExperimental=Flame (eksperimental)
+;Flame (experimental)
+FlameRenderFailed=Render flame gagal: {}
+;Flame render failed: {}
 FlatSolid=Padat Datar
 ;Flat Solid
 FlatSolidWithEdges=Padat Datar dengan Tepi
@@ -2402,6 +2426,8 @@ MonteCarloRendering2=Render Monte Carlo\s
 ;Monte carlo rendering\s
 MoreOptionsSendParasToMain=Opsi lainnya: kirim param ke utama, sesuaikan dan impor.
 ;More options: send paras to main, adjust and import.
+MoreSamplesShowMoreDetailAnd=Semakin banyak sampel, semakin banyak detail dan semakin sedikit derau. Gambar muncul di sini; jendela utama tetap memakai gambarnya sendiri.
+;More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
 MotionBlur=Motion blur:
 ;Motion blur:
 MotionBlurThePicturesAveragedFor=Motion blur: jumlah gambar yang dirata-ratakan untuk setiap frame, sehingga yang bergerak menjadi kabur (1 = mati); render memakan waktu sebanyak itu kali lipat
@@ -2440,6 +2466,8 @@ Mutation=Mutasi {}
 ;Mutation {}
 MutationType=Jenis mutasi
 ;Mutation type
+N0IsAutomaticOtherwiseAPart=0 berarti otomatis; selain itu sebagian dari tinggi yang terlihat.
+;0 is automatic; otherwise a part of the visible height.
 N0No255FullTransparency=0: tidak, 255: Transparansi penuh
 ;0: no, 255: Full transparency
 N0Of1Formulas={0} dari {1} rumus
@@ -2718,6 +2746,8 @@ OnlyToTheActualKeyframe=Hanya ke keyframe saat ini
 ;Only to the actual keyframe
 OnlyWorkingIfSmoothNormalsWas=Hanya berfungsi jika 'Normal halus' diatur lebih dari nol saat perhitungan.
 ;Only working if 'Smooth normals' was set bigger than zero on calculation.
+OpaqueDepth=Kedalaman buram
+;Opaque depth
 Open=Buka
 ;Open
 Open2=&Buka
@@ -2800,6 +2830,8 @@ OrMousewheel=(atau roda mouse)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// atau negatif, yang ditentukan oleh bit tanda tingkat tinggi.
 ;// or negative, which is specified in the high-order, sign bit.
+OrbitFlame=Flame Orbit
+;Orbit Flame
 OrbitTrapMindistTo0=Orbit trap (jarak min. ke 0)
 ;Orbit trap (mindist. to 0)
 Orig=Asli:
@@ -2862,6 +2894,8 @@ PaintingAPreview=melukis pratinjau
 ;painting a preview
 PaintsThePictureAgainWithThe=Melukis gambar lagi dengan awan seperti diatur di sini
 ;Paints the picture again with the clouds as set here
+PaletteShiftDegrees=Geser palet (derajat)
+;Palette shift (degrees)
 Pano=pano.
 ;pano.
 PanoramaModeTheFOVIsChoosen=Mode panorama:\n- FOV dipilih otomatis\n- Gunakan SSAO 24bit atau DEAO untuk bayangan ambien\n- Rasio aspek 2:1 disarankan, tetapi tidak wajib.
@@ -2912,6 +2946,8 @@ Picture=gambar
 ;picture
 PictureJPEG=Gambar (JPEG)
 ;Picture (JPEG)
+PictureSizePerEye=Ukuran gambar (per mata)
+;Picture size (per eye)
 Pictures=gambar
 ;pictures
 PicturesAndFilesTheAssistantMakes=Gambar dan file yang dibuat asisten masuk ke {}; tidak ada yang dihapus. Gambar lebih besar dari 4K hanya dibuat setelah Anda setuju, dan perhitungan berhenti setelah 10 menit. Semua yang dilakukannya ada di log.
@@ -2930,10 +2966,14 @@ Png=Png
 ;Png
 PngPar=par png:
 ;png par:
+PointRadiusInPixelsSmallerIs=Radius titik dalam piksel: lebih kecil lebih tajam, lebih besar lebih halus
+;Point radius in pixels: smaller is sharper, larger is smoother
 Points=Titik
 ;Points
 PointsColor=Warna titik
 ;Points color
+PointsInS={}: {} titik dalam {} dtk
+;{}: {} points in {} s
 PortableGrayMap=Portable Gray Map
 ;Portable Gray Map
 PortableNetworkGraphic=Portable Network Graphic
@@ -3154,6 +3194,8 @@ Remove=Hapus
 ;Remove
 RemoveThisFormulaFromTheLocal=Hapus formula ini dari folder appdata lokal
 ;Remove this formula from the local appdata folder
+Render=Render
+;Render
 RenderAllTilesIncludedInThe=Render semua tile dalam baris:
 ;Render all tiles included in the lines:
 RenderBothEyeImagesAndShow=Render kedua gambar mata dan tampilkan pratinjau stereo berdampingan tanpa menyimpannya.
@@ -3186,10 +3228,16 @@ RenderThisTile=Render tile ini
 ;Render this tile
 RenderThisTileAgain=Render tile ini lagi
 ;Render this tile again
+Renderer=Perender
+;Renderer
+Rendering=Merender...
+;Rendering...
 RenderingNow=sedang dirender
 ;rendering now
 RenderingSliceOf=Merender irisan: {} dari {}
 ;Rendering slice: {} of {}
+RendersBothEyesWithTheDistances=Merender kedua mata dengan jarak dan pengaturan mata juling dari tab Stereo
+;Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
 RendersTheFixedBenchmarkSceneInteger=Merender adegan uji tetap (Integer Power, 640 x 512, 120 iterasi, tahap utama) di prosesor dan kartu grafis, agar hasil dari komputer berbeda bisa dibandingkan. Unggah teksnya apa adanya.
 ;Renders the fixed benchmark scene (Integer Power, 640 x 512, 120 iterations, the main pass) on the processor and on the graphics card, so results from different computers compare. Post the text as it is.
 RendersTheMiddleOfThePicture=Merender bagian tengah gambar dengan tahap utama saja pada tiga pengaturan langkah dan menghitung bintik dan lubang di masing-masing. Pengaturan yang disarankan bisa diterapkan ke adegan.
@@ -3296,6 +3344,8 @@ SSAO24=SSAO24
 ;SSAO24
 SSAO24r=SSAO24r
 ;SSAO24r
+SamplesMillions=Sampel (juta)
+;Samples (millions)
 SartTheMainRenderingOfThe=Mulai render utama gambar.
 ;Sart the main rendering of the image.
 Saturation=Saturasi
@@ -3350,6 +3400,8 @@ SavePic=Simpan gbr
 ;Save pic
 SavePicture=Simpan gambar:
 ;Save picture:
+SavePicture2=Simpan gambar...
+;Save picture...
 SaveProject=Simpan proyek
 ;Save project
 SaveStereoSettings=Simpan setelan stereo
@@ -3596,6 +3648,10 @@ SmoothSolidWithEdges=Padat Halus dengan Tepi
 ;Smooth Solid with Edges
 SoftClipping=Soft clipping:
 ;Soft clipping:
+SoftDepthKeepsTheFlameSee=Kedalaman lembut membuat flame tetap tembus pandang tetapi menunjukkan permukaan mana yang di depan
+;Soft depth keeps the flame see-through but shows which surface is in front
+SoftDepthRecommended=Kedalaman lembut (disarankan)
+;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=Melembutkan bayangan keras. Nilainya relatif terhadap ukuran sumber cahaya, nilai lebih besar menghasilkan bayangan lebih lembut.
 ;Softens the hard shadows. The value is relative to the size of the lightsource, a bigger value leads to a softer shadow.
 SofterHS=H.S. lebih lembut
@@ -3670,8 +3726,12 @@ Stereo=Stereo
 ;Stereo
 StereoComposingPreview=stereo: menyusun pratinjau
 ;stereo: composing preview
+StereoCurrentSettings=Stereo (pengaturan saat ini)
+;Stereo (current settings)
 StereoPairsCannotBeRenderedWith=Pasangan stereo tidak dapat dirender dengan tile. Matikan tiling terlebih dahulu.
 ;Stereo pairs cannot be rendered with tiles. Turn tiling off first.
+StereoPointsInS=Stereo {}: {} titik dalam {} dtk
+;Stereo {}: {} points in {} s
 StereoRenderingLeftEye=stereo: merender mata kiri
 ;stereo: rendering left eye
 StereoRenderingRightEye=stereo: merender mata kanan
@@ -3694,6 +3754,8 @@ StopRenderingTheAnimation=Hentikan render animasi.
 ;Stop rendering the animation.
 StopTheCurrentCalculation=Hentikan perhitungan saat ini.
 ;Stop the current calculation.
+Stopped=Dihentikan.
+;Stopped.
 Stopping=Menghentikan...
 ;Stopping...
 StoppingThisComputerFinishesThePart=Menghentikan: komputer ini menyelesaikan bagian yang sedang direndernya
@@ -4098,6 +4160,8 @@ TransparencyIntensity=Intensitas transparansi
 ;Transparency intensity
 TransparencySpecular=Transparansi + Spekular
 ;Transparency + Specular
+Transparent=Transparan
+;Transparent
 TransparentBackground=Latar belakang transparan
 ;Transparent background
 TrigonometricFunctions={ Fungsi trigonometri }
@@ -4420,38 +4484,3 @@ Zpos=Zpos
 ;Zpos
 Zrot=Zrot
 ;Zrot
-
-[Labels]
-; Not translated yet (shown in English): remove the ";" and translate
-;AutoRecommended=Auto (recommended)
-;DIFSDensityFlame=dIFS Density Flame
-;DIFSDensityFlameNeedsADIFS=dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
-;DIFSDepthHandling=dIFS depth handling
-;DIFSThickness=dIFS thickness
-;DepthColour=Depth colour
-;DrawsTheSceneAsGlowingLight=Draws the scene as glowing light instead of a solid surface (experimental)
-;DrawsTheSceneAsGlowingLight2=Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
-;Filter=Filter
-;Flame=Flame...
-;FlameExperimental=Flame (experimental)
-;FlameRenderFailed=Flame render failed: {}
-;MoreSamplesShowMoreDetailAnd=More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
-;N0IsAutomaticOtherwiseAPart=0 is automatic; otherwise a part of the visible height.
-;OpaqueDepth=Opaque depth
-;OrbitFlame=Orbit Flame
-;PaletteShiftDegrees=Palette shift (degrees)
-;PictureSizePerEye=Picture size (per eye)
-;PointRadiusInPixelsSmallerIs=Point radius in pixels: smaller is sharper, larger is smoother
-;PointsInS={}: {} points in {} s
-;Render=Render
-;Renderer=Renderer
-;Rendering=Rendering...
-;RendersBothEyesWithTheDistances=Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
-;SamplesMillions=Samples (millions)
-;SavePicture2=Save picture...
-;SoftDepthKeepsTheFlameSee=Soft depth keeps the flame see-through but shows which surface is in front
-;SoftDepthRecommended=Soft depth (recommended)
-;StereoCurrentSettings=Stereo (current settings)
-;StereoPointsInS=Stereo {}: {} points in {} s
-;Stopped=Stopped.
-;Transparent=Transparent

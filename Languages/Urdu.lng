@@ -323,6 +323,8 @@ Author2=مصنف
 ;Author
 Auto=خودکار
 ;Auto
+AutoRecommended=خودکار (تجویز کردہ)
+;Auto (recommended)
 AutoRenderAllFollowingTiles=اگلی تمام ٹائلز خودکار رینڈر کریں
 ;Auto render all following tiles
 AutoSavingTheM3cFile=m3c فائل خودکار محفوظ کرنا:
@@ -941,8 +943,16 @@ DFog=d.دھند
 ;d.Fog
 DIFS=dIFS
 ;dIFS
+DIFSDensityFlame=dIFS کثافت شعلہ
+;dIFS Density Flame
+DIFSDensityFlameNeedsADIFS=dIFS کثافت شعلہ کو dIFS شکل چاہیے۔ اس فارمولے کے لیے خودکار یا مدار شعلہ منتخب کریں۔
+;dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
+DIFSDepthHandling=dIFS گہرائی کا برتاؤ
+;dIFS depth handling
 DIFSShapes=dIFS اشکال
 ;dIFS shapes
+DIFSThickness=dIFS موٹائی
+;dIFS thickness
 DIFSTransformations=dIFS تبدیلیاں
 ;dIFS transformations
 DOUBLEIMAGESIZE=دگنا تصویری سائز
@@ -1027,6 +1037,8 @@ Depth=گہرائی
 ;Depth
 DepthColon=گہرائی:
 ;Depth:
+DepthColour=گہرائی کا رنگ
+;Depth colour
 DepthGradientFunctionWorksOnlyIf=گہرائی گریڈینٹ فنکشن، صرف اس وقت کام کرتا ہے جب 'شے کے لحاظ سے' نہ ہو۔
 ;Depth gradient function, works only if not 'Relative to object'.
 DepthOfField=\sڈیپتھ آف فیلڈ
@@ -1149,6 +1161,10 @@ DownscaleDiffuseKeepReflections=ڈفیوز چھوٹا کریں، عکس رکھی
 ;Downscale diffuse, keep reflections
 DownscaleSpecular=اسپیکولر چھوٹا کریں
 ;Downscale specular
+DrawsTheSceneAsGlowingLight=منظر کو ٹھوس سطح کی بجائے دمکتی روشنی کے طور پر بناتا ہے (تجرباتی)
+;Draws the scene as glowing light instead of a solid surface (experimental)
+DrawsTheSceneAsGlowingLight2=منظر کو ٹھوس سطح کی بجائے دمکتی روشنی کے طور پر بناتا ہے۔ مدار شعلہ فارمولے کے نقطوں کے راستے بناتا ہے (3D Buddhabrot)؛ dIFS کثافت شعلہ dIFS شکل کے گرد دمکتا خول بناتا ہے۔ خودکار منظر کے مطابق مناسب کا انتخاب کرتا ہے۔
+;Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
 DropTheLoosePiecesSmallerThan=سب سے بڑے ٹکڑے کی مثلثوں کے اس حصے (فیصد) سے چھوٹے ڈھیلے ٹکڑے ہٹائیں؛ 0 سب رکھتا ہے
 ;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 DrosteEffect=ڈروستے اثر
@@ -1331,6 +1347,8 @@ Filmic=فلمی
 ;Filmic
 FilmicToneMappingBrightLightRolls=فلمی ٹون میپنگ: تیز روشنی سپاٹ سفید ہونے کے بجائے نرمی سے ڈھلتی ہے
 ;Filmic tone mapping: bright light rolls off softly instead of turning flat white
+Filter=فلٹر
+;Filter
 FilterNewPicturesAutomatically=نئی تصاویر خودکار فلٹر کریں
 ;Filter new pictures automatically
 FilterNow=ابھی فلٹر کریں
@@ -1371,6 +1389,12 @@ FitLeftRightBorders=بائیں+دائیں کناروں میں فٹ کریں
 ;Fit left+right borders
 FixedZoomAndSteps=مقررہ زوم اور قدم
 ;Fixed zoom and steps
+Flame=شعلہ...
+;Flame...
+FlameExperimental=شعلہ (تجرباتی)
+;Flame (experimental)
+FlameRenderFailed=شعلہ رینڈر ناکام: {}
+;Flame render failed: {}
 FlatSolid=ہموار ٹھوس
 ;Flat Solid
 FlatSolidWithEdges=کناروں کے ساتھ ہموار ٹھوس
@@ -2403,6 +2427,8 @@ MonteCarloRendering2=Monte Carlo رینڈرنگ\s
 ;Monte carlo rendering\s
 MoreOptionsSendParasToMain=مزید اختیارات: پیرامیٹرز مرکزی کو بھیجیں، ترتیب دیں اور درآمد کریں۔
 ;More options: send paras to main, adjust and import.
+MoreSamplesShowMoreDetailAnd=زیادہ سیمپل سے زیادہ تفصیل اور کم نوائز ملتا ہے۔ تصویر یہاں نظر آتی ہے؛ مرکزی ونڈو اپنی تصویر رکھتی ہے۔
+;More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
 MotionBlur=موشن بلر:
 ;Motion blur:
 MotionBlurThePicturesAveragedFor=موشن بلر: ہر فریم کے لیے اوسط کی گئی تصاویر، تاکہ حرکت کرنے والی چیزیں دھندلی ہوں (1 = بند)؛ رینڈرنگ میں اتنے ہی گنا زیادہ وقت لگتا ہے
@@ -2441,6 +2467,8 @@ Mutation=تبدیلی {}
 ;Mutation {}
 MutationType=تبدیلی کی قسم
 ;Mutation type
+N0IsAutomaticOtherwiseAPart=0 خودکار ہے؛ ورنہ نظر آنے والی اونچائی کا ایک حصہ۔
+;0 is automatic; otherwise a part of the visible height.
 N0No255FullTransparency=0: نہیں، 255: مکمل شفافیت
 ;0: no, 255: Full transparency
 N0Of1Formulas={1} میں سے {0} فارمولے
@@ -2719,6 +2747,8 @@ OnlyToTheActualKeyframe=صرف موجودہ کی فریم پر
 ;Only to the actual keyframe
 OnlyWorkingIfSmoothNormalsWas=صرف اس وقت کام کرتا ہے جب حساب کے وقت 'Smooth normals' صفر سے زیادہ رکھا گیا ہو۔
 ;Only working if 'Smooth normals' was set bigger than zero on calculation.
+OpaqueDepth=غیر شفاف گہرائی
+;Opaque depth
 Open=کھولیں
 ;Open
 Open2=کھولیں(&O)
@@ -2801,6 +2831,8 @@ OrMousewheel=(یا ماؤس وہیل)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// یا منفی، جو سب سے اونچے sign bit میں بتایا جاتا ہے۔
 ;// or negative, which is specified in the high-order, sign bit.
+OrbitFlame=مدار شعلہ
+;Orbit Flame
 OrbitTrapMindistTo0=Orbit trap (0 سے کم از کم فاصلہ)
 ;Orbit trap (mindist. to 0)
 Orig=اصل:
@@ -2863,6 +2895,8 @@ PaintingAPreview=پیش منظر پینٹ ہو رہا ہے
 ;painting a preview
 PaintsThePictureAgainWithThe=یہاں کی ترتیب کے بادلوں کے ساتھ تصویر دوبارہ بناتا ہے
 ;Paints the picture again with the clouds as set here
+PaletteShiftDegrees=پیلیٹ کھسکاؤ (ڈگری)
+;Palette shift (degrees)
 Pano=پینو.
 ;pano.
 PanoramaModeTheFOVIsChoosen=پینوراما موڈ:\n- FOV خودکار منتخب ہوتا ہے\n- ایمبیئنٹ سایوں کے لیے 24bit SSAO یا DEAO استعمال کریں\n- 2:1 تناسب تجویز کیا جاتا ہے، لیکن ضروری نہیں۔
@@ -2913,6 +2947,8 @@ Picture=تصویر
 ;picture
 PictureJPEG=تصویر (JPEG)
 ;Picture (JPEG)
+PictureSizePerEye=تصویر کا سائز (فی آنکھ)
+;Picture size (per eye)
 Pictures=تصاویر
 ;pictures
 PicturesAndFilesTheAssistantMakes=اسسٹنٹ کی بنائی ہوئی تصاویر اور فائلیں {} میں جاتی ہیں؛ کچھ حذف نہیں ہوتا۔ 4K سے بڑی تصاویر صرف آپ کی رضامندی کے بعد بنتی ہیں، اور حساب 10 منٹ بعد رک جاتا ہے۔ اس کا ہر کام لاگ میں درج ہے۔
@@ -2931,10 +2967,14 @@ Png=Png
 ;Png
 PngPar=png پیرا:
 ;png par:
+PointRadiusInPixelsSmallerIs=نقطے کا رداس پکسل میں: چھوٹا ہو تو تیز، بڑا ہو تو نرم
+;Point radius in pixels: smaller is sharper, larger is smoother
 Points=نقاط
 ;Points
 PointsColor=نقاط کا رنگ
 ;Points color
+PointsInS={}: {} نقطے، {} سیکنڈ میں
+;{}: {} points in {} s
 PortableGrayMap=Portable Gray Map
 ;Portable Gray Map
 PortableNetworkGraphic=Portable Network Graphic
@@ -3155,6 +3195,8 @@ Remove=ہٹائیں
 ;Remove
 RemoveThisFormulaFromTheLocal=یہ فارمولا مقامی appdata فولڈر سے ہٹائیں
 ;Remove this formula from the local appdata folder
+Render=رینڈر
+;Render
 RenderAllTilesIncludedInThe=ان سطروں میں شامل تمام ٹائلز رینڈر کریں:
 ;Render all tiles included in the lines:
 RenderBothEyeImagesAndShow=دونوں آنکھوں کی تصاویر رینڈر کریں اور محفوظ کیے بغیر ساتھ ساتھ اسٹیریو پیش منظر دکھائیں۔
@@ -3187,10 +3229,16 @@ RenderThisTile=یہ ٹائل رینڈر کریں
 ;Render this tile
 RenderThisTileAgain=یہ ٹائل دوبارہ رینڈر کریں
 ;Render this tile again
+Renderer=رینڈرر
+;Renderer
+Rendering=رینڈر ہو رہا ہے...
+;Rendering...
 RenderingNow=ابھی رینڈر ہو رہا ہے
 ;rendering now
 RenderingSliceOf=ٹکڑا رینڈر ہو رہا ہے: {} از {}
 ;Rendering slice: {} of {}
+RendersBothEyesWithTheDistances=اسٹیریو ٹیب کے فاصلوں اور کراس آئی ترتیب کے ساتھ دونوں آنکھیں رینڈر کرتا ہے
+;Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
 RendersTheFixedBenchmarkSceneInteger=مقررہ بینچ مارک منظر (Integer Power، 640 x 512، 120 تکرار، مرکزی پاس) کو پروسیسر اور گرافکس کارڈ پر رینڈر کرتا ہے تاکہ مختلف کمپیوٹروں کے نتائج کا موازنہ ہو سکے۔ متن جوں کا توں پوسٹ کریں۔
 ;Renders the fixed benchmark scene (Integer Power, 640 x 512, 120 iterations, the main pass) on the processor and on the graphics card, so results from different computers compare. Post the text as it is.
 RendersTheMiddleOfThePicture=تصویر کے درمیان کو صرف مرکزی پاس سے تین قدم ترتیبات پر رینڈر کرتا ہے اور ہر ایک میں دھبے اور سوراخ گنتا ہے۔ تجویز کردہ ترتیب منظر پر لاگو کی جا سکتی ہے۔
@@ -3297,6 +3345,8 @@ SSAO24=SSAO24
 ;SSAO24
 SSAO24r=SSAO24r
 ;SSAO24r
+SamplesMillions=سیمپل (ملین)
+;Samples (millions)
 SartTheMainRenderingOfThe=تصویر کی مرکزی رینڈرنگ شروع کریں۔
 ;Sart the main rendering of the image.
 Saturation=سیچوریشن
@@ -3351,6 +3401,8 @@ SavePic=تصویر محفوظ
 ;Save pic
 SavePicture=تصویر محفوظ کریں:
 ;Save picture:
+SavePicture2=تصویر محفوظ کریں...
+;Save picture...
 SaveProject=پروجیکٹ محفوظ کریں
 ;Save project
 SaveStereoSettings=اسٹیریو ترتیبات محفوظ کریں
@@ -3597,6 +3649,10 @@ SmoothSolidWithEdges=کناروں کے ساتھ ہموار ٹھوس
 ;Smooth Solid with Edges
 SoftClipping=نرم کلپنگ:
 ;Soft clipping:
+SoftDepthKeepsTheFlameSee=نرم گہرائی شعلے کو آر پار نظر آنے والا رکھتی ہے مگر دکھاتی ہے کہ کون سی سطح آگے ہے
+;Soft depth keeps the flame see-through but shows which surface is in front
+SoftDepthRecommended=نرم گہرائی (تجویز کردہ)
+;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=سخت سایوں کو نرم کرتا ہے۔ قدر روشنی کے منبع کے سائز کے لحاظ سے ہے، بڑی قدر سے سایہ نرم ہوتا ہے۔
 ;Softens the hard shadows. The value is relative to the size of the lightsource, a bigger value leads to a softer shadow.
 SofterHS=نرم H.S.
@@ -3671,8 +3727,12 @@ Stereo=اسٹیریو
 ;Stereo
 StereoComposingPreview=اسٹیریو: پیش منظر بن رہا ہے
 ;stereo: composing preview
+StereoCurrentSettings=اسٹیریو (موجودہ ترتیبات)
+;Stereo (current settings)
 StereoPairsCannotBeRenderedWith=اسٹیریو جوڑے ٹائلز کے ساتھ رینڈر نہیں ہو سکتے۔ پہلے ٹائلنگ بند کریں۔
 ;Stereo pairs cannot be rendered with tiles. Turn tiling off first.
+StereoPointsInS=اسٹیریو {}: {} نقطے، {} سیکنڈ میں
+;Stereo {}: {} points in {} s
 StereoRenderingLeftEye=اسٹیریو: بائیں آنکھ رینڈر ہو رہی ہے
 ;stereo: rendering left eye
 StereoRenderingRightEye=اسٹیریو: دائیں آنکھ رینڈر ہو رہی ہے
@@ -3695,6 +3755,8 @@ StopRenderingTheAnimation=اینیمیشن کی رینڈرنگ روکیں۔
 ;Stop rendering the animation.
 StopTheCurrentCalculation=موجودہ حساب روکیں۔
 ;Stop the current calculation.
+Stopped=روک دیا گیا۔
+;Stopped.
 Stopping=روکا جا رہا ہے...
 ;Stopping...
 StoppingThisComputerFinishesThePart=روکا جا رہا ہے: یہ کمپیوٹر وہ حصہ مکمل کرتا ہے جو رینڈر کر رہا ہے
@@ -4099,6 +4161,8 @@ TransparencyIntensity=شفافیت کی شدت
 ;Transparency intensity
 TransparencySpecular=شفافیت + اسپیکولر
 ;Transparency + Specular
+Transparent=شفاف
+;Transparent
 TransparentBackground=شفاف پس منظر
 ;Transparent background
 TrigonometricFunctions={ مثلثیاتی فنکشنز }
@@ -4421,38 +4485,3 @@ Zpos=Zpos
 ;Zpos
 Zrot=Zrot
 ;Zrot
-
-[Labels]
-; Not translated yet (shown in English): remove the ";" and translate
-;AutoRecommended=Auto (recommended)
-;DIFSDensityFlame=dIFS Density Flame
-;DIFSDensityFlameNeedsADIFS=dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
-;DIFSDepthHandling=dIFS depth handling
-;DIFSThickness=dIFS thickness
-;DepthColour=Depth colour
-;DrawsTheSceneAsGlowingLight=Draws the scene as glowing light instead of a solid surface (experimental)
-;DrawsTheSceneAsGlowingLight2=Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
-;Filter=Filter
-;Flame=Flame...
-;FlameExperimental=Flame (experimental)
-;FlameRenderFailed=Flame render failed: {}
-;MoreSamplesShowMoreDetailAnd=More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
-;N0IsAutomaticOtherwiseAPart=0 is automatic; otherwise a part of the visible height.
-;OpaqueDepth=Opaque depth
-;OrbitFlame=Orbit Flame
-;PaletteShiftDegrees=Palette shift (degrees)
-;PictureSizePerEye=Picture size (per eye)
-;PointRadiusInPixelsSmallerIs=Point radius in pixels: smaller is sharper, larger is smoother
-;PointsInS={}: {} points in {} s
-;Render=Render
-;Renderer=Renderer
-;Rendering=Rendering...
-;RendersBothEyesWithTheDistances=Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
-;SamplesMillions=Samples (millions)
-;SavePicture2=Save picture...
-;SoftDepthKeepsTheFlameSee=Soft depth keeps the flame see-through but shows which surface is in front
-;SoftDepthRecommended=Soft depth (recommended)
-;StereoCurrentSettings=Stereo (current settings)
-;StereoPointsInS=Stereo {}: {} points in {} s
-;Stopped=Stopped.
-;Transparent=Transparent

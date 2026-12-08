@@ -323,6 +323,8 @@ Author2=作者
 ;Author
 Auto=自動
 ;Auto
+AutoRecommended=自動 (推奨)
+;Auto (recommended)
 AutoRenderAllFollowingTiles=以降のタイルをすべて自動レンダリング
 ;Auto render all following tiles
 AutoSavingTheM3cFile=m3cファイルを自動保存:
@@ -941,8 +943,16 @@ DFog=d.フォグ
 ;d.Fog
 DIFS=dIFS
 ;dIFS
+DIFSDensityFlame=dIFS 密度フレイム
+;dIFS Density Flame
+DIFSDensityFlameNeedsADIFS=dIFS 密度フレイムには dIFS 形状が必要です。この数式では「自動」か「オービットフレイム」を選んでください。
+;dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
+DIFSDepthHandling=dIFS の深度処理
+;dIFS depth handling
 DIFSShapes=dIFS 形状
 ;dIFS shapes
+DIFSThickness=dIFS の厚さ
+;dIFS thickness
 DIFSTransformations=dIFS 変換
 ;dIFS transformations
 DOUBLEIMAGESIZE=画像サイズ2倍
@@ -1027,6 +1037,8 @@ Depth=深度
 ;Depth
 DepthColon=深度:
 ;Depth:
+DepthColour=深度の色
+;Depth colour
 DepthGradientFunctionWorksOnlyIf=深度グラデーション関数です。「オブジェクト基準」が無効のときのみ機能します。
 ;Depth gradient function, works only if not 'Relative to object'.
 DepthOfField=\s被写界深度
@@ -1149,6 +1161,10 @@ DownscaleDiffuseKeepReflections=拡散を縮小し、反射は維持
 ;Downscale diffuse, keep reflections
 DownscaleSpecular=スペキュラを縮小
 ;Downscale specular
+DrawsTheSceneAsGlowingLight=シーンを固体の表面ではなく、光る光として描画します (実験的)
+;Draws the scene as glowing light instead of a solid surface (experimental)
+DrawsTheSceneAsGlowingLight2=シーンを固体の表面ではなく、光る光として描画します。オービットフレイムは数式の点がたどる軌跡 (3D の Buddhabrot) を描き、dIFS 密度フレイムは dIFS 形状のまわりに光る殻を描きます。「自動」はシーンに合う方を選びます。
+;Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
 DropTheLoosePiecesSmallerThan=最大の部分の三角形数に対してこの割合（パーセント）より小さい離れた部分を捨てます。0 ですべて残します
 ;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 DrosteEffect=ドロステ効果
@@ -1331,6 +1347,8 @@ Filmic=フィルミック
 ;Filmic
 FilmicToneMappingBrightLightRolls=フィルミックトーンマッピング: 明るい光が真っ白に飛ばず、柔らかく収まります
 ;Filmic tone mapping: bright light rolls off softly instead of turning flat white
+Filter=フィルター
+;Filter
 FilterNewPicturesAutomatically=新しい画像を自動的にフィルタ
 ;Filter new pictures automatically
 FilterNow=今フィルタ
@@ -1371,6 +1389,12 @@ FitLeftRightBorders=左右の端を合わせる
 ;Fit left+right borders
 FixedZoomAndSteps=ズームと歩幅を固定
 ;Fixed zoom and steps
+Flame=フレイム...
+;Flame...
+FlameExperimental=フレイム (実験的)
+;Flame (experimental)
+FlameRenderFailed=フレイムのレンダリングに失敗しました: {}
+;Flame render failed: {}
 FlatSolid=フラットソリッド
 ;Flat Solid
 FlatSolidWithEdges=フラットソリッド+エッジ
@@ -2403,6 +2427,8 @@ MonteCarloRendering2=モンテカルロレンダリング\s
 ;Monte carlo rendering\s
 MoreOptionsSendParasToMain=その他の設定: パラメータをメインへ送り、調整して取り込みます。
 ;More options: send paras to main, adjust and import.
+MoreSamplesShowMoreDetailAnd=サンプルが多いほど細部が増え、ノイズが減ります。画像はここに表示され、メインウィンドウの画像はそのままです。
+;More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
 MotionBlur=ブラー:
 ;Motion blur:
 MotionBlurThePicturesAveragedFor=モーションブラー: 各フレームで平均する画像の数。動くものがぶれます (1 = オフ)。レンダリングにはその倍数の時間がかかります
@@ -2441,6 +2467,8 @@ Mutation=変異 {}
 ;Mutation {}
 MutationType=変異の種類
 ;Mutation type
+N0IsAutomaticOtherwiseAPart=0 は自動、それ以外は見えている高さに対する割合です。
+;0 is automatic; otherwise a part of the visible height.
 N0No255FullTransparency=0: なし、255: 完全に透明
 ;0: no, 255: Full transparency
 N0Of1Formulas={1} 個中 {0} 個の数式
@@ -2719,6 +2747,8 @@ OnlyToTheActualKeyframe=現在のキーフレームのみに適用
 ;Only to the actual keyframe
 OnlyWorkingIfSmoothNormalsWas=計算時に「スムーズ法線」が 0 より大きく設定されていた場合のみ機能します。
 ;Only working if 'Smooth normals' was set bigger than zero on calculation.
+OpaqueDepth=不透明の深度
+;Opaque depth
 Open=開く
 ;Open
 Open2=開く(&O)
@@ -2801,6 +2831,8 @@ OrMousewheel=(またはマウスホイール)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// それは最上位の符号ビットで指定されます。
 ;// or negative, which is specified in the high-order, sign bit.
+OrbitFlame=オービットフレイム
+;Orbit Flame
 OrbitTrapMindistTo0=オービットトラップ (0 への最小距離)
 ;Orbit trap (mindist. to 0)
 Orig=原作:
@@ -2863,6 +2895,8 @@ PaintingAPreview=プレビューを描画中
 ;painting a preview
 PaintsThePictureAgainWithThe=ここで設定した雲で画像を描き直します
 ;Paints the picture again with the clouds as set here
+PaletteShiftDegrees=パレットのシフト (度)
+;Palette shift (degrees)
 Pano=パノラマ
 ;pano.
 PanoramaModeTheFOVIsChoosen=パノラマモード:\n- FOV は自動的に選ばれます\n- 環境シャドウには 24bit SSAO または DEAO を使ってください\n- 2:1 のアスペクト比を推奨しますが、必須ではありません。
@@ -2913,6 +2947,8 @@ Picture=画像
 ;picture
 PictureJPEG=画像 (JPEG)
 ;Picture (JPEG)
+PictureSizePerEye=画像サイズ (片目)
+;Picture size (per eye)
 Pictures=画像
 ;pictures
 PicturesAndFilesTheAssistantMakes=アシスタントが作った画像とファイルは {} に保存され、何も削除されません。4K より大きい画像はあなたの同意があったときだけ作られ、計算は 10 分で止まります。アシスタントの操作はすべてログに残ります。
@@ -2931,10 +2967,14 @@ Png=Png
 ;Png
 PngPar=png パラ:
 ;png par:
+PointRadiusInPixelsSmallerIs=点の半径 (ピクセル): 小さいほどシャープ、大きいほどなめらか
+;Point radius in pixels: smaller is sharper, larger is smoother
 Points=点
 ;Points
 PointsColor=点の色
 ;Points color
+PointsInS={}: {} 点 ({} 秒)
+;{}: {} points in {} s
 PortableGrayMap=Portable Gray Map
 ;Portable Gray Map
 PortableNetworkGraphic=Portable Network Graphic
@@ -3155,6 +3195,8 @@ Remove=削除
 ;Remove
 RemoveThisFormulaFromTheLocal=この数式をローカルの appdata フォルダーから削除
 ;Remove this formula from the local appdata folder
+Render=レンダリング
+;Render
 RenderAllTilesIncludedInThe=次の行に含まれるタイルをすべてレンダリング:
 ;Render all tiles included in the lines:
 RenderBothEyeImagesAndShow=両眼の画像を描画し、保存せずに並列ステレオプレビューを表示します。
@@ -3187,10 +3229,16 @@ RenderThisTile=このタイルをレンダリング
 ;Render this tile
 RenderThisTileAgain=このタイルを再レンダリング
 ;Render this tile again
+Renderer=レンダラー
+;Renderer
+Rendering=レンダリング中...
+;Rendering...
 RenderingNow=レンダリング中
 ;rendering now
 RenderingSliceOf=スライスをレンダリング中: {} / {}
 ;Rendering slice: {} of {}
+RendersBothEyesWithTheDistances=ステレオタブの距離と交差法の設定で両目をレンダリングします
+;Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
 RendersTheFixedBenchmarkSceneInteger=固定のベンチマークシーン（Integer Power、640 x 512、60 反復、メインパス）をプロセッサとグラフィックカードでレンダリングし、別のコンピュータの結果と比べられるようにします。テキストはそのまま投稿してください。
 ;Renders the fixed benchmark scene (Integer Power, 640 x 512, 120 iterations, the main pass) on the processor and on the graphics card, so results from different computers compare. Post the text as it is.
 RendersTheMiddleOfThePicture=画像の中央をメインパスだけで 3 つのステップ設定でレンダリングし、それぞれの斑点と穴を数えます。推奨設定はシーンに適用できます。
@@ -3297,6 +3345,8 @@ SSAO24=SSAO24
 ;SSAO24
 SSAO24r=SSAO24r
 ;SSAO24r
+SamplesMillions=サンプル数 (百万)
+;Samples (millions)
 SartTheMainRenderingOfThe=画像のメインレンダリングを開始します。
 ;Sart the main rendering of the image.
 Saturation=彩度
@@ -3351,6 +3401,8 @@ SavePic=画像保存
 ;Save pic
 SavePicture=画像を保存:
 ;Save picture:
+SavePicture2=画像を保存...
+;Save picture...
 SaveProject=プロジェクトを保存
 ;Save project
 SaveStereoSettings=ステレオ設定を保存
@@ -3597,6 +3649,10 @@ SmoothSolidWithEdges=スムーズソリッド+エッジ
 ;Smooth Solid with Edges
 SoftClipping=ソフトクリッピング:
 ;Soft clipping:
+SoftDepthKeepsTheFlameSee=ソフト深度ではフレイムは透けたまま、どの面が手前かが分かります
+;Soft depth keeps the flame see-through but shows which surface is in front
+SoftDepthRecommended=ソフト深度 (推奨)
+;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=ハードシャドウを柔らかくします。値は光源のサイズに対する相対値で、大きいほど影が柔らかくなります。
 ;Softens the hard shadows. The value is relative to the size of the lightsource, a bigger value leads to a softer shadow.
 SofterHS=より柔らかいH.S.
@@ -3671,8 +3727,12 @@ Stereo=ステレオ
 ;Stereo
 StereoComposingPreview=ステレオ: プレビューを合成中
 ;stereo: composing preview
+StereoCurrentSettings=ステレオ (現在の設定)
+;Stereo (current settings)
 StereoPairsCannotBeRenderedWith=ステレオペアはタイルでレンダリングできません。先にタイリングをオフにしてください。
 ;Stereo pairs cannot be rendered with tiles. Turn tiling off first.
+StereoPointsInS=ステレオ {}: {} 点 ({} 秒)
+;Stereo {}: {} points in {} s
 StereoRenderingLeftEye=ステレオ: 左目をレンダリング中
 ;stereo: rendering left eye
 StereoRenderingRightEye=ステレオ: 右目をレンダリング中
@@ -3695,6 +3755,8 @@ StopRenderingTheAnimation=アニメーションのレンダリングを停止し
 ;Stop rendering the animation.
 StopTheCurrentCalculation=現在の計算を停止します。
 ;Stop the current calculation.
+Stopped=停止しました。
+;Stopped.
 Stopping=停止しています...
 ;Stopping...
 StoppingThisComputerFinishesThePart=停止中: このコンピュータはレンダリング中の部分を仕上げます
@@ -4099,6 +4161,8 @@ TransparencyIntensity=透明の強さ
 ;Transparency intensity
 TransparencySpecular=透明 + 鏡面
 ;Transparency + Specular
+Transparent=透明
+;Transparent
 TransparentBackground=透明な背景
 ;Transparent background
 TrigonometricFunctions={ 三角関数 }
@@ -4467,38 +4531,3 @@ Label11.Caption = 反復回数の
 
 [PostProForm]
 RadioGroup2.Caption = 計算方法
-
-[Labels]
-; Not translated yet (shown in English): remove the ";" and translate
-;AutoRecommended=Auto (recommended)
-;DIFSDensityFlame=dIFS Density Flame
-;DIFSDensityFlameNeedsADIFS=dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
-;DIFSDepthHandling=dIFS depth handling
-;DIFSThickness=dIFS thickness
-;DepthColour=Depth colour
-;DrawsTheSceneAsGlowingLight=Draws the scene as glowing light instead of a solid surface (experimental)
-;DrawsTheSceneAsGlowingLight2=Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
-;Filter=Filter
-;Flame=Flame...
-;FlameExperimental=Flame (experimental)
-;FlameRenderFailed=Flame render failed: {}
-;MoreSamplesShowMoreDetailAnd=More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
-;N0IsAutomaticOtherwiseAPart=0 is automatic; otherwise a part of the visible height.
-;OpaqueDepth=Opaque depth
-;OrbitFlame=Orbit Flame
-;PaletteShiftDegrees=Palette shift (degrees)
-;PictureSizePerEye=Picture size (per eye)
-;PointRadiusInPixelsSmallerIs=Point radius in pixels: smaller is sharper, larger is smoother
-;PointsInS={}: {} points in {} s
-;Render=Render
-;Renderer=Renderer
-;Rendering=Rendering...
-;RendersBothEyesWithTheDistances=Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
-;SamplesMillions=Samples (millions)
-;SavePicture2=Save picture...
-;SoftDepthKeepsTheFlameSee=Soft depth keeps the flame see-through but shows which surface is in front
-;SoftDepthRecommended=Soft depth (recommended)
-;StereoCurrentSettings=Stereo (current settings)
-;StereoPointsInS=Stereo {}: {} points in {} s
-;Stopped=Stopped.
-;Transparent=Transparent

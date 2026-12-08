@@ -323,6 +323,8 @@ Author2=المؤلف
 ;Author
 Auto=تلقائي
 ;Auto
+AutoRecommended=تلقائي (موصى به)
+;Auto (recommended)
 AutoRenderAllFollowingTiles=تصيير كل البلاطات التالية تلقائيًا
 ;Auto render all following tiles
 AutoSavingTheM3cFile=حفظ ملف m3c تلقائيًا:
@@ -941,8 +943,16 @@ DFog=ضباب d.
 ;d.Fog
 DIFS=dIFS
 ;dIFS
+DIFSDensityFlame=لهب كثافة dIFS
+;dIFS Density Flame
+DIFSDensityFlameNeedsADIFS=لهب كثافة dIFS يحتاج إلى شكل dIFS. اختر «تلقائي» أو «لهب المدار» لهذه الصيغة.
+;dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
+DIFSDepthHandling=معالجة العمق في dIFS
+;dIFS depth handling
 DIFSShapes=أشكال dIFS
 ;dIFS shapes
+DIFSThickness=سماكة dIFS
+;dIFS thickness
 DIFSTransformations=تحويلات dIFS
 ;dIFS transformations
 DOUBLEIMAGESIZE=مضاعفة حجم الصورة
@@ -1027,6 +1037,8 @@ Depth=العمق
 ;Depth
 DepthColon=العمق:
 ;Depth:
+DepthColour=لون العمق
+;Depth colour
 DepthGradientFunctionWorksOnlyIf=دالة تدرج العمق، تعمل فقط إن لم يكن «نسبةً إلى الجسم» مفعّلًا.
 ;Depth gradient function, works only if not 'Relative to object'.
 DepthOfField=\sعمق الميدان
@@ -1149,6 +1161,10 @@ DownscaleDiffuseKeepReflections=تصغير الانتشاري، والإبقاء
 ;Downscale diffuse, keep reflections
 DownscaleSpecular=تصغير اللمعان
 ;Downscale specular
+DrawsTheSceneAsGlowingLight=يرسم المشهد كضوء متوهج بدلًا من سطح صلب (تجريبي)
+;Draws the scene as glowing light instead of a solid surface (experimental)
+DrawsTheSceneAsGlowingLight2=يرسم المشهد كضوء متوهج بدلًا من سطح صلب. لهب المدار يرسم المسارات التي تقطعها نقاط الصيغة (Buddhabrot ثلاثي الأبعاد)؛ ولهب كثافة dIFS يرسم غلافًا متوهجًا حول شكل dIFS. «تلقائي» يختار الأنسب للمشهد.
+;Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
 DropTheLoosePiecesSmallerThan=إسقاط القطع المنفصلة الأصغر من هذه النسبة من مثلثات أكبر قطعة (بالمئة)؛ 0 يبقي الكل
 ;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 DrosteEffect=تأثير دروستة
@@ -1331,6 +1347,8 @@ Filmic=سينمائي
 ;Filmic
 FilmicToneMappingBrightLightRolls=تعيين درجات سينمائي: يخفت الضوء الساطع بلطف بدلاً من أن يصير أبيض مسطحاً
 ;Filmic tone mapping: bright light rolls off softly instead of turning flat white
+Filter=مرشح
+;Filter
 FilterNewPicturesAutomatically=ترشيح الصور الجديدة تلقائيًا
 ;Filter new pictures automatically
 FilterNow=ترشيح الآن
@@ -1371,6 +1389,12 @@ FitLeftRightBorders=ملاءمة الحدين الأيسر والأيمن
 ;Fit left+right borders
 FixedZoomAndSteps=تكبير وخطوات ثابتة
 ;Fixed zoom and steps
+Flame=اللهب...
+;Flame...
+FlameExperimental=اللهب (تجريبي)
+;Flame (experimental)
+FlameRenderFailed=فشل تصيير اللهب: {}
+;Flame render failed: {}
 FlatSolid=مصمت مسطح
 ;Flat Solid
 FlatSolidWithEdges=مصمت مسطح مع الحواف
@@ -2403,6 +2427,8 @@ MonteCarloRendering2=تصيير Monte Carlo\s
 ;Monte carlo rendering\s
 MoreOptionsSendParasToMain=خيارات أكثر: إرسال المعاملات إلى الرئيسي، والضبط والاستيراد.
 ;More options: send paras to main, adjust and import.
+MoreSamplesShowMoreDetailAnd=كلما زادت العينات ظهرت تفاصيل أكثر وضجيج أقل. تظهر الصورة هنا؛ وتحتفظ النافذة الرئيسية بصورتها الخاصة.
+;More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
 MotionBlur=ضبابية الحركة:
 ;Motion blur:
 MotionBlurThePicturesAveragedFor=ضبابية الحركة: عدد الصور التي يُؤخذ متوسطها لكل إطار، فيتلطخ ما يتحرك (1 = إيقاف)؛ يستغرق الحساب أطول بالعدد نفسه من المرات
@@ -2441,6 +2467,8 @@ Mutation=الطفرة {}
 ;Mutation {}
 MutationType=نوع الطفرة
 ;Mutation type
+N0IsAutomaticOtherwiseAPart=0 يعني تلقائي؛ وإلا فجزء من الارتفاع المرئي.
+;0 is automatic; otherwise a part of the visible height.
 N0No255FullTransparency=0: لا، 255: شفافية كاملة
 ;0: no, 255: Full transparency
 N0Of1Formulas={0} من {1} صيغة
@@ -2719,6 +2747,8 @@ OnlyToTheActualKeyframe=إلى الإطار المفتاحي الحالي فقط
 ;Only to the actual keyframe
 OnlyWorkingIfSmoothNormalsWas=يعمل فقط إذا ضُبط «تنعيم العموديات» على أكبر من صفر عند الحساب.
 ;Only working if 'Smooth normals' was set bigger than zero on calculation.
+OpaqueDepth=العمق المعتم
+;Opaque depth
 Open=فتح
 ;Open
 Open2=فتح
@@ -2801,6 +2831,8 @@ OrMousewheel=(أو عجلة الفأرة)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// أو سالبة، ويحدد ذلك بت الإشارة ذو الرتبة العليا.
 ;// or negative, which is specified in the high-order, sign bit.
+OrbitFlame=لهب المدار
+;Orbit Flame
 OrbitTrapMindistTo0=مصيدة المدار (أدنى مسافة إلى 0)
 ;Orbit trap (mindist. to 0)
 Orig=الأصل:
@@ -2863,6 +2895,8 @@ PaintingAPreview=جارٍ رسم معاينة
 ;painting a preview
 PaintsThePictureAgainWithThe=يرسم الصورة من جديد بالسحب كما ضُبطت هنا
 ;Paints the picture again with the clouds as set here
+PaletteShiftDegrees=إزاحة لوحة الألوان (درجات)
+;Palette shift (degrees)
 Pano=بانوراما
 ;pano.
 PanoramaModeTheFOVIsChoosen=وضع البانوراما:\n- يُختار FOV تلقائيًا\n- استخدم SSAO بـ 24 بت أو DEAO للظلال المحيطية\n- يُنصح بنسبة أبعاد 2:1، لكنها ليست ضرورية.
@@ -2913,6 +2947,8 @@ Picture=صورة
 ;picture
 PictureJPEG=الصورة (JPEG)
 ;Picture (JPEG)
+PictureSizePerEye=حجم الصورة (لكل عين)
+;Picture size (per eye)
 Pictures=صور
 ;pictures
 PicturesAndFilesTheAssistantMakes=الصور والملفات التي يصنعها المساعد توضع في {}؛ ولا يُحذف شيء. الصور الأكبر من 4K لا تُصنع إلا بعد موافقتك، ويتوقف الحساب بعد 10 دقائق. وكل ما يفعله مدوّن في السجل.
@@ -2931,10 +2967,14 @@ Png=Png
 ;Png
 PngPar=معاملات png:
 ;png par:
+PointRadiusInPixelsSmallerIs=نصف قطر النقطة بالبكسل: الأصغر أحدّ، والأكبر أنعم
+;Point radius in pixels: smaller is sharper, larger is smoother
 Points=نقاط
 ;Points
 PointsColor=لون النقاط
 ;Points color
+PointsInS={}: {} نقطة في {} ث
+;{}: {} points in {} s
 PortableGrayMap=Portable Gray Map
 ;Portable Gray Map
 PortableNetworkGraphic=Portable Network Graphic
@@ -3155,6 +3195,8 @@ Remove=إزالة
 ;Remove
 RemoveThisFormulaFromTheLocal=إزالة هذه الصيغة من مجلد appdata المحلي
 ;Remove this formula from the local appdata folder
+Render=تصيير
+;Render
 RenderAllTilesIncludedInThe=تصيير كل البلاطات المضمنة في الأسطر:
 ;Render all tiles included in the lines:
 RenderBothEyeImagesAndShow=تصيير صورتي العينين وعرض معاينة مجسمة متجاورة دون حفظها.
@@ -3187,10 +3229,16 @@ RenderThisTile=تصيير هذه البلاطة
 ;Render this tile
 RenderThisTileAgain=تصيير هذه البلاطة مرة أخرى
 ;Render this tile again
+Renderer=المصيِّر
+;Renderer
+Rendering=جارٍ التصيير...
+;Rendering...
 RenderingNow=يجري التصيير الآن
 ;rendering now
 RenderingSliceOf=جارٍ تصيير الشريحة: {} من {}
 ;Rendering slice: {} of {}
+RendersBothEyesWithTheDistances=يصيّر العينين معًا بمسافات تبويب المجسم وإعداد العينين المتقاطعتين
+;Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
 RendersTheFixedBenchmarkSceneInteger=يرسم مشهد الاختبار الثابت (Integer Power، 640 × 512، 120 تكراراً، المرحلة الرئيسية) على المعالج وبطاقة الرسوميات، لتُقارن نتائج الحواسيب المختلفة. انشر النص كما هو.
 ;Renders the fixed benchmark scene (Integer Power, 640 x 512, 120 iterations, the main pass) on the processor and on the graphics card, so results from different computers compare. Post the text as it is.
 RendersTheMiddleOfThePicture=يرسم وسط الصورة بالمرحلة الرئيسية وحدها تحت ثلاثة إعدادات للخطوة ويعدّ البقع والثقوب في كل منها. يمكن تطبيق الإعداد الموصى به على المشهد.
@@ -3297,6 +3345,8 @@ SSAO24=SSAO24
 ;SSAO24
 SSAO24r=SSAO24r
 ;SSAO24r
+SamplesMillions=العينات (بالملايين)
+;Samples (millions)
 SartTheMainRenderingOfThe=بدء التصيير الرئيسي للصورة.
 ;Sart the main rendering of the image.
 Saturation=التشبع
@@ -3351,6 +3401,8 @@ SavePic=حفظ الصورة
 ;Save pic
 SavePicture=حفظ الصورة:
 ;Save picture:
+SavePicture2=حفظ الصورة...
+;Save picture...
 SaveProject=حفظ المشروع
 ;Save project
 SaveStereoSettings=حفظ إعدادات المجسم
@@ -3597,6 +3649,10 @@ SmoothSolidWithEdges=مصمت ناعم مع الحواف
 ;Smooth Solid with Edges
 SoftClipping=قص ناعم:
 ;Soft clipping:
+SoftDepthKeepsTheFlameSee=العمق الناعم يُبقي اللهب شفافًا لكنه يُظهر أي سطح في الأمام
+;Soft depth keeps the flame see-through but shows which surface is in front
+SoftDepthRecommended=عمق ناعم (موصى به)
+;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=ينعّم الظلال الحادة. القيمة نسبية إلى حجم مصدر الضوء، والقيمة الأكبر تعطي ظلًّا أنعم.
 ;Softens the hard shadows. The value is relative to the size of the lightsource, a bigger value leads to a softer shadow.
 SofterHS=H.S. أنعم
@@ -3671,8 +3727,12 @@ Stereo=مجسم
 ;Stereo
 StereoComposingPreview=مجسم: جارٍ تركيب المعاينة
 ;stereo: composing preview
+StereoCurrentSettings=مجسم (الإعدادات الحالية)
+;Stereo (current settings)
 StereoPairsCannotBeRenderedWith=لا يمكن تصيير الأزواج المجسمة بالبلاطات. أطفئ البلاطات أولًا.
 ;Stereo pairs cannot be rendered with tiles. Turn tiling off first.
+StereoPointsInS=مجسم {}: {} نقطة في {} ث
+;Stereo {}: {} points in {} s
 StereoRenderingLeftEye=مجسم: جارٍ تصيير العين اليسرى
 ;stereo: rendering left eye
 StereoRenderingRightEye=مجسم: جارٍ تصيير العين اليمنى
@@ -3695,6 +3755,8 @@ StopRenderingTheAnimation=إيقاف تصيير التحريك.
 ;Stop rendering the animation.
 StopTheCurrentCalculation=إيقاف الحساب الحالي.
 ;Stop the current calculation.
+Stopped=تم الإيقاف.
+;Stopped.
 Stopping=جارٍ الإيقاف...
 ;Stopping...
 StoppingThisComputerFinishesThePart=جارٍ الإيقاف: يُنهي هذا الحاسوب الجزء الذي يصيّره
@@ -4099,6 +4161,8 @@ TransparencyIntensity=شدة الشفافية
 ;Transparency intensity
 TransparencySpecular=الشفافية + اللمعان
 ;Transparency + Specular
+Transparent=شفاف
+;Transparent
 TransparentBackground=خلفية شفافة
 ;Transparent background
 TrigonometricFunctions={ الدوال المثلثية }
@@ -4421,38 +4485,3 @@ Zpos=موضع Z
 ;Zpos
 Zrot=دوران Z
 ;Zrot
-
-[Labels]
-; Not translated yet (shown in English): remove the ";" and translate
-;AutoRecommended=Auto (recommended)
-;DIFSDensityFlame=dIFS Density Flame
-;DIFSDensityFlameNeedsADIFS=dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
-;DIFSDepthHandling=dIFS depth handling
-;DIFSThickness=dIFS thickness
-;DepthColour=Depth colour
-;DrawsTheSceneAsGlowingLight=Draws the scene as glowing light instead of a solid surface (experimental)
-;DrawsTheSceneAsGlowingLight2=Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
-;Filter=Filter
-;Flame=Flame...
-;FlameExperimental=Flame (experimental)
-;FlameRenderFailed=Flame render failed: {}
-;MoreSamplesShowMoreDetailAnd=More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
-;N0IsAutomaticOtherwiseAPart=0 is automatic; otherwise a part of the visible height.
-;OpaqueDepth=Opaque depth
-;OrbitFlame=Orbit Flame
-;PaletteShiftDegrees=Palette shift (degrees)
-;PictureSizePerEye=Picture size (per eye)
-;PointRadiusInPixelsSmallerIs=Point radius in pixels: smaller is sharper, larger is smoother
-;PointsInS={}: {} points in {} s
-;Render=Render
-;Renderer=Renderer
-;Rendering=Rendering...
-;RendersBothEyesWithTheDistances=Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
-;SamplesMillions=Samples (millions)
-;SavePicture2=Save picture...
-;SoftDepthKeepsTheFlameSee=Soft depth keeps the flame see-through but shows which surface is in front
-;SoftDepthRecommended=Soft depth (recommended)
-;StereoCurrentSettings=Stereo (current settings)
-;StereoPointsInS=Stereo {}: {} points in {} s
-;Stopped=Stopped.
-;Transparent=Transparent
