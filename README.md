@@ -7,7 +7,7 @@
 <!-- languages:end -->
 
 <!-- latest:start -->
-**Latest release: [v0.3.24](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.24)** (7 Dec 2026, 20:03 UTC) · [Download](#download) · [What's new](docs/UPDATES.md)
+**Latest release: [v0.3.25](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.25)** (8 Dec 2026, 08:42 UTC) · [Download](#download) · [What's new](docs/UPDATES.md)
 <!-- latest:end -->
 
 mb3d-rs is [Mandelbulb3D](https://github.com/thargor6/mb3d) (MB3D), the
@@ -1566,6 +1566,33 @@ Each commit links to its full description and code on GitHub; the downloads
 of a release are on its page. Times are in UTC.
 
 <!-- updates:start -->
+### [v0.3.25](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.25) · 8 Dec 2026, 08:42 UTC
+
+| Commit | What it does |
+|---|---|
+| [`3c6c535`](https://github.com/thr32423/mb3d-rs/commit/3c6c53508b6b69d1bb18922c05b41d5eeee3af2a) | Version number and release notes of this release |
+| [`790897c`](https://github.com/thr32423/mb3d-rs/commit/790897cfac5d22088e64771b38d016a075b5a70a) | Flame renamed Glow points: it draws the scene as glowing points, not fractal flames (no chaos game, no variations). Modes Orbit trails (3D Buddhabrot) and dIFS glow shell, commands mb3d orbit-trails and mb3d glow-shell; labels in all 18 languages, README and its translations |
+| [`8f9e40e`](https://github.com/thr32423/mb3d-rs/commit/8f9e40e921744387343a2f769ff5c4d519ee39c0) | Internal tab: buttons 2 px apart so Flame fits where the tab names take four rows (Español, Français, Polski, Tamil...) |
+| [`c22abae`](https://github.com/thr32423/mb3d-rs/commit/c22abae2cd7e046ad414cbf8be03caa80d3a6652) | Flame window texts in all 17 languages, fonts with their new characters |
+| [`ee052c8`](https://github.com/thr32423/mb3d-rs/commit/ee052c851df284729ffffd2b49561205bb1b5a46) | Flame: own preview picture, Stop and live progress, labels, button on the Internal tab |
+| [`31499b2`](https://github.com/thr32423/mb3d-rs/commit/31499b2499ff0ddeb9e8cd07c6c6d90540af89e1) | Remove temporary flame GUI workflow |
+| [`33a0c98`](https://github.com/thr32423/mb3d-rs/commit/33a0c980217e5526448ade3aa0e7849b61827c23) | Temporarily build Windows flame GUI |
+| [`0f3201e`](https://github.com/thr32423/mb3d-rs/commit/0f3201ec6aac3a05819f13c64d5aa8809b91f957) | Expose numeric flame detail and glow controls |
+| [`d96948d`](https://github.com/thr32423/mb3d-rs/commit/d96948d50bce5e36178a2a33c46ce89f7e4520e8) | Document flame renderers as experimental |
+| [`5eec415`](https://github.com/thr32423/mb3d-rs/commit/5eec4159384f176cc28ccaa36b111ed814321194) | Use zero for automatic flame thickness |
+| [`a9f70b4`](https://github.com/thr32423/mb3d-rs/commit/a9f70b43fc83f7cb225b0a429b1726b68cd96c13) | Keep soft density flames translucent |
+| [`d287caa`](https://github.com/thr32423/mb3d-rs/commit/d287caa36308da14819d350a8abbef5015c51bdf) | Sample density flames from visible surfaces |
+| [`f0b19c0`](https://github.com/thr32423/mb3d-rs/commit/f0b19c0201baa07eade9c5d5676d247d8cae3363) | Use solid depth and colours for density flames |
+| [`dbb6245`](https://github.com/thr32423/mb3d-rs/commit/dbb62450930281111591b1bb69c07b7bd23da878) | Add depth occlusion modes to density flames |
+| [`52b76e1`](https://github.com/thr32423/mb3d-rs/commit/52b76e12a4ecbb952b1760ceea5cca3c66511508) | Give stereo flames depth-aware perspective |
+| [`6d73de4`](https://github.com/thr32423/mb3d-rs/commit/6d73de45932938893af9a75562bd7f3c455d6f07) | Add stereo flame previews and fit toolbar button |
+| [`d392490`](https://github.com/thr32423/mb3d-rs/commit/d392490b9b37d0c94afcf54c2a97a062075eda21) | Add native flame rendering dialog |
+| [`e1b5693`](https://github.com/thr32423/mb3d-rs/commit/e1b5693679e10f4d415a98817211e2a6d0d7a7a7) | Add automatic flame tuning presets |
+| [`9de851b`](https://github.com/thr32423/mb3d-rs/commit/9de851b3ba25dd73a71d159e47facf89717ba8a3) | Optimize flame sampling and filtering |
+| [`c9e5150`](https://github.com/thr32423/mb3d-rs/commit/c9e515095ed787aa3797ad0f9058f329de46bb6c) | Add dIFS density flame renderer |
+| [`4bc0b33`](https://github.com/thr32423/mb3d-rs/commit/4bc0b3388ea0c1506ee57f028b28d3efd8308ce5) | Add native orbit flame renderer |
+| [`dcbf003`](https://github.com/thr32423/mb3d-rs/commit/dcbf003370614d50350b971b7a8d9bc24ee67b7b) | README: Updates for v0.3.24 |
+
 ### [v0.3.24](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.24) · 7 Dec 2026, 20:03 UTC
 
 | Commit | What it does |
@@ -1586,27 +1613,7 @@ of a release are on its page. Times are in UTC.
 | [`7c2e521`](https://github.com/thr32423/mb3d-rs/commit/7c2e521a0f98e3af90f0e28d46546fff3fc42a64) | picture panel: a change of lights or colours repaints the program's picture at once, as the Lighting window does |
 | [`3368c18`](https://github.com/thr32423/mb3d-rs/commit/3368c18cf6014b59e6cfeec50e80d84417e7b53f) | README: Updates for v0.3.22 |
 
-### [v0.3.22](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.22) · 1 Dec 2026, 11:41 UTC
-
-| Commit | What it does |
-|---|---|
-| [`e779443`](https://github.com/thr32423/mb3d-rs/commit/e779443f3773b1da8e94599e09e456b442a3bfc5) | remotecheck example needs the gui feature |
-| [`3e33fd7`](https://github.com/thr32423/mb3d-rs/commit/3e33fd7672746c2270de7cfaf1a8959aa268bd60) | Version number and release notes of this release |
-| [`ceeed1e`](https://github.com/thr32423/mb3d-rs/commit/ceeed1e5ba876a67a3243425fa59f4e21e91750a) | README, TECHNICAL: AI assistant sees and changes the open window, linked panel tabs, Monte Carlo, save, animate |
-| [`a75bb87`](https://github.com/thr32423/mb3d-rs/commit/a75bb879ce57acf952d3a944e5898d91efa0a4a2) | mb3d mcp: animate's turntable prefers the fractal's z axis when it points up in the picture (Mandelbulb-like formulas turn around z), and the answer shows the quarter frame too, so a tumble shows |
-| [`8fbaae6`](https://github.com/thr32423/mb3d-rs/commit/8fbaae6aa37b9a065625c02e8a82af6650f403fd) | mb3d mcp: save prefers itself for mb3d files and takes ~ and %USERPROFILE%; animate turns a turntable around the scene's own up (the ground's or clouds' axis, else the fractal axis nearest the picture's up; axis: view/x/y/z), instead of tumbling tilted views |
-| [`293cdd3`](https://github.com/thr32423/mb3d-rs/commit/293cdd3f2cdd57ce5103a570a79e02e438d5cf92) | mb3d mcp: render with montecarlo (path traced, refined to the rays asked for, noise filtered); save (a picture or scene where the user says: png, jpg, m3p, never over a file without overwrite); animate (a flight to another scene or a turntable, as GIF or AVI, frames kept) |
-| [`a1a19fc`](https://github.com/thr32423/mb3d-rs/commit/a1a19fc5814c7d484d40a86bb44f47b73a53bcf9) | picture panel: knows a render from its text also when a note comes first (Claude's desktop app passes no _meta), and keeps the "Linked with Mandelbulb3D" line after a change. Tested in Claude's desktop app on Windows (VM): window changes seen, panel linked both ways (lights, formulas added/renamed/removed), change_scene in_window calculates |
-| [`84580e9`](https://github.com/thr32423/mb3d-rs/commit/84580e9ce57b6e889af0dbd3f1c3f9a2e3d57264) | picture panel: every scene setting (Monte Carlo and More tabs, cutting, stereo, 4D, two objects, DEAO, background options), formulas added and removed, palette and interior colours; parser: [formula N+1] adds a formula, remove_formula = N |
-| [`206c53d`](https://github.com/thr32423/mb3d-rs/commit/206c53d1d1e93d9c43d28991d14cfcea5ddabbf4) | picture panel: the program's settings in tabs (Calculation, Camera, Formulas, Lighting, Coloring, Postprocess, Effects), live both ways with the open window; [light N] and [formula N] sections change one light or formula in place |
-| [`82a4a1c`](https://github.com/thr32423/mb3d-rs/commit/82a4a1cbe8bb20d548f4a5eac7f9230fd09723a1) | picture panel linked with the open window: its sliders and taps go into the program's fields at once (not calculated), and changes made in the program show in the panel (it looks at the window's scene fingerprint about once a second) |
-| [`88d3636`](https://github.com/thr32423/mb3d-rs/commit/88d3636af7d6f7b62228e1aba2d8c798ebe5c2a7) | scene log: what changed in the window in scene keys (not calculated yet, calculated, opened, by the AI assistant); describe_scene window lists what is not calculated; change_scene in_window puts changes into the open window and calculates them |
-| [`8e3a5e5`](https://github.com/thr32423/mb3d-rs/commit/8e3a5e5f9a7164bf550210bfac97d260615dcad0) | mb3d mcp: file "window" is the scene open in the program now, also settings changed there but not calculated; without a window answering, the last calculated picture, with a note saying so |
-| [`4404cca`](https://github.com/thr32423/mb3d-rs/commit/4404cca80b36c54c05efd85391e94d6d1f71b43c) | mcp panel: works with apps that pass no _meta to the panel for the assistant's own calls (Claude's desktop app passes only content and isError there): the kind of result from the call's arguments and the answer's text (the variations' files are listed in it), the slider values read with describe_scene. Tested in Claude's desktop app on Windows: sliders, tap to fly, variations grid, render it, Render full size (the app puts the message into the input for the user to send), Open in Mandelbulb3D, the Navigator's buttons |
-| [`06ac36f`](https://github.com/thr32423/mb3d-rs/commit/06ac36f008a9a0fb98aa250211ae89e291a449d1) | mb3d mcp: the picture panel works in the chat, and Claude can drive the open program. |
-| [`ab445cc`](https://github.com/thr32423/mb3d-rs/commit/ab445cc0e879a35e3ab20e8fc1fd486884390925) | README: Updates for v0.3.21 |
-
-All 135 releases, back to v0.1.0: [the whole list](docs/UPDATES.md).
+All 136 releases, back to v0.1.0: [the whole list](docs/UPDATES.md).
 <!-- updates:end -->
 
 ## For developers

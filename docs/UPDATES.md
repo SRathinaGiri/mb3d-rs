@@ -5,6 +5,33 @@ Every release of mb3d-rs, newest first, with the time it was published
 description and code; the downloads of a release are on its page. Back to
 the [README](../README.md).
 
+## [v0.3.25](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.25) · 8 Dec 2026, 08:42 UTC
+
+| Commit | What it does |
+|---|---|
+| [`3c6c535`](https://github.com/thr32423/mb3d-rs/commit/3c6c53508b6b69d1bb18922c05b41d5eeee3af2a) | Version number and release notes of this release |
+| [`790897c`](https://github.com/thr32423/mb3d-rs/commit/790897cfac5d22088e64771b38d016a075b5a70a) | Flame renamed Glow points: it draws the scene as glowing points, not fractal flames (no chaos game, no variations). Modes Orbit trails (3D Buddhabrot) and dIFS glow shell, commands mb3d orbit-trails and mb3d glow-shell; labels in all 18 languages, README and its translations |
+| [`8f9e40e`](https://github.com/thr32423/mb3d-rs/commit/8f9e40e921744387343a2f769ff5c4d519ee39c0) | Internal tab: buttons 2 px apart so Flame fits where the tab names take four rows (Español, Français, Polski, Tamil...) |
+| [`c22abae`](https://github.com/thr32423/mb3d-rs/commit/c22abae2cd7e046ad414cbf8be03caa80d3a6652) | Flame window texts in all 17 languages, fonts with their new characters |
+| [`ee052c8`](https://github.com/thr32423/mb3d-rs/commit/ee052c851df284729ffffd2b49561205bb1b5a46) | Flame: own preview picture, Stop and live progress, labels, button on the Internal tab |
+| [`31499b2`](https://github.com/thr32423/mb3d-rs/commit/31499b2499ff0ddeb9e8cd07c6c6d90540af89e1) | Remove temporary flame GUI workflow |
+| [`33a0c98`](https://github.com/thr32423/mb3d-rs/commit/33a0c980217e5526448ade3aa0e7849b61827c23) | Temporarily build Windows flame GUI |
+| [`0f3201e`](https://github.com/thr32423/mb3d-rs/commit/0f3201ec6aac3a05819f13c64d5aa8809b91f957) | Expose numeric flame detail and glow controls |
+| [`d96948d`](https://github.com/thr32423/mb3d-rs/commit/d96948d50bce5e36178a2a33c46ce89f7e4520e8) | Document flame renderers as experimental |
+| [`5eec415`](https://github.com/thr32423/mb3d-rs/commit/5eec4159384f176cc28ccaa36b111ed814321194) | Use zero for automatic flame thickness |
+| [`a9f70b4`](https://github.com/thr32423/mb3d-rs/commit/a9f70b43fc83f7cb225b0a429b1726b68cd96c13) | Keep soft density flames translucent |
+| [`d287caa`](https://github.com/thr32423/mb3d-rs/commit/d287caa36308da14819d350a8abbef5015c51bdf) | Sample density flames from visible surfaces |
+| [`f0b19c0`](https://github.com/thr32423/mb3d-rs/commit/f0b19c0201baa07eade9c5d5676d247d8cae3363) | Use solid depth and colours for density flames |
+| [`dbb6245`](https://github.com/thr32423/mb3d-rs/commit/dbb62450930281111591b1bb69c07b7bd23da878) | Add depth occlusion modes to density flames |
+| [`52b76e1`](https://github.com/thr32423/mb3d-rs/commit/52b76e12a4ecbb952b1760ceea5cca3c66511508) | Give stereo flames depth-aware perspective |
+| [`6d73de4`](https://github.com/thr32423/mb3d-rs/commit/6d73de45932938893af9a75562bd7f3c455d6f07) | Add stereo flame previews and fit toolbar button |
+| [`d392490`](https://github.com/thr32423/mb3d-rs/commit/d392490b9b37d0c94afcf54c2a97a062075eda21) | Add native flame rendering dialog |
+| [`e1b5693`](https://github.com/thr32423/mb3d-rs/commit/e1b5693679e10f4d415a98817211e2a6d0d7a7a7) | Add automatic flame tuning presets |
+| [`9de851b`](https://github.com/thr32423/mb3d-rs/commit/9de851b3ba25dd73a71d159e47facf89717ba8a3) | Optimize flame sampling and filtering |
+| [`c9e5150`](https://github.com/thr32423/mb3d-rs/commit/c9e515095ed787aa3797ad0f9058f329de46bb6c) | Add dIFS density flame renderer |
+| [`4bc0b33`](https://github.com/thr32423/mb3d-rs/commit/4bc0b3388ea0c1506ee57f028b28d3efd8308ce5) | Add native orbit flame renderer |
+| [`dcbf003`](https://github.com/thr32423/mb3d-rs/commit/dcbf003370614d50350b971b7a8d9bc24ee67b7b) | README: Updates for v0.3.24 |
+
 ## [v0.3.24](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.24) · 7 Dec 2026, 20:03 UTC
 
 | Commit | What it does |
