@@ -253,6 +253,8 @@ Animation2=एनिमेशन: {}
 ;Animation: {}
 AnimationCurves=एनिमेशन वक्र
 ;Animation curves
+AnimationFramesRendered=एनिमेशन: सभी {} फ़्रेम बन गए।
+;Animation: all {} frames rendered.
 AnimationLower=एनिमेशन
 ;animation
 AnimationMaker=एनिमेशन मेकर
@@ -277,8 +279,6 @@ AnimationTheFfmpegCommandIsOn=एनिमेशन: ffmpeg कमांड क�
 ;Animation: the ffmpeg command is on the clipboard (run it in a terminal when the frames are done):
 AnimationVideoWritten=एनिमेशन: वीडियो लिखा गया: {}
 ;Animation: video written: {}
-AnimationFramesRendered=एनिमेशन: सभी {} फ़्रेम बन गए।
-;Animation: all {} frames rendered.
 Animations=एनिमेशन
 ;Animations
 AnotherFolder=दूसरा फ़ोल्डर…
@@ -1204,7 +1204,6 @@ Elapsed=बीता समय
 ElapsedTimeS=बीता समय: {} s
 ;Elapsed time: {} s
 EmissionLightLower=उत्सर्जन की रोशनी
-SubsurfaceLightLower=सतह के नीचे की रोशनी
 ;emission light
 Enable=सक्षम करें
 ;Enable
@@ -2274,12 +2273,12 @@ MatLightRaysHint=वे किरणें जो हर पिक्सेल �
 ;The rays each pixel sends for the light the shining parts cast on what is around them (0 = none, 8 to 16 is usual, at most 64).\nMore rays: less noise, more time.
 MatSubsurface=सतह के नीचे:
 ;Subsurface:
-MatSubsurfaceHint=दस संख्याएँ, पैलेट के हर रंग के लिए एक, बाएँ से दाएँ (0 से 1): जहाँ सतह का वह रंग है वहाँ रोशनी उसमें जाती है और नरम व रंगीन होकर निकलती है, और पतले हिस्से पीछे से रोशनी पड़ने पर चमकते हैं (मोम, जेड, संगमरमर)।\nउदाहरण: 0 1 0 0 0 0 0 0 0 0 दूसरे रंग के लिए।
-;Ten numbers, one for each colour of the palette from left to right (0 to 1): where the surface has that colour, light goes into it and comes out softened and tinted, and thin parts glow when lit from behind (wax, jade, marble).\nExample: 0 1 0 0 0 0 0 0 0 0 for the second colour.
 MatSubsurfaceDepth=गहराई:
 ;Depth:
 MatSubsurfaceDepthHint=रोशनी पदार्थ में कितनी दूर जाती है, चित्र की चौड़ाई के हिस्से के रूप में (आम तौर पर 0.03; ज़्यादा: रोशनी मोटे हिस्सों से गुज़रती है)।
 ;How far light goes into the material, as a part of the picture's width (0.03 is usual; more: light comes through thicker parts).
+MatSubsurfaceHint=दस संख्याएँ, पैलेट के हर रंग के लिए एक, बाएँ से दाएँ (0 से 1): जहाँ सतह का वह रंग है वहाँ रोशनी उसमें जाती है और नरम व रंगीन होकर निकलती है, और पतले हिस्से पीछे से रोशनी पड़ने पर चमकते हैं (मोम, जेड, संगमरमर)।\nउदाहरण: 0 1 0 0 0 0 0 0 0 0 दूसरे रंग के लिए।
+;Ten numbers, one for each colour of the palette from left to right (0 to 1): where the surface has that colour, light goes into it and comes out softened and tinted, and thin parts glow when lit from behind (wax, jade, marble).\nExample: 0 1 0 0 0 0 0 0 0 0 for the second colour.
 Material=सामग्री
 ;Material
 Max=Max
@@ -3728,6 +3727,8 @@ SubframesToRender=रेंडर होने वाले सबफ़्र�
 ;Subframes to render
 SubframesToRenderBetween=बीच में रेंडर होने  \nवाले सबफ़्रेम:
 ;Subframes to  \nrender between:
+SubsurfaceLightLower=सतह के नीचे की रोशनी
+;subsurface light
 SubtractAnAmountOfDEstopFrom=अगले रे-स्टेप से DEstop की कुछ मात्रा घटाएँ, उच्च DEstop मानों पर अनुशंसित।
 ;Subtract an amount of DEstop from next raystep, recommended on high DEstop values.
 SupportNetworkRendering=नेटवर्क रेंडरिंग समर्थन
@@ -4437,3 +4438,38 @@ TrackBar1.Hint = चुने जाने पर, इस स्लाइडर 
 
 [TilingForm]
 Label24.Caption = शार्प:
+
+[Labels]
+; Not translated yet (shown in English): remove the ";" and translate
+;AutoRecommended=Auto (recommended)
+;DIFSDensityFlame=dIFS Density Flame
+;DIFSDensityFlameNeedsADIFS=dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
+;DIFSDepthHandling=dIFS depth handling
+;DIFSThickness=dIFS thickness
+;DepthColour=Depth colour
+;DrawsTheSceneAsGlowingLight=Draws the scene as glowing light instead of a solid surface (experimental)
+;DrawsTheSceneAsGlowingLight2=Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
+;Filter=Filter
+;Flame=Flame...
+;FlameExperimental=Flame (experimental)
+;FlameRenderFailed=Flame render failed: {}
+;MoreSamplesShowMoreDetailAnd=More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
+;N0IsAutomaticOtherwiseAPart=0 is automatic; otherwise a part of the visible height.
+;OpaqueDepth=Opaque depth
+;OrbitFlame=Orbit Flame
+;PaletteShiftDegrees=Palette shift (degrees)
+;PictureSizePerEye=Picture size (per eye)
+;PointRadiusInPixelsSmallerIs=Point radius in pixels: smaller is sharper, larger is smoother
+;PointsInS={}: {} points in {} s
+;Render=Render
+;Renderer=Renderer
+;Rendering=Rendering...
+;RendersBothEyesWithTheDistances=Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
+;SamplesMillions=Samples (millions)
+;SavePicture2=Save picture...
+;SoftDepthKeepsTheFlameSee=Soft depth keeps the flame see-through but shows which surface is in front
+;SoftDepthRecommended=Soft depth (recommended)
+;StereoCurrentSettings=Stereo (current settings)
+;StereoPointsInS=Stereo {}: {} points in {} s
+;Stopped=Stopped.
+;Transparent=Transparent

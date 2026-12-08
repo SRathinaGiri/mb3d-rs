@@ -1,9 +1,12 @@
 //! Luminous density rendering around dIFS distance-field surfaces.
 
 use crate::calc::{CalcParams, Marcher};
+use crate::flame_common::{run, SplitMix64, Work};
 use crate::math::{add, normalise_matrix_to, scale};
 use crate::orbit_flame::{blur, splat_filtered, FlameCamera};
 use crate::scene::Scene;
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
 
 /// How samples behind the nearest luminous shell contribute to a pixel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -62,6 +65,9 @@ pub struct DensityFlameParams {
     pub adaptive: bool,
     /// CPU workers, 0 = all available cores.
     pub threads: usize,
+    /// Set to stop the render early (it then returns
+    /// [`crate::flame_common::CANCELLED`]).
+    pub cancel: Option<Arc<AtomicBool>>,
 }
 
 impl Default for DensityFlameParams {
@@ -82,6 +88,7 @@ impl Default for DensityFlameParams {
             occlusion: DepthOcclusion::Soft,
             adaptive: true,
             threads: 0,
+            cancel: None,
         }
     }
 }
@@ -173,8 +180,12 @@ pub fn render(
     }
     .clamp(1, 32)
     .min((80_000_000 / pixels).max(1));
+    let cancel = opt.cancel.as_deref();
+    // Progress in thousandths: the surface pass (a march of every pixel)
+    // takes most of the time when there is one, the sampling the rest.
+    let sampling_from = if depth_falloff.is_some() { 600 } else { 0 };
     let front_surface = if depth_falloff.is_some() {
-        Some(surface_map(&camera_scene, &geom, threads)?)
+        Some(surface_map(&camera_scene, &geom, threads, (0, sampling_from), cancel, progress)?)
     } else {
         None
     };
@@ -184,34 +195,30 @@ pub fn render(
     } else {
         opt.samples
     };
-    let mut result = sample_stage(
-        scene,
-        opt,
-        &geom,
-        search,
+    let search_to = sampling_from + (1000 - sampling_from) * search / opt.samples;
+    let stage = Stage {
+        geom: &geom,
         threads,
-        None,
-        front_surface.as_deref(),
+        front_surface: front_surface.as_deref(),
         depth_falloff,
         rear_transmission,
-    )?;
-    progress(search, opt.samples);
+        cancel,
+    };
+    let mut result = sample_stage(scene, opt, &stage, search, None, (sampling_from, search_to), progress)?;
     if adaptive && search < opt.samples && !result.seeds.is_empty() {
         result.seeds.truncate(250_000);
         let local = sample_stage(
             scene,
             opt,
-            &geom,
+            &stage,
             opt.samples - search,
-            threads,
             Some(&result.seeds),
-            front_surface.as_deref(),
-            depth_falloff,
-            rear_transmission,
+            (search_to, 1000),
+            progress,
         )?;
         merge(&mut result, local);
     }
-    progress(opt.samples, opt.samples);
+    progress(1000, 1000);
     let WorkerResult {
         density,
         colour,
@@ -329,62 +336,52 @@ fn surface_map(
     scene: &Scene,
     geom: &Geometry,
     threads: usize,
+    span: (usize, usize),
+    cancel: Option<&AtomicBool>,
+    progress: &impl Fn(usize, usize),
 ) -> Result<Vec<SurfacePixel>, String> {
     let calc = CalcParams::new(scene)?;
     let width = scene.width.max(1) as usize;
     let height = scene.height.max(1) as usize;
     let threads = threads.clamp(1, height);
-    let rows = height.div_ceil(threads);
-    let parts: Vec<(usize, Vec<SurfacePixel>)> = std::thread::scope(|scope| {
-        (0..threads)
-            .filter_map(|worker| {
-                let y0 = worker * rows;
-                let y1 = (y0 + rows).min(height);
-                (y0 < y1).then(|| {
-                    let calc = &calc;
-                    let geom = *geom;
-                    scope.spawn(move || {
-                        crate::calc::statistics_off(true);
-                        let mut marcher = Marcher::new(calc, 0);
-                        let mut out = Vec::with_capacity((y1 - y0) * width);
-                        for y in y0..y1 {
-                            for x in 0..width {
-                                marcher.seed = crate::calc::pixel_seed(y as i64, x as i64);
-                                let hit = marcher.march_pixel(x as i32, y as i32);
-                                out.push(if hit.is_background() {
-                                    SurfacePixel::BACKGROUND
-                                } else {
-                                    let point = marcher.it.c;
-                                    let p = [
-                                        point[0] - geom.mid[0],
-                                        point[1] - geom.mid[1],
-                                        point[2] - geom.mid[2],
-                                    ];
-                                    SurfacePixel {
-                                        depth: geom.camera.depth(point),
-                                        local: [
-                                            crate::math::dot(&p, &geom.axes[0]) as f32,
-                                            crate::math::dot(&p, &geom.axes[1]) as f32,
-                                            crate::math::dot(&p, &geom.axes[2]) as f32,
-                                        ],
-                                    }
-                                });
-                            }
-                        }
-                        crate::calc::statistics_off(false);
-                        (y0, out)
-                    })
-                })
-            })
-            .collect::<Vec<_>>()
-            .into_iter()
-            .map(|h| h.join().expect("density-flame depth worker panicked"))
-            .collect()
-    });
+    // Every thread takes every n-th row, so that rows of sky and rows of
+    // detail spread evenly over the threads.
+    let parts: Vec<Vec<(usize, Vec<SurfacePixel>)>> = run(threads, height, span, cancel, progress, |worker, work| {
+        crate::calc::statistics_off(true);
+        let mut marcher = Marcher::new(&calc, 0);
+        let mut rows = Vec::new();
+        for y in (worker..height).step_by(threads) {
+            if let Err(e) = work.tick(1) {
+                crate::calc::statistics_off(false);
+                return Err(e);
+            }
+            let mut row = Vec::with_capacity(width);
+            for x in 0..width {
+                marcher.seed = crate::calc::pixel_seed(y as i64, x as i64);
+                let hit = marcher.march_pixel(x as i32, y as i32);
+                row.push(if hit.is_background() {
+                    SurfacePixel::BACKGROUND
+                } else {
+                    let point = marcher.it.c;
+                    let p = [point[0] - geom.mid[0], point[1] - geom.mid[1], point[2] - geom.mid[2]];
+                    SurfacePixel {
+                        depth: geom.camera.depth(point),
+                        local: [
+                            crate::math::dot(&p, &geom.axes[0]) as f32,
+                            crate::math::dot(&p, &geom.axes[1]) as f32,
+                            crate::math::dot(&p, &geom.axes[2]) as f32,
+                        ],
+                    }
+                });
+            }
+            rows.push((y, row));
+        }
+        crate::calc::statistics_off(false);
+        Ok(rows)
+    })?;
     let mut depth = vec![SurfacePixel::BACKGROUND; width * height];
-    for (y0, part) in parts {
-        let i = y0 * width;
-        depth[i..i + part.len()].copy_from_slice(&part);
+    for (y, row) in parts.into_iter().flatten() {
+        depth[y * width..(y + 1) * width].copy_from_slice(&row);
     }
     Ok(depth)
 }
@@ -396,51 +393,34 @@ struct WorkerResult {
     accepted: usize,
 }
 
+/// What both sampling stages share.
+struct Stage<'a> {
+    geom: &'a Geometry,
+    threads: usize,
+    front_surface: Option<&'a [SurfacePixel]>,
+    depth_falloff: Option<f32>,
+    rear_transmission: f32,
+    cancel: Option<&'a AtomicBool>,
+}
+
 fn sample_stage(
     scene: &Scene,
     opt: &DensityFlameParams,
-    geom: &Geometry,
+    stage: &Stage,
     samples: usize,
-    threads: usize,
     around: Option<&[[f64; 3]]>,
-    front_surface: Option<&[SurfacePixel]>,
-    depth_falloff: Option<f32>,
-    rear_transmission: f32,
+    span: (usize, usize),
+    progress: &impl Fn(usize, usize),
 ) -> Result<WorkerResult, String> {
-    let threads = threads.min((samples / 2_000).max(1));
-    let parts: Vec<Result<WorkerResult, String>> = std::thread::scope(|scope| {
-        (0..threads)
-            .map(|worker| {
-                let scene = scene.clone();
-                let opt = opt.clone();
-                let geom = *geom;
-                let count = samples / threads + usize::from(worker < samples % threads);
-                scope.spawn(move || {
-                    sample_worker(
-                        &scene,
-                        &opt,
-                        geom,
-                        count,
-                        worker,
-                        around,
-                        front_surface,
-                        depth_falloff,
-                        rear_transmission,
-                    )
-                })
-            })
-            .collect::<Vec<_>>()
-            .into_iter()
-            .map(|h| {
-                h.join()
-                    .unwrap_or_else(|_| Err("a density-flame worker panicked".into()))
-            })
-            .collect()
-    });
+    let threads = stage.threads.min((samples / 2_000).max(1));
+    let parts = run(threads, samples, span, stage.cancel, progress, |worker, work| {
+        let count = samples / threads + usize::from(worker < samples % threads);
+        sample_worker(scene, opt, stage, count, worker, around, work)
+    })?;
     let mut parts = parts.into_iter();
-    let mut all = parts.next().ok_or("no density-flame workers")??;
+    let mut all = parts.next().ok_or("no density-flame workers")?;
     for part in parts {
-        merge(&mut all, part?);
+        merge(&mut all, part);
     }
     Ok(all)
 }
@@ -448,14 +428,15 @@ fn sample_stage(
 fn sample_worker(
     scene: &Scene,
     opt: &DensityFlameParams,
-    geom: Geometry,
+    stage: &Stage,
     samples: usize,
     worker: usize,
     around: Option<&[[f64; 3]]>,
-    front_surface: Option<&[SurfacePixel]>,
-    depth_falloff: Option<f32>,
-    rear_transmission: f32,
+    work: &Work,
 ) -> Result<WorkerResult, String> {
+    let geom = *stage.geom;
+    let (front_surface, depth_falloff, rear_transmission) =
+        (stage.front_surface, stage.depth_falloff, stage.rear_transmission);
     let calc = CalcParams::new(scene)?;
     let lighting = crate::render::effective_lighting(scene);
     let paint_camera = crate::render::paint_camera(scene, &calc);
@@ -470,7 +451,13 @@ fn sample_worker(
         accepted: 0,
     };
     let mut rng = SplitMix64(opt.seed ^ (worker as u64 + 1).wrapping_mul(0xD1B54A32D192ED03));
-    for _ in 0..samples {
+    for i in 0..samples {
+        if i % 256 == 255 {
+            if let Err(e) = work.tick(256) {
+                crate::calc::statistics_off(false);
+                return Err(e);
+            }
+        }
         let local = match around {
             Some(seeds) => {
                 let base = seeds[(rng.next() as usize) % seeds.len()];
@@ -595,6 +582,7 @@ fn sample_worker(
         out.accepted += 1;
     }
     crate::calc::statistics_off(false);
+    work.tick(samples % 256)?;
     Ok(out)
 }
 
@@ -700,23 +688,6 @@ fn splat_depth_filtered(
                 put(xx as usize, yy as usize, w);
             }
         }
-    }
-}
-
-struct SplitMix64(u64);
-
-impl SplitMix64 {
-    fn next(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9E3779B97F4A7C15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D049BB133111EB);
-        z ^ (z >> 31)
-    }
-
-    fn signed(&mut self) -> f64 {
-        let unit = (self.next() >> 11) as f64 * (1.0 / ((1u64 << 53) as f64));
-        unit * 2.0 - 1.0
     }
 }
 

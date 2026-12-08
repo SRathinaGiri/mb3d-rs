@@ -7,8 +7,11 @@
 //! MB3D's.
 
 use crate::calc::CalcParams;
+use crate::flame_common::{run, SplitMix64, Work};
 use crate::math::{add, dot, normalise_matrix_to, scale};
 use crate::scene::{CameraOptic, Scene};
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
 
 #[derive(Clone, Debug)]
 pub struct OrbitFlameParams {
@@ -36,6 +39,9 @@ pub struct OrbitFlameParams {
     pub filter: f32,
     /// CPU workers, 0 = all available cores.
     pub threads: usize,
+    /// Set to stop the render early (it then returns
+    /// [`crate::flame_common::CANCELLED`]).
+    pub cancel: Option<Arc<AtomicBool>>,
 }
 
 impl Default for OrbitFlameParams {
@@ -56,6 +62,7 @@ impl Default for OrbitFlameParams {
             core: 0.02,
             filter: 0.8,
             threads: 0,
+            cancel: None,
         }
     }
 }
@@ -116,28 +123,15 @@ pub fn render(
     .clamp(1, 32)
     .min((80_000_000 / pixels).max(1))
     .min((opt.samples / 2_000).max(1));
-    let parts: Vec<Result<OrbitWorker, String>> = std::thread::scope(|scope| {
-        (0..threads)
-            .map(|worker| {
-                let scene = scene.clone();
-                let opt = opt.clone();
-                let count = opt.samples / threads + usize::from(worker < opt.samples % threads);
-                scope.spawn(move || orbit_worker(&scene, &opt, geom, count, worker, max_it))
-            })
-            .collect::<Vec<_>>()
-            .into_iter()
-            .map(|h| {
-                h.join()
-                    .unwrap_or_else(|_| Err("an orbit-flame worker panicked".into()))
-            })
-            .collect()
-    });
+    let parts = run(threads, opt.samples, (0, 1000), opt.cancel.as_deref(), progress, |worker, work| {
+        let count = opt.samples / threads + usize::from(worker < opt.samples % threads);
+        orbit_worker(scene, opt, geom, count, worker, max_it, work)
+    })?;
     let mut parts = parts.into_iter();
-    let mut result = parts.next().ok_or("no orbit-flame workers")??;
+    let mut result = parts.next().ok_or("no orbit-flame workers")?;
     for part in parts {
-        merge_orbit(&mut result, part?);
+        merge_orbit(&mut result, part);
     }
-    progress(opt.samples, opt.samples);
     let OrbitWorker {
         density,
         colour,
@@ -286,6 +280,7 @@ fn orbit_worker(
     samples: usize,
     worker: usize,
     max_it: i32,
+    work: &Work,
 ) -> Result<OrbitWorker, String> {
     let calc = CalcParams::new(scene)?;
     let mut it = calc.new_iteration();
@@ -299,7 +294,10 @@ fn orbit_worker(
         escaped: 0,
         bounded: 0,
     };
-    for _ in 0..samples {
+    for i in 0..samples {
+        if i % 256 == 255 {
+            work.tick(256)?;
+        }
         let local = [
             rng.signed() * geom.half_x,
             rng.signed() * geom.half_y,
@@ -360,6 +358,7 @@ fn orbit_worker(
             out.plotted += 1;
         }
     }
+    work.tick(samples % 256)?;
     Ok(out)
 }
 
@@ -544,23 +543,6 @@ fn blur_unit(src: &[[f32; 3]], width: usize, height: usize) -> Vec<[f32; 3]> {
 
 fn glow_stride(height: usize) -> usize {
     ((height as f32 / 360.0).round() as usize).clamp(1, 8)
-}
-
-struct SplitMix64(u64);
-
-impl SplitMix64 {
-    fn next(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9E3779B97F4A7C15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D049BB133111EB);
-        z ^ (z >> 31)
-    }
-
-    fn signed(&mut self) -> f64 {
-        let unit = (self.next() >> 11) as f64 * (1.0 / ((1u64 << 53) as f64));
-        unit * 2.0 - 1.0
-    }
 }
 
 #[cfg(test)]

@@ -913,6 +913,18 @@ object Mand3DForm: TMand3DForm
           TabOrder = 22
           OnClick = TexBtnClick
         end
+        object FlameBtn: TButton
+          Left = 8
+          Top = 282
+          Width = 130
+          Height = 22
+          Hint = '@MB:DrawsTheSceneAsGlowingLight'
+          Caption = '@MB:Flame'
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 24
+          OnClick = FlameBtnClick
+        end
         object ExpBtn: TButton
           Left = 8
           Top = 92
@@ -3359,7 +3371,7 @@ object Mand3DForm: TMand3DForm
           object SpeedButton25: TSpeedButton
             Left = 2
             Top = 4
-            Width = 42
+            Width = 50
             Height = 30
             Hint = '@MB:ConvertManyM3PFilesToM3I'
             Caption = 'm3p->m3i'
@@ -3369,9 +3381,9 @@ object Mand3DForm: TMand3DForm
             OnClick = SpeedButton25Click
           end
           object SpeedButton24: TSpeedButton
-            Left = 92
+            Left = 114
             Top = 4
-            Width = 48
+            Width = 60
             Height = 30
             Hint = '@MB:ExportACubeAsAStack'
             Caption = '@MB:Voxelstack'
@@ -3380,9 +3392,9 @@ object Mand3DForm: TMand3DForm
             OnClick = SpeedButton24Click
           end
           object SpeedButton27: TSpeedButton
-            Left = 46
+            Left = 54
             Top = 4
-            Width = 44
+            Width = 58
             Height = 30
             Hint = '@MB:GenerateBigImagesByTiling'
             Caption = '@MB:BigRender'
@@ -3391,9 +3403,9 @@ object Mand3DForm: TMand3DForm
             OnClick = SpeedButton27Click
           end
           object SpeedButton28: TSpeedButton
-            Left = 142
+            Left = 176
             Top = 4
-            Width = 28
+            Width = 34
             Height = 30
             Hint = '@MB:MonteCarloRendering'
             Caption = 'M.C.'
@@ -3402,26 +3414,15 @@ object Mand3DForm: TMand3DForm
             OnClick = SpeedButton28Click
           end
           object SwarmBtn: TSpeedButton
-            Left = 172
+            Left = 212
             Top = 4
-            Width = 32
+            Width = 40
             Height = 30
             Hint = '@MB:ShareRenderingBetweenYourComputersThrough'
             Caption = '@MB:Swarm'
             ParentShowHint = False
             ShowHint = True
             OnClick = SwarmBtnClick
-          end
-          object FlameBtn: TSpeedButton
-            Left = 206
-            Top = 4
-            Width = 48
-            Height = 30
-            Hint = 'Experimental luminous orbit and dIFS surface-density rendering'
-            Caption = 'Flame'
-            ParentShowHint = False
-            ShowHint = True
-            OnClick = FlameBtnClick
           end
         end
         object TabSheet13: TTabSheet

@@ -253,6 +253,8 @@ Animation2=التحريك: {}
 ;Animation: {}
 AnimationCurves=منحنيات الحركة
 ;Animation curves
+AnimationFramesRendered=الرسوم المتحركة: تم إنشاء جميع الإطارات ({}).
+;Animation: all {} frames rendered.
 AnimationLower=التحريك
 ;animation
 AnimationMaker=صانع التحريك
@@ -277,8 +279,6 @@ AnimationTheFfmpegCommandIsOn=التحريك: أمر ffmpeg في الحافظة 
 ;Animation: the ffmpeg command is on the clipboard (run it in a terminal when the frames are done):
 AnimationVideoWritten=التحريك: كُتب الفيديو: {}
 ;Animation: video written: {}
-AnimationFramesRendered=الرسوم المتحركة: تم إنشاء جميع الإطارات ({}).
-;Animation: all {} frames rendered.
 Animations=التحريكات
 ;Animations
 AnotherFolder=مجلد آخر…
@@ -1204,7 +1204,6 @@ Elapsed=المنقضي
 ElapsedTimeS=الوقت المنقضي: {} ث
 ;Elapsed time: {} s
 EmissionLightLower=ضوء الانبعاث
-SubsurfaceLightLower=الضوء تحت السطح
 ;emission light
 Enable=تمكين
 ;Enable
@@ -2274,12 +2273,12 @@ MatLightRaysHint=الأشعة التي يرسلها كل بكسل للضوء ا�
 ;The rays each pixel sends for the light the shining parts cast on what is around them (0 = none, 8 to 16 is usual, at most 64).\nMore rays: less noise, more time.
 MatSubsurface=تحت السطح:
 ;Subsurface:
-MatSubsurfaceHint=عشرة أرقام، رقم لكل لون من ألوان اللوحة من اليسار إلى اليمين (من 0 إلى 1): حيث يكون للسطح ذلك اللون يدخله الضوء ويخرج منه أنعم وملونًا، وتتوهج الأجزاء الرقيقة عند إضاءتها من الخلف (الشمع، اليشم، الرخام).\nمثال: 0 1 0 0 0 0 0 0 0 0 للون الثاني.
-;Ten numbers, one for each colour of the palette from left to right (0 to 1): where the surface has that colour, light goes into it and comes out softened and tinted, and thin parts glow when lit from behind (wax, jade, marble).\nExample: 0 1 0 0 0 0 0 0 0 0 for the second colour.
 MatSubsurfaceDepth=العمق:
 ;Depth:
 MatSubsurfaceDepthHint=إلى أي مدى يدخل الضوء في المادة، كجزء من عرض الصورة (0.03 هو المعتاد؛ أكثر: يمر الضوء عبر أجزاء أسمك).
 ;How far light goes into the material, as a part of the picture's width (0.03 is usual; more: light comes through thicker parts).
+MatSubsurfaceHint=عشرة أرقام، رقم لكل لون من ألوان اللوحة من اليسار إلى اليمين (من 0 إلى 1): حيث يكون للسطح ذلك اللون يدخله الضوء ويخرج منه أنعم وملونًا، وتتوهج الأجزاء الرقيقة عند إضاءتها من الخلف (الشمع، اليشم، الرخام).\nمثال: 0 1 0 0 0 0 0 0 0 0 للون الثاني.
+;Ten numbers, one for each colour of the palette from left to right (0 to 1): where the surface has that colour, light goes into it and comes out softened and tinted, and thin parts glow when lit from behind (wax, jade, marble).\nExample: 0 1 0 0 0 0 0 0 0 0 for the second colour.
 Material=المادة
 ;Material
 Max=Max
@@ -3728,6 +3727,8 @@ SubframesToRender=الإطارات الفرعية للتصيير
 ;Subframes to render
 SubframesToRenderBetween=الإطارات الفرعية  \nللتصيير بينها:
 ;Subframes to  \nrender between:
+SubsurfaceLightLower=الضوء تحت السطح
+;subsurface light
 SubtractAnAmountOfDEstopFrom=طرح مقدار من DEstop من خطوة الشعاع التالية، يُنصح به مع قيم DEstop العالية.
 ;Subtract an amount of DEstop from next raystep, recommended on high DEstop values.
 SupportNetworkRendering=دعم التصيير الشبكي
@@ -4420,3 +4421,38 @@ Zpos=موضع Z
 ;Zpos
 Zrot=دوران Z
 ;Zrot
+
+[Labels]
+; Not translated yet (shown in English): remove the ";" and translate
+;AutoRecommended=Auto (recommended)
+;DIFSDensityFlame=dIFS Density Flame
+;DIFSDensityFlameNeedsADIFS=dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
+;DIFSDepthHandling=dIFS depth handling
+;DIFSThickness=dIFS thickness
+;DepthColour=Depth colour
+;DrawsTheSceneAsGlowingLight=Draws the scene as glowing light instead of a solid surface (experimental)
+;DrawsTheSceneAsGlowingLight2=Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
+;Filter=Filter
+;Flame=Flame...
+;FlameExperimental=Flame (experimental)
+;FlameRenderFailed=Flame render failed: {}
+;MoreSamplesShowMoreDetailAnd=More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
+;N0IsAutomaticOtherwiseAPart=0 is automatic; otherwise a part of the visible height.
+;OpaqueDepth=Opaque depth
+;OrbitFlame=Orbit Flame
+;PaletteShiftDegrees=Palette shift (degrees)
+;PictureSizePerEye=Picture size (per eye)
+;PointRadiusInPixelsSmallerIs=Point radius in pixels: smaller is sharper, larger is smoother
+;PointsInS={}: {} points in {} s
+;Render=Render
+;Renderer=Renderer
+;Rendering=Rendering...
+;RendersBothEyesWithTheDistances=Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
+;SamplesMillions=Samples (millions)
+;SavePicture2=Save picture...
+;SoftDepthKeepsTheFlameSee=Soft depth keeps the flame see-through but shows which surface is in front
+;SoftDepthRecommended=Soft depth (recommended)
+;StereoCurrentSettings=Stereo (current settings)
+;StereoPointsInS=Stereo {}: {} points in {} s
+;Stopped=Stopped.
+;Transparent=Transparent

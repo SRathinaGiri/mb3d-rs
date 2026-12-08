@@ -253,6 +253,8 @@ Animation2=애니메이션: {}
 ;Animation: {}
 AnimationCurves=애니메이션 곡선
 ;Animation curves
+AnimationFramesRendered=애니메이션: {}개 프레임을 모두 렌더링했습니다.
+;Animation: all {} frames rendered.
 AnimationLower=애니메이션
 ;animation
 AnimationMaker=애니메이션 메이커
@@ -277,8 +279,6 @@ AnimationTheFfmpegCommandIsOn=애니메이션: ffmpeg 명령을 클립보드에 
 ;Animation: the ffmpeg command is on the clipboard (run it in a terminal when the frames are done):
 AnimationVideoWritten=애니메이션: 동영상 저장됨: {}
 ;Animation: video written: {}
-AnimationFramesRendered=애니메이션: {}개 프레임을 모두 렌더링했습니다.
-;Animation: all {} frames rendered.
 Animations=애니메이션
 ;Animations
 AnotherFolder=다른 폴더…
@@ -1204,7 +1204,6 @@ Elapsed=경과
 ElapsedTimeS=경과 시간: {}초
 ;Elapsed time: {} s
 EmissionLightLower=발광 조명
-SubsurfaceLightLower=표면 아래 산란광
 ;emission light
 Enable=사용
 ;Enable
@@ -2274,12 +2273,12 @@ MatLightRaysHint=빛나는 부분이 주변에 비추는 빛을 위해 각 픽�
 ;The rays each pixel sends for the light the shining parts cast on what is around them (0 = none, 8 to 16 is usual, at most 64).\nMore rays: less noise, more time.
 MatSubsurface=표면 아래:
 ;Subsurface:
-MatSubsurfaceHint=팔레트의 각 색에 왼쪽에서 오른쪽으로 하나씩, 10개의 숫자(0~1): 표면이 그 색인 곳에서는 빛이 안으로 들어갔다가 부드럽고 물든 채로 나오며, 얇은 부분은 뒤에서 빛을 받으면 빛납니다(밀랍, 옥, 대리석).\n예: 0 1 0 0 0 0 0 0 0 0 은 두 번째 색입니다.
-;Ten numbers, one for each colour of the palette from left to right (0 to 1): where the surface has that colour, light goes into it and comes out softened and tinted, and thin parts glow when lit from behind (wax, jade, marble).\nExample: 0 1 0 0 0 0 0 0 0 0 for the second colour.
 MatSubsurfaceDepth=깊이:
 ;Depth:
 MatSubsurfaceDepthHint=빛이 재질 안으로 들어가는 거리, 그림 너비에 대한 비율(보통 0.03; 크게 하면 빛이 더 두꺼운 부분을 통과합니다).
 ;How far light goes into the material, as a part of the picture's width (0.03 is usual; more: light comes through thicker parts).
+MatSubsurfaceHint=팔레트의 각 색에 왼쪽에서 오른쪽으로 하나씩, 10개의 숫자(0~1): 표면이 그 색인 곳에서는 빛이 안으로 들어갔다가 부드럽고 물든 채로 나오며, 얇은 부분은 뒤에서 빛을 받으면 빛납니다(밀랍, 옥, 대리석).\n예: 0 1 0 0 0 0 0 0 0 0 은 두 번째 색입니다.
+;Ten numbers, one for each colour of the palette from left to right (0 to 1): where the surface has that colour, light goes into it and comes out softened and tinted, and thin parts glow when lit from behind (wax, jade, marble).\nExample: 0 1 0 0 0 0 0 0 0 0 for the second colour.
 Material=재질
 ;Material
 Max=Max
@@ -3728,6 +3727,8 @@ SubframesToRender=렌더링할 서브프레임
 ;Subframes to render
 SubframesToRenderBetween=사이에 렌더링할  \n서브프레임:
 ;Subframes to  \nrender between:
+SubsurfaceLightLower=표면 아래 산란광
+;subsurface light
 SubtractAnAmountOfDEstopFrom=다음 레이 스텝에서 DEstop의 일부를 뺍니다. DEstop 값이 높을 때 권장합니다.
 ;Subtract an amount of DEstop from next raystep, recommended on high DEstop values.
 SupportNetworkRendering=네트워크 렌더링 지원
@@ -4466,3 +4467,38 @@ Label6.Caption = 반사광
 [MutaGenFrm]
 Label4.Caption = 교환, 추가
 Label11.Caption = 반복 횟수
+
+[Labels]
+; Not translated yet (shown in English): remove the ";" and translate
+;AutoRecommended=Auto (recommended)
+;DIFSDensityFlame=dIFS Density Flame
+;DIFSDensityFlameNeedsADIFS=dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
+;DIFSDepthHandling=dIFS depth handling
+;DIFSThickness=dIFS thickness
+;DepthColour=Depth colour
+;DrawsTheSceneAsGlowingLight=Draws the scene as glowing light instead of a solid surface (experimental)
+;DrawsTheSceneAsGlowingLight2=Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
+;Filter=Filter
+;Flame=Flame...
+;FlameExperimental=Flame (experimental)
+;FlameRenderFailed=Flame render failed: {}
+;MoreSamplesShowMoreDetailAnd=More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
+;N0IsAutomaticOtherwiseAPart=0 is automatic; otherwise a part of the visible height.
+;OpaqueDepth=Opaque depth
+;OrbitFlame=Orbit Flame
+;PaletteShiftDegrees=Palette shift (degrees)
+;PictureSizePerEye=Picture size (per eye)
+;PointRadiusInPixelsSmallerIs=Point radius in pixels: smaller is sharper, larger is smoother
+;PointsInS={}: {} points in {} s
+;Render=Render
+;Renderer=Renderer
+;Rendering=Rendering...
+;RendersBothEyesWithTheDistances=Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
+;SamplesMillions=Samples (millions)
+;SavePicture2=Save picture...
+;SoftDepthKeepsTheFlameSee=Soft depth keeps the flame see-through but shows which surface is in front
+;SoftDepthRecommended=Soft depth (recommended)
+;StereoCurrentSettings=Stereo (current settings)
+;StereoPointsInS=Stereo {}: {} points in {} s
+;Stopped=Stopped.
+;Transparent=Transparent

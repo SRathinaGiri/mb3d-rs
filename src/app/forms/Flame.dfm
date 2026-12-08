@@ -2,9 +2,9 @@ object FlameFrm: TFlameFrm
   Left = 260
   Top = 160
   BorderStyle = bsDialog
-  Caption = 'Experimental Flame Rendering'
+  Caption = '@MB:FlameExperimental'
   ClientHeight = 442
-  ClientWidth = 520
+  ClientWidth = 1012
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -13,6 +13,7 @@ object FlameFrm: TFlameFrm
   Font.Style = []
   OldCreateOrder = False
   Position = poScreenCenter
+  OnClose = FormClose
   OnShow = FormShow
   PixelsPerInch = 96
   TextHeight = 13
@@ -22,7 +23,7 @@ object FlameFrm: TFlameFrm
     Width = 496
     Height = 34
     AutoSize = False
-    Caption = 'Experimental luminous-density rendering. Auto uses dIFS Density Flame for dIFS scenes and Orbit Flame for other formulas.'
+    Caption = '@MB:DrawsTheSceneAsGlowingLight2'
     WordWrap = True
   end
   object ModeLabel: TLabel
@@ -30,7 +31,7 @@ object FlameFrm: TFlameFrm
     Top = 58
     Width = 150
     Height = 13
-    Caption = 'Renderer'
+    Caption = '@MB:Renderer'
   end
   object ModeCmb: TComboBox
     Left = 170
@@ -40,16 +41,16 @@ object FlameFrm: TFlameFrm
     Style = csDropDownList
     TabOrder = 0
     Items.Strings = (
-      'Auto (recommended)'
-      'Orbit Flame'
-      'dIFS Density Flame')
+      '@MB:AutoRecommended'
+      '@MB:OrbitFlame'
+      '@MB:DIFSDensityFlame')
   end
   object SamplesLabel: TLabel
     Left = 12
     Top = 88
     Width = 150
     Height = 13
-    Caption = 'Samples (millions)'
+    Caption = '@MB:SamplesMillions'
   end
   object SamplesEdit: TEdit
     Left = 170
@@ -64,14 +65,14 @@ object FlameFrm: TFlameFrm
     Top = 88
     Width = 38
     Height = 13
-    Caption = 'Filter'
+    Caption = '@MB:Filter'
   end
   object FilterEdit: TEdit
     Left = 286
     Top = 84
     Width = 44
     Height = 21
-    Hint = 'Gaussian point radius in pixels; smaller is sharper, larger is smoother'
+    Hint = '@MB:PointRadiusInPixelsSmallerIs'
     ParentShowHint = False
     ShowHint = True
     TabOrder = 2
@@ -82,8 +83,8 @@ object FlameFrm: TFlameFrm
     Top = 86
     Width = 174
     Height = 17
-    Hint = 'Render both eyes using the current Stereo tab distances and Cross-eyed setting'
-    Caption = 'Stereo (current settings)'
+    Hint = '@MB:RendersBothEyesWithTheDistances'
+    Caption = '@MB:StereoCurrentSettings'
     ParentShowHint = False
     ShowHint = True
     TabOrder = 2
@@ -93,7 +94,7 @@ object FlameFrm: TFlameFrm
     Top = 118
     Width = 150
     Height = 13
-    Caption = 'Image size (per eye)'
+    Caption = '@MB:PictureSizePerEye'
   end
   object WidthEdit: TEdit
     Left = 170
@@ -123,7 +124,7 @@ object FlameFrm: TFlameFrm
     Top = 148
     Width = 150
     Height = 13
-    Caption = 'Exposure'
+    Caption = '@MB:Exposure'
   end
   object ExposureEdit: TEdit
     Left = 170
@@ -138,7 +139,7 @@ object FlameFrm: TFlameFrm
     Top = 148
     Width = 80
     Height = 13
-    Caption = 'Saturation'
+    Caption = '@MB:Saturation'
   end
   object SaturationEdit: TEdit
     Left = 350
@@ -153,14 +154,13 @@ object FlameFrm: TFlameFrm
     Top = 148
     Width = 36
     Height = 13
-    Caption = 'Glow'
+    Caption = '@MB:Glow2'
   end
   object GlowEdit: TEdit
     Left = 464
     Top = 144
     Width = 44
     Height = 21
-    Hint = 'Strength of the emitted-light bloom; 0 disables it'
     ParentShowHint = False
     ShowHint = True
     TabOrder = 6
@@ -171,7 +171,7 @@ object FlameFrm: TFlameFrm
     Top = 178
     Width = 150
     Height = 13
-    Caption = 'Palette shift (degrees)'
+    Caption = '@MB:PaletteShiftDegrees'
   end
   object ShiftEdit: TEdit
     Left = 170
@@ -186,7 +186,7 @@ object FlameFrm: TFlameFrm
     Top = 178
     Width = 80
     Height = 13
-    Caption = 'Depth colour'
+    Caption = '@MB:DepthColour'
   end
   object DepthColorEdit: TEdit
     Left = 350
@@ -201,7 +201,7 @@ object FlameFrm: TFlameFrm
     Top = 208
     Width = 150
     Height = 13
-    Caption = 'dIFS thickness'
+    Caption = '@MB:DIFSThickness'
   end
   object ThicknessEdit: TEdit
     Left = 170
@@ -217,7 +217,7 @@ object FlameFrm: TFlameFrm
     Width = 264
     Height = 30
     AutoSize = False
-    Caption = 'Use 0 for automatic, or enter a fraction of the visible height.'
+    Caption = '@MB:N0IsAutomaticOtherwiseAPart'
     WordWrap = True
   end
   object PresetNote: TLabel
@@ -226,7 +226,7 @@ object FlameFrm: TFlameFrm
     Width = 496
     Height = 32
     AutoSize = False
-    Caption = 'More samples reveal detail and reduce noise. Filter is the point radius in pixels: smaller is sharper, larger is smoother.'
+    Caption = '@MB:MoreSamplesShowMoreDetailAnd'
     WordWrap = True
   end
   object OcclusionLabel: TLabel
@@ -234,22 +234,22 @@ object FlameFrm: TFlameFrm
     Top = 244
     Width = 150
     Height = 13
-    Caption = 'dIFS depth handling'
+    Caption = '@MB:DIFSDepthHandling'
   end
   object OcclusionCmb: TComboBox
     Left = 170
     Top = 240
     Width = 244
     Height = 21
-    Hint = 'Soft depth keeps flame translucency while making the nearest surface readable'
+    Hint = '@MB:SoftDepthKeepsTheFlameSee'
     Style = csDropDownList
     ParentShowHint = False
     ShowHint = True
     TabOrder = 9
     Items.Strings = (
-      'Transparent'
-      'Soft depth (recommended)'
-      'Opaque depth')
+      '@MB:Transparent'
+      '@MB:SoftDepthRecommended'
+      '@MB:OpaqueDepth')
   end
   object ProgressBar: TProgressBar
     Left = 12
@@ -273,7 +273,7 @@ object FlameFrm: TFlameFrm
     Top = 400
     Width = 110
     Height = 26
-    Caption = 'Render Preview'
+    Caption = '@MB:Render'
     TabOrder = 11
     OnClick = PreviewBtnClick
   end
@@ -282,7 +282,7 @@ object FlameFrm: TFlameFrm
     Top = 400
     Width = 120
     Height = 26
-    Caption = 'Render and Save...'
+    Caption = '@MB:SavePicture2'
     TabOrder = 12
     OnClick = SaveBtnClick
   end
@@ -294,5 +294,13 @@ object FlameFrm: TFlameFrm
     Caption = '@MB:Close'
     TabOrder = 13
     OnClick = CloseBtnClick
+  end
+  object Image1: TImage
+    Left = 520
+    Top = 10
+    Width = 480
+    Height = 416
+    Center = True
+    Proportional = True
   end
 end

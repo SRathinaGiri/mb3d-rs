@@ -253,6 +253,8 @@ Animation2=அனிமேஷன்: {}
 ;Animation: {}
 AnimationCurves=அனிமேஷன் வளைவுகள்
 ;Animation curves
+AnimationFramesRendered=அசைவூட்டம்: அனைத்து {} சட்டகங்களும் உருவாக்கப்பட்டன.
+;Animation: all {} frames rendered.
 AnimationLower=அனிமேஷன்
 ;animation
 AnimationMaker=அனிமேஷன் உருவாக்கி
@@ -277,8 +279,6 @@ AnimationTheFfmpegCommandIsOn=அனிமேஷன்: ffmpeg கட்டள�
 ;Animation: the ffmpeg command is on the clipboard (run it in a terminal when the frames are done):
 AnimationVideoWritten=அனிமேஷன்: வீடியோ எழுதப்பட்டது: {}
 ;Animation: video written: {}
-AnimationFramesRendered=அசைவூட்டம்: அனைத்து {} சட்டகங்களும் உருவாக்கப்பட்டன.
-;Animation: all {} frames rendered.
 Animations=அனிமேஷன்கள்
 ;Animations
 AnotherFolder=வேறு கோப்புறை…
@@ -1204,7 +1204,6 @@ Elapsed=கழிந்தது
 ElapsedTimeS=கழிந்த நேரம்: {} வி
 ;Elapsed time: {} s
 EmissionLightLower=உமிழ்வு ஒளி
-SubsurfaceLightLower=மேற்பரப்புக்கு அடியிலான ஒளி
 ;emission light
 Enable=இயக்கு
 ;Enable
@@ -2274,12 +2273,12 @@ MatLightRaysHint=ஒளிரும் பகுதிகள் சுற்ற�
 ;The rays each pixel sends for the light the shining parts cast on what is around them (0 = none, 8 to 16 is usual, at most 64).\nMore rays: less noise, more time.
 MatSubsurface=மேற்பரப்புக்கு அடியில்:
 ;Subsurface:
-MatSubsurfaceHint=தட்டின் ஒவ்வொரு நிறத்துக்கும் இடமிருந்து வலமாக ஒன்று, பத்து எண்கள் (0 முதல் 1): மேற்பரப்பு அந்த நிறமாக இருக்கும் இடத்தில் ஒளி உள்ளே சென்று மென்மையாகவும் நிறம் பெற்றும் வெளிவருகிறது, மெல்லிய பகுதிகள் பின்னால் இருந்து ஒளி படும்போது ஒளிர்கின்றன (மெழுகு, பச்சைக்கல், பளிங்கு).\nஎடுத்துக்காட்டு: 0 1 0 0 0 0 0 0 0 0 இரண்டாவது நிறத்துக்கு.
-;Ten numbers, one for each colour of the palette from left to right (0 to 1): where the surface has that colour, light goes into it and comes out softened and tinted, and thin parts glow when lit from behind (wax, jade, marble).\nExample: 0 1 0 0 0 0 0 0 0 0 for the second colour.
 MatSubsurfaceDepth=ஆழம்:
 ;Depth:
 MatSubsurfaceDepthHint=ஒளி பொருளுக்குள் எவ்வளவு தூரம் செல்கிறது, படத்தின் அகலத்தின் பங்காக (வழக்கமாக 0.03; அதிகம்: ஒளி தடிமனான பகுதிகள் வழியாகச் செல்லும்).
 ;How far light goes into the material, as a part of the picture's width (0.03 is usual; more: light comes through thicker parts).
+MatSubsurfaceHint=தட்டின் ஒவ்வொரு நிறத்துக்கும் இடமிருந்து வலமாக ஒன்று, பத்து எண்கள் (0 முதல் 1): மேற்பரப்பு அந்த நிறமாக இருக்கும் இடத்தில் ஒளி உள்ளே சென்று மென்மையாகவும் நிறம் பெற்றும் வெளிவருகிறது, மெல்லிய பகுதிகள் பின்னால் இருந்து ஒளி படும்போது ஒளிர்கின்றன (மெழுகு, பச்சைக்கல், பளிங்கு).\nஎடுத்துக்காட்டு: 0 1 0 0 0 0 0 0 0 0 இரண்டாவது நிறத்துக்கு.
+;Ten numbers, one for each colour of the palette from left to right (0 to 1): where the surface has that colour, light goes into it and comes out softened and tinted, and thin parts glow when lit from behind (wax, jade, marble).\nExample: 0 1 0 0 0 0 0 0 0 0 for the second colour.
 Material=பொருள்
 ;Material
 Max=Max
@@ -3728,6 +3727,8 @@ SubframesToRender=ரெண்டர் செய்யத் துணை ப�
 ;Subframes to render
 SubframesToRenderBetween=இடையில் ரெண்டர்  \nசெய்யத் துணை பிரேம்கள்:
 ;Subframes to  \nrender between:
+SubsurfaceLightLower=மேற்பரப்புக்கு அடியிலான ஒளி
+;subsurface light
 SubtractAnAmountOfDEstopFrom=அடுத்த கதிர் படியிலிருந்து DEstop இன் ஒரு அளவைக் கழி, அதிக DEstop மதிப்புகளில் பரிந்துரைக்கப்படுகிறது.
 ;Subtract an amount of DEstop from next raystep, recommended on high DEstop values.
 SupportNetworkRendering=பிணைய ரெண்டரை ஆதரி
@@ -4420,3 +4421,38 @@ Zpos=Zpos
 ;Zpos
 Zrot=Zrot
 ;Zrot
+
+[Labels]
+; Not translated yet (shown in English): remove the ";" and translate
+;AutoRecommended=Auto (recommended)
+;DIFSDensityFlame=dIFS Density Flame
+;DIFSDensityFlameNeedsADIFS=dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
+;DIFSDepthHandling=dIFS depth handling
+;DIFSThickness=dIFS thickness
+;DepthColour=Depth colour
+;DrawsTheSceneAsGlowingLight=Draws the scene as glowing light instead of a solid surface (experimental)
+;DrawsTheSceneAsGlowingLight2=Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
+;Filter=Filter
+;Flame=Flame...
+;FlameExperimental=Flame (experimental)
+;FlameRenderFailed=Flame render failed: {}
+;MoreSamplesShowMoreDetailAnd=More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
+;N0IsAutomaticOtherwiseAPart=0 is automatic; otherwise a part of the visible height.
+;OpaqueDepth=Opaque depth
+;OrbitFlame=Orbit Flame
+;PaletteShiftDegrees=Palette shift (degrees)
+;PictureSizePerEye=Picture size (per eye)
+;PointRadiusInPixelsSmallerIs=Point radius in pixels: smaller is sharper, larger is smoother
+;PointsInS={}: {} points in {} s
+;Render=Render
+;Renderer=Renderer
+;Rendering=Rendering...
+;RendersBothEyesWithTheDistances=Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
+;SamplesMillions=Samples (millions)
+;SavePicture2=Save picture...
+;SoftDepthKeepsTheFlameSee=Soft depth keeps the flame see-through but shows which surface is in front
+;SoftDepthRecommended=Soft depth (recommended)
+;StereoCurrentSettings=Stereo (current settings)
+;StereoPointsInS=Stereo {}: {} points in {} s
+;Stopped=Stopped.
+;Transparent=Transparent

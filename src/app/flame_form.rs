@@ -1,13 +1,19 @@
 //! The MB3D-native Orbit Flame / dIFS Density Flame window.
+//!
+//! The flame is rendered on a thread of its own and shown in the window's
+//! own picture: the main window's picture (and its G-buffer, which lighting
+//! changes, saving an .m3i and the later passes need) stays as it was, and
+//! a calculation in the main window may run at the same time.
 
 use super::Mb3d;
 use crate::calc::CalcParams;
 use crate::density_flame::{DensityFlameParams, DepthOcclusion};
 use crate::orbit_flame::OrbitFlameParams;
 use crate::sync::Locked;
+use crate::vcl::bitmap::Bitmap;
+use crate::vcl::lang::{tr, trf};
 use crate::vcl::{DialogResult, Event, Ui};
-use std::path::PathBuf;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
@@ -19,12 +25,25 @@ enum Mode {
     Density,
 }
 
-struct Finished {
+impl Mode {
+    fn name(self) -> String {
+        tr(match self {
+            Mode::Orbit => "@MB:OrbitFlame",
+            Mode::Density => "@MB:DIFSDensityFlame",
+        })
+    }
+}
+
+/// A rendered flame (both eyes side by side for stereo).
+struct Picture {
     rgb: Vec<u8>,
     width: usize,
     height: usize,
-    detail: String,
-    output: Option<PathBuf>,
+}
+
+struct Finished {
+    picture: Picture,
+    points: u64,
 }
 
 type Outcome = Result<Finished, String>;
@@ -32,10 +51,16 @@ type Outcome = Result<Finished, String>;
 pub struct State {
     running: bool,
     first_show: bool,
+    /// Progress of the running render: thousandths per eye.
     progress: Arc<AtomicUsize>,
-    total: usize,
+    eyes: usize,
+    cancel: Arc<AtomicBool>,
     result: Arc<Mutex<Option<Outcome>>>,
     t0: Instant,
+    mode: Mode,
+    stereo: bool,
+    /// The last finished flame, which Save writes.
+    last: Option<Picture>,
 }
 
 impl Default for State {
@@ -44,9 +69,13 @@ impl Default for State {
             running: false,
             first_show: true,
             progress: Arc::new(AtomicUsize::new(0)),
-            total: 1,
+            eyes: 1,
+            cancel: Arc::new(AtomicBool::new(false)),
             result: Arc::new(Mutex::new(None)),
             t0: Instant::now(),
+            mode: Mode::Orbit,
+            stereo: false,
+            last: None,
         }
     }
 }
@@ -74,7 +103,10 @@ fn selected_mode(ui: &Ui, difs: bool) -> Mode {
     }
 }
 
-fn enable(ui: &mut Ui, running: bool) {
+/// Settings are locked while a flame renders; the Render button turns into
+/// Stop, Save needs a finished picture.
+fn enable(app: &Mb3d, ui: &mut Ui) {
+    let running = app.flame.running;
     for c in [
         "ModeCmb",
         "SamplesEdit",
@@ -89,24 +121,17 @@ fn enable(ui: &mut Ui, running: bool) {
         "DepthColorEdit",
         "ThicknessEdit",
         "OcclusionCmb",
-        "PreviewBtn",
-        "SaveBtn",
     ] {
         ui.set_enabled(F, c, !running);
     }
+    ui.set_caption(F, "PreviewBtn", &tr(if running { "@MB:Stop" } else { "@MB:Render" }));
+    ui.set_enabled(F, "SaveBtn", !running && app.flame.last.is_some());
 }
 
-fn start(app: &mut Mb3d, ui: &mut Ui, output: Option<PathBuf>) {
+fn start(app: &mut Mb3d, ui: &mut Ui) {
     if app.flame.running {
         return;
     }
-    if app.main.calculating {
-        ui.show_message(
-            "A calculation is already running. Stop it before starting a flame render.",
-        );
-        return;
-    }
-
     // Read the forms exactly as Calculate 3D does, so unsaved formula and
     // camera changes are included in the flame.
     app.make_scene(ui);
@@ -122,7 +147,7 @@ fn start(app: &mut Mb3d, ui: &mut Ui, output: Option<PathBuf>) {
     };
     let mode = selected_mode(ui, difs);
     if matches!(mode, Mode::Density) && !difs {
-        ui.show_message("dIFS Density Flame needs a dIFS shape scene. Choose Auto or Orbit Flame for this formula.");
+        ui.show_message(&tr("@MB:DIFSDensityFlameNeedsADIFS"));
         return;
     }
 
@@ -136,23 +161,11 @@ fn start(app: &mut Mb3d, ui: &mut Ui, output: Option<PathBuf>) {
     } else {
         crate::render::StereoLayout::Parallel
     };
-    let exposure = number(
-        ui,
-        "ExposureEdit",
-        if difs { 5.0 } else { 3.0 },
-        0.05,
-        100.0,
-    ) as f32;
+    let exposure = number(ui, "ExposureEdit", if difs { 5.0 } else { 3.0 }, 0.05, 100.0) as f32;
     let saturation = number(ui, "SaturationEdit", 1.0, 0.0, 4.0) as f32;
     let glow = number(ui, "GlowEdit", 1.0, 0.0, 5.0) as f32;
     let color_shift = number(ui, "ShiftEdit", 0.0, -3600.0, 3600.0) as f32 / 360.0;
-    let depth_color = number(
-        ui,
-        "DepthColorEdit",
-        if difs { 0.16 } else { 0.08 },
-        -4.0,
-        4.0,
-    ) as f32;
+    let depth_color = number(ui, "DepthColorEdit", if difs { 0.16 } else { 0.08 }, -4.0, 4.0) as f32;
     let thickness = ui
         .text(F, "ThicknessEdit")
         .trim()
@@ -169,25 +182,29 @@ fn start(app: &mut Mb3d, ui: &mut Ui, output: Option<PathBuf>) {
 
     let state = &mut app.flame;
     state.running = true;
+    state.mode = mode;
+    state.stereo = stereo;
+    state.eyes = if stereo { 2 } else { 1 };
     state.progress = Arc::new(AtomicUsize::new(0));
-    state.total = samples * if stereo { 2 } else { 1 };
+    state.cancel = Arc::new(AtomicBool::new(false));
     state.result = Arc::new(Mutex::new(None));
     state.t0 = Instant::now();
     let progress_value = state.progress.clone();
+    let cancel = state.cancel.clone();
     let result = state.result.clone();
     let waker = ui.waker();
-    enable(ui, true);
+    enable(app, ui);
     ui.cm(F, "ProgressBar").position = 0;
-    ui.set_caption(F, "StatusLabel", "Rendering flame in the background...");
+    ui.set_caption(F, "StatusLabel", &tr("@MB:Rendering"));
 
     std::thread::spawn(move || {
-        let render_eye = |eye_scene: &crate::scene::Scene,
-                          progress_base: usize|
-         -> Result<(Vec<u8>, String), String> {
-            let progress = |done: usize, _total: usize| {
-                progress_value.store(progress_base + done, Ordering::Relaxed);
+        // One eye's picture and its number of drawn points.
+        let render_eye = |eye_scene: &crate::scene::Scene, eye: usize| -> Result<(Vec<u8>, u64), String> {
+            let progress = |done: usize, total: usize| {
+                progress_value.store(eye * 1000 + done * 1000 / total.max(1), Ordering::Relaxed);
                 super::util::wake(&waker);
             };
+            let cancel = Some(cancel.clone());
             match mode {
                 Mode::Orbit => {
                     let opt = OrbitFlameParams {
@@ -200,14 +217,10 @@ fn start(app: &mut Mb3d, ui: &mut Ui, output: Option<PathBuf>) {
                         depth_color,
                         saturation,
                         filter,
+                        cancel,
                         ..Default::default()
                     };
-                    crate::orbit_flame::render(eye_scene, &opt, &progress).map(|image| {
-                        (
-                            image.rgb,
-                            format!("{} plotted points from {samples} starts", image.plotted),
-                        )
-                    })
+                    crate::orbit_flame::render(eye_scene, &opt, &progress).map(|image| (image.rgb, image.plotted))
                 }
                 Mode::Density => {
                     let opt = DensityFlameParams {
@@ -222,19 +235,11 @@ fn start(app: &mut Mb3d, ui: &mut Ui, output: Option<PathBuf>) {
                         saturation,
                         filter,
                         occlusion,
+                        cancel,
                         ..Default::default()
                     };
-                    crate::density_flame::render(eye_scene, &opt, &progress).map(|image| {
-                        (
-                            image.rgb,
-                            format!(
-                                "{} accepted, thickness {:.6}, {}",
-                                image.accepted,
-                                image.thickness,
-                                occlusion.name()
-                            ),
-                        )
-                    })
+                    crate::density_flame::render(eye_scene, &opt, &progress)
+                        .map(|image| (image.rgb, image.accepted as u64))
                 }
             }
         };
@@ -242,40 +247,21 @@ fn start(app: &mut Mb3d, ui: &mut Ui, output: Option<PathBuf>) {
             if stereo {
                 let mut left_scene = scene.clone();
                 left_scene.stereo_mode = 4;
-                let (left, left_detail) = render_eye(&left_scene, 0)?;
+                let (left, left_points) = render_eye(&left_scene, 0)?;
                 let mut right_scene = scene.clone();
                 right_scene.stereo_mode = 3;
-                let (right, right_detail) = render_eye(&right_scene, samples)?;
-                let (rgb, out_width, out_height) =
-                    crate::render::compose_stereo(&left, &right, width, height, layout);
+                let (right, right_points) = render_eye(&right_scene, 1)?;
+                let (rgb, out_width, out_height) = crate::render::compose_stereo(&left, &right, width, height, layout);
                 Ok(Finished {
-                    width: out_width,
-                    height: out_height,
-                    rgb,
-                    detail: format!(
-                        "Stereo {}: left {left_detail}; right {right_detail}",
-                        match mode {
-                            Mode::Orbit => "Orbit Flame",
-                            Mode::Density => "dIFS Density Flame",
-                        }
-                    ),
-                    output,
+                    picture: Picture { rgb, width: out_width, height: out_height },
+                    points: left_points + right_points,
                 })
             } else {
                 let mut mono_scene = scene;
                 mono_scene.stereo_mode = 0;
-                render_eye(&mono_scene, 0).map(|(rgb, detail)| Finished {
-                    width,
-                    height,
-                    rgb,
-                    detail: format!(
-                        "{}: {detail}",
-                        match mode {
-                            Mode::Orbit => "Orbit Flame",
-                            Mode::Density => "dIFS Density Flame",
-                        }
-                    ),
-                    output,
+                render_eye(&mono_scene, 0).map(|(rgb, points)| Finished {
+                    picture: Picture { rgb, width, height },
+                    points,
                 })
             }
         })();
@@ -288,52 +274,40 @@ pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
     if !app.flame.running {
         return;
     }
-    let done = app.flame.progress.load(Ordering::Relaxed);
-    let total = app.flame.total.max(1);
-    ui.cm(F, "ProgressBar").position = (done.min(total) * 1000 / total) as i64;
+    let total = 1000 * app.flame.eyes;
+    let done = app.flame.progress.load(Ordering::Relaxed).min(total);
+    ui.cm(F, "ProgressBar").position = (done * 1000 / total) as i64;
     let Some(result) = app.flame.result.locked().take() else {
         return;
     };
-
     app.flame.running = false;
-    enable(ui, false);
     match result {
-        Ok(image) => {
-            let elapsed = app.flame.t0.elapsed().as_secs_f64();
-            let save_result = image.output.as_ref().map(|path| {
-                crate::png::write_rgb(
-                    &path.to_string_lossy(),
-                    image.width,
-                    image.height,
-                    &image.rgb,
-                )
-                .map(|()| path.display().to_string())
-                .map_err(|e| format!("{}: {e}", path.display()))
-            });
-            app.eng
-                .set_rgb(image.rgb, image.width, image.height, "Flame");
+        Ok(f) => {
+            let seconds = format!("{:.1}", app.flame.t0.elapsed().as_secs_f64());
+            let p = &f.picture;
+            ui.set_picture(F, "Image1", Some(Bitmap::from_rgb(p.width, p.height, &p.rgb)));
+            app.flame.last = Some(f.picture);
             ui.cm(F, "ProgressBar").position = 1000;
-            let mut message = format!("{} in {:.1} s", image.detail, elapsed);
-            match save_result {
-                Some(Ok(path)) => message.push_str(&format!("; saved to {path}")),
-                Some(Err(e)) => {
-                    ui.set_caption(F, "StatusLabel", &message);
-                    app.notify(ui, &message);
-                    ui.show_message(&e);
-                    return;
-                }
-                None => {}
-            }
+            let name = app.flame.mode.name();
+            let message = if app.flame.stereo {
+                trf("@MB:StereoPointsInS", &[&name, &f.points, &seconds])
+            } else {
+                trf("@MB:PointsInS", &[&name, &f.points, &seconds])
+            };
             ui.set_caption(F, "StatusLabel", &message);
-            app.notify(ui, &message);
+        }
+        Err(e) if e == crate::flame_common::CANCELLED => {
+            ui.cm(F, "ProgressBar").position = 0;
+            ui.set_caption(F, "StatusLabel", &tr("@MB:Stopped"));
         }
         Err(e) => {
             ui.cm(F, "ProgressBar").position = 0;
-            ui.set_caption(F, "StatusLabel", "Flame render failed.");
-            app.notify(ui, &format!("Flame render failed: {e}"));
-            ui.show_message(&e);
+            let message = trf("@MB:FlameRenderFailed", &[&e]);
+            ui.set_caption(F, "StatusLabel", &message);
+            app.notify(ui, &message);
         }
     }
+    enable(app, ui);
 }
 
 pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
@@ -344,47 +318,53 @@ pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
                 ui.set_item_index(F, "ModeCmb", 0);
                 ui.set_item_index(F, "OcclusionCmb", 1);
                 let width = 640usize.min(app.scene.width.max(16) as usize);
-                let height = ((width as f64 * app.scene.height.max(1) as f64
-                    / app.scene.width.max(1) as f64)
-                    .round() as usize)
+                let height = ((width as f64 * app.scene.height.max(1) as f64 / app.scene.width.max(1) as f64).round()
+                    as usize)
                     .max(16);
                 ui.set_text(F, "WidthEdit", &width.to_string());
                 ui.set_text(F, "HeightEdit", &height.to_string());
             }
-            enable(ui, app.flame.running);
+            enable(app, ui);
         }
-        "PreviewBtnClick" => start(app, ui, None),
+        "PreviewBtnClick" => {
+            if app.flame.running {
+                app.flame.cancel.store(true, Ordering::Relaxed);
+            } else {
+                start(app, ui);
+            }
+        }
         "SaveBtnClick" => {
+            if app.flame.last.is_none() {
+                return;
+            }
             let options = crate::vcl::dialogs::FileOptions {
-                filter: "PNG image|*.png".into(),
+                filter: "PNG|*.png".into(),
                 initial_dir: Some(app.ini.dir(super::ini::DIR_IMG)),
-                file_name: format!(
-                    "{}_flame.png",
-                    if app.title.is_empty() {
-                        "mb3d"
-                    } else {
-                        &app.title
-                    }
-                ),
+                file_name: format!("{}_flame.png", if app.title.is_empty() { "mb3d" } else { &app.title }),
                 default_ext: "png".into(),
                 ..Default::default()
             };
             ui.save_dialog("flame:save", &options);
         }
-        "CloseBtnClick" => ui.hide(F),
+        // A flame nobody can see any more is not worth the processor.
+        "FormClose" => app.flame.cancel.store(true, Ordering::Relaxed),
+        "CloseBtnClick" => {
+            app.flame.cancel.store(true, Ordering::Relaxed);
+            ui.hide(F);
+        }
         _ => {}
     }
 }
 
 pub fn dialog(app: &mut Mb3d, ui: &mut Ui, what: &str, result: &DialogResult) {
-    if let ("save", DialogResult::File(Some(path))) = (what, result) {
-        let mut path = path.clone();
-        if !path
-            .extension()
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("png"))
-        {
-            path.set_extension("png");
-        }
-        start(app, ui, Some(path));
+    let ("save", DialogResult::File(Some(path))) = (what, result) else { return };
+    let Some(p) = app.flame.last.as_ref() else { return };
+    let mut path = path.clone();
+    if !path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("png")) {
+        path.set_extension("png");
+    }
+    match crate::png::write_rgb(&path.to_string_lossy(), p.width, p.height, &p.rgb) {
+        Ok(()) => app.notify(ui, &trf("@MB:Saved2", &[&path.display()])),
+        Err(e) => ui.show_message(&format!("{}: {e}", path.display())),
     }
 }

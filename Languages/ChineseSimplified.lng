@@ -253,6 +253,8 @@ Animation2=动画：{}
 ;Animation: {}
 AnimationCurves=动画曲线
 ;Animation curves
+AnimationFramesRendered=动画：全部 {} 帧已渲染。
+;Animation: all {} frames rendered.
 AnimationLower=动画
 ;animation
 AnimationMaker=动画制作器
@@ -277,8 +279,6 @@ AnimationTheFfmpegCommandIsOn=动画：ffmpeg 命令已复制到剪贴板（帧�
 ;Animation: the ffmpeg command is on the clipboard (run it in a terminal when the frames are done):
 AnimationVideoWritten=动画：视频已写入：{}
 ;Animation: video written: {}
-AnimationFramesRendered=动画：全部 {} 帧已渲染。
-;Animation: all {} frames rendered.
 Animations=动画
 ;Animations
 AnotherFolder=其他文件夹…
@@ -1204,7 +1204,6 @@ Elapsed=已用时间
 ElapsedTimeS=已用时间：{} 秒
 ;Elapsed time: {} s
 EmissionLightLower=发光照明
-SubsurfaceLightLower=次表面光照
 ;emission light
 Enable=启用
 ;Enable
@@ -2274,12 +2273,12 @@ MatLightRaysHint=每个像素为发光部分投向周围的光所发出的光线
 ;The rays each pixel sends for the light the shining parts cast on what is around them (0 = none, 8 to 16 is usual, at most 64).\nMore rays: less noise, more time.
 MatSubsurface=次表面:
 ;Subsurface:
-MatSubsurfaceHint=十个数字，调色板从左到右每种颜色一个（0 到 1）：表面为该颜色的地方，光会进入其中，再柔和并带着颜色射出，薄的部分在背光时发亮（蜡、玉、大理石）。\n例：0 1 0 0 0 0 0 0 0 0 用于第二种颜色。
-;Ten numbers, one for each colour of the palette from left to right (0 to 1): where the surface has that colour, light goes into it and comes out softened and tinted, and thin parts glow when lit from behind (wax, jade, marble).\nExample: 0 1 0 0 0 0 0 0 0 0 for the second colour.
 MatSubsurfaceDepth=深度:
 ;Depth:
 MatSubsurfaceDepthHint=光进入材料的距离，以图像宽度的比例表示（通常为 0.03；更大：光能穿过更厚的部分）。
 ;How far light goes into the material, as a part of the picture's width (0.03 is usual; more: light comes through thicker parts).
+MatSubsurfaceHint=十个数字，调色板从左到右每种颜色一个（0 到 1）：表面为该颜色的地方，光会进入其中，再柔和并带着颜色射出，薄的部分在背光时发亮（蜡、玉、大理石）。\n例：0 1 0 0 0 0 0 0 0 0 用于第二种颜色。
+;Ten numbers, one for each colour of the palette from left to right (0 to 1): where the surface has that colour, light goes into it and comes out softened and tinted, and thin parts glow when lit from behind (wax, jade, marble).\nExample: 0 1 0 0 0 0 0 0 0 0 for the second colour.
 Material=材质
 ;Material
 Max=Max
@@ -3728,6 +3727,8 @@ SubframesToRender=之间渲染的子帧数
 ;Subframes to render
 SubframesToRenderBetween=之间渲染的  \n子帧数：
 ;Subframes to  \nrender between:
+SubsurfaceLightLower=次表面光照
+;subsurface light
 SubtractAnAmountOfDEstopFrom=从下一步光线步长中减去一部分 DEstop，建议在 DEstop 值较大时使用。
 ;Subtract an amount of DEstop from next raystep, recommended on high DEstop values.
 SupportNetworkRendering=支持网络渲染
@@ -4455,3 +4456,38 @@ LightSheet.Caption = 光源
 
 [PostProForm]
 RadioGroup2.Caption = 计算方式
+
+[Labels]
+; Not translated yet (shown in English): remove the ";" and translate
+;AutoRecommended=Auto (recommended)
+;DIFSDensityFlame=dIFS Density Flame
+;DIFSDensityFlameNeedsADIFS=dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
+;DIFSDepthHandling=dIFS depth handling
+;DIFSThickness=dIFS thickness
+;DepthColour=Depth colour
+;DrawsTheSceneAsGlowingLight=Draws the scene as glowing light instead of a solid surface (experimental)
+;DrawsTheSceneAsGlowingLight2=Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
+;Filter=Filter
+;Flame=Flame...
+;FlameExperimental=Flame (experimental)
+;FlameRenderFailed=Flame render failed: {}
+;MoreSamplesShowMoreDetailAnd=More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
+;N0IsAutomaticOtherwiseAPart=0 is automatic; otherwise a part of the visible height.
+;OpaqueDepth=Opaque depth
+;OrbitFlame=Orbit Flame
+;PaletteShiftDegrees=Palette shift (degrees)
+;PictureSizePerEye=Picture size (per eye)
+;PointRadiusInPixelsSmallerIs=Point radius in pixels: smaller is sharper, larger is smoother
+;PointsInS={}: {} points in {} s
+;Render=Render
+;Renderer=Renderer
+;Rendering=Rendering...
+;RendersBothEyesWithTheDistances=Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
+;SamplesMillions=Samples (millions)
+;SavePicture2=Save picture...
+;SoftDepthKeepsTheFlameSee=Soft depth keeps the flame see-through but shows which surface is in front
+;SoftDepthRecommended=Soft depth (recommended)
+;StereoCurrentSettings=Stereo (current settings)
+;StereoPointsInS=Stereo {}: {} points in {} s
+;Stopped=Stopped.
+;Transparent=Transparent

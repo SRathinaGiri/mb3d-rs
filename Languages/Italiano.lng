@@ -252,6 +252,8 @@ Animation2=Animazione: {}
 ;Animation: {}
 AnimationCurves=Curve dell'animazione
 ;Animation curves
+AnimationFramesRendered=Animazione: tutti i {} fotogrammi calcolati.
+;Animation: all {} frames rendered.
 AnimationLower=animazione
 ;animation
 AnimationMaker=Creazione animazioni
@@ -276,8 +278,6 @@ AnimationTheFfmpegCommandIsOn=Animazione: il comando ffmpeg è negli appunti (es
 ;Animation: the ffmpeg command is on the clipboard (run it in a terminal when the frames are done):
 AnimationVideoWritten=Animazione: video scritto: {}
 ;Animation: video written: {}
-AnimationFramesRendered=Animazione: tutti i {} fotogrammi calcolati.
-;Animation: all {} frames rendered.
 Animations=Animazioni
 ;Animations
 AnotherFolder=Altra cartella…
@@ -1203,7 +1203,6 @@ Elapsed=Trascorso
 ElapsedTimeS=Tempo trascorso: {} s
 ;Elapsed time: {} s
 EmissionLightLower=luce di emissione
-SubsurfaceLightLower=luce sottosuperficiale
 ;emission light
 Enable=Attiva
 ;Enable
@@ -2273,12 +2272,12 @@ MatLightRaysHint=I raggi che ogni pixel invia per la luce che le parti luminose 
 ;The rays each pixel sends for the light the shining parts cast on what is around them (0 = none, 8 to 16 is usual, at most 64).\nMore rays: less noise, more time.
 MatSubsurface=Sottosuperficie:
 ;Subsurface:
-MatSubsurfaceHint=Dieci numeri, uno per ogni colore della tavolozza da sinistra a destra (da 0 a 1): dove la superficie ha quel colore, la luce vi entra ed esce attenuata e tinta, e le parti sottili brillano se illuminate da dietro (cera, giada, marmo).\nEsempio: 0 1 0 0 0 0 0 0 0 0 per il secondo colore.
-;Ten numbers, one for each colour of the palette from left to right (0 to 1): where the surface has that colour, light goes into it and comes out softened and tinted, and thin parts glow when lit from behind (wax, jade, marble).\nExample: 0 1 0 0 0 0 0 0 0 0 for the second colour.
 MatSubsurfaceDepth=Profondità:
 ;Depth:
 MatSubsurfaceDepthHint=Quanto la luce entra nel materiale, come parte della larghezza dell'immagine (di solito 0.03; di più: la luce attraversa parti più spesse).
 ;How far light goes into the material, as a part of the picture's width (0.03 is usual; more: light comes through thicker parts).
+MatSubsurfaceHint=Dieci numeri, uno per ogni colore della tavolozza da sinistra a destra (da 0 a 1): dove la superficie ha quel colore, la luce vi entra ed esce attenuata e tinta, e le parti sottili brillano se illuminate da dietro (cera, giada, marmo).\nEsempio: 0 1 0 0 0 0 0 0 0 0 per il secondo colore.
+;Ten numbers, one for each colour of the palette from left to right (0 to 1): where the surface has that colour, light goes into it and comes out softened and tinted, and thin parts glow when lit from behind (wax, jade, marble).\nExample: 0 1 0 0 0 0 0 0 0 0 for the second colour.
 Material=Materiale
 ;Material
 Max=Max
@@ -3727,6 +3726,8 @@ SubframesToRender=Sottofotogrammi da renderizzare
 ;Subframes to render
 SubframesToRenderBetween=Sottofotogrammi da  \nrenderizzare tra:
 ;Subframes to  \nrender between:
+SubsurfaceLightLower=luce sottosuperficiale
+;subsurface light
 SubtractAnAmountOfDEstopFrom=Sottrae una parte di DEstop dal passo successivo del raggio, consigliato con valori alti di DEstop.
 ;Subtract an amount of DEstop from next raystep, recommended on high DEstop values.
 SupportNetworkRendering=Supporto rendering in rete
@@ -4467,3 +4468,38 @@ Label24.Caption = nitidezza:
 
 [VisualThemesFrm]
 SaveAndExitBtn.Caption = Salva ed esci
+
+[Labels]
+; Not translated yet (shown in English): remove the ";" and translate
+;AutoRecommended=Auto (recommended)
+;DIFSDensityFlame=dIFS Density Flame
+;DIFSDensityFlameNeedsADIFS=dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
+;DIFSDepthHandling=dIFS depth handling
+;DIFSThickness=dIFS thickness
+;DepthColour=Depth colour
+;DrawsTheSceneAsGlowingLight=Draws the scene as glowing light instead of a solid surface (experimental)
+;DrawsTheSceneAsGlowingLight2=Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
+;Filter=Filter
+;Flame=Flame...
+;FlameExperimental=Flame (experimental)
+;FlameRenderFailed=Flame render failed: {}
+;MoreSamplesShowMoreDetailAnd=More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
+;N0IsAutomaticOtherwiseAPart=0 is automatic; otherwise a part of the visible height.
+;OpaqueDepth=Opaque depth
+;OrbitFlame=Orbit Flame
+;PaletteShiftDegrees=Palette shift (degrees)
+;PictureSizePerEye=Picture size (per eye)
+;PointRadiusInPixelsSmallerIs=Point radius in pixels: smaller is sharper, larger is smoother
+;PointsInS={}: {} points in {} s
+;Render=Render
+;Renderer=Renderer
+;Rendering=Rendering...
+;RendersBothEyesWithTheDistances=Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
+;SamplesMillions=Samples (millions)
+;SavePicture2=Save picture...
+;SoftDepthKeepsTheFlameSee=Soft depth keeps the flame see-through but shows which surface is in front
+;SoftDepthRecommended=Soft depth (recommended)
+;StereoCurrentSettings=Stereo (current settings)
+;StereoPointsInS=Stereo {}: {} points in {} s
+;Stopped=Stopped.
+;Transparent=Transparent

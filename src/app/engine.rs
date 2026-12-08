@@ -540,17 +540,6 @@ impl Engine {
         o.cancelled = true;
     }
 
-    /// Shows an RGB picture produced by a tool which does not have a
-    /// ray-marched G-buffer (for example an orbit/dIFS flame render).
-    pub fn set_rgb(&self, rgb: Vec<u8>, w: usize, h: usize, stage: &str) {
-        self.stop();
-        *self.0.partial.locked() = None;
-        *self.0.preview.locked() = None;
-        *self.0.base.locked() = None;
-        *self.0.stereo_base.locked() = None;
-        self.0.publish(rgb, w, h, stage, None);
-    }
-
     /// Sets the kept G-buffer (from an .m3i file, or doubled in size) and
     /// paints it at once without the passes that march again (reflections,
     /// clouds) or need the whole picture (depth of field): the window must
