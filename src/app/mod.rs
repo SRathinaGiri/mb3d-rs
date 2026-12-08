@@ -20,7 +20,7 @@ mod eta_model;
 pub mod file_preview;
 pub mod forms;
 pub mod formula_form;
-pub mod flame_form;
+pub mod glow_form;
 pub mod hotkeys;
 pub mod ini;
 pub mod jit_form;
@@ -59,7 +59,7 @@ use std::path::PathBuf;
 pub const FORMS: &[&str] = &[
     "Mand", "FormulaGUI", "LightAdjust", "PostProcessForm", "Navigator", "Animation", "AniPreviewWindow", "AniProcess",
     "BatchForm", "BRInfoWindow", "ColorOptionForm", "ColorPick", "FormulaParser", "IniDirsForm", "MapSequencesGUI",
-    "MonteCarloForm", "MutaGenGUI", "ParamValueEditGUI", "Swarm", "TextBox", "Tiling", "Unfinished", "History", "Log", "Share", "FormulaBook", "Steps", "Benchmark", "TextureExport", "Droste", "AiConnect", "Experimental", "Flame", "AnimTemplates", "Splat", "uMapCalcWindow", "VisualThemesGUI",
+    "MonteCarloForm", "MutaGenGUI", "ParamValueEditGUI", "Swarm", "TextBox", "Tiling", "Unfinished", "History", "Log", "Share", "FormulaBook", "Steps", "Benchmark", "TextureExport", "Droste", "AiConnect", "Experimental", "GlowPoints", "AnimTemplates", "Splat", "uMapCalcWindow", "VisualThemesGUI",
     "VoxelExport", "ZBuf16BitGenUI", "Curves", "BulbTracer2UI", "HeightMapGenUI", "JITFormulaEditGUI", "MeshPreviewUI", "LanguageGUI", "HotkeysGUI",
 ];
 
@@ -77,7 +77,7 @@ pub struct Mb3d {
     pub ini: ini::Ini,
     pub main: main_form::State,
     pub formula: formula_form::State,
-    pub flame: flame_form::State,
+    pub glow: glow_form::State,
     pub light: light_form::State,
     pub post: postpro_form::State,
     pub mapseq: small_forms::MapSeqState,
@@ -291,7 +291,7 @@ impl App for Mb3d {
         match e.form.as_str() {
             MAIN => main_form::event(self, ui, e),
             "FormulaGUIForm" => formula_form::event(self, ui, e),
-            "FlameFrm" => flame_form::event(self, ui, e),
+            "GlowFrm" => glow_form::event(self, ui, e),
             "LightAdjustForm" => light_form::event(self, ui, e),
             "PostProForm" => postpro_form::event(self, ui, e),
             "VisualThemesFrm" => small_forms::themes_event(self, ui, e),
@@ -361,7 +361,7 @@ impl App for Mb3d {
         voxel_form::idle(self, ui);
         bulbtracer_form::idle(self, ui);
         splat_form::idle(self, ui);
-        flame_form::idle(self, ui);
+        glow_form::idle(self, ui);
         mutagen_form::idle(self, ui);
         meshview::idle(self, ui);
         file_preview::idle(self, ui);
@@ -409,7 +409,7 @@ impl Mb3d {
             "voxel" => voxel_form::dialog(self, ui, what, r),
             "btracer" => bulbtracer_form::dialog(self, ui, what, r),
             "splat" => splat_form::dialog(self, ui, what, r),
-            "flame" => flame_form::dialog(self, ui, what, r),
+            "glow" => glow_form::dialog(self, ui, what, r),
             "mutagen" => mutagen_form::dialog(self, ui, what, r),
             "heightmap" => meshview::heightmap_dialog(self, ui, what, r),
             "jit" => jit_form::dialog(self, ui, what, r),
@@ -503,7 +503,7 @@ pub fn build(args: &[String]) -> Result<Option<(Ui, Mb3d)>, String> {
         ini,
         main: main_form::State::default(),
         formula: formula_form::State::default(),
-        flame: flame_form::State::default(),
+        glow: glow_form::State::default(),
         light: light_form::State::default(),
         post: postpro_form::State::default(),
         mapseq: small_forms::MapSeqState::default(),

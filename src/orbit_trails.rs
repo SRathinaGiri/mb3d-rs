@@ -2,19 +2,19 @@
 //!
 //! Unlike the surface renderer this samples starting points, follows the
 //! vectors visited by the scene's formula hybrid and draws those vectors as
-//! luminous density.  It is intentionally not a JWildFire `.flame` renderer:
+//! luminous density.  It is not a fractal flame (chaos game) renderer:
 //! the scene, formula implementation, hybrid order, camera and palette are all
 //! MB3D's.
 
 use crate::calc::CalcParams;
-use crate::flame_common::{run, SplitMix64, Work};
+use crate::glow_common::{run, SplitMix64, Work};
 use crate::math::{add, dot, normalise_matrix_to, scale};
 use crate::scene::{CameraOptic, Scene};
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
 #[derive(Clone, Debug)]
-pub struct OrbitFlameParams {
+pub struct OrbitTrailsParams {
     pub width: usize,
     pub height: usize,
     pub samples: usize,
@@ -40,11 +40,11 @@ pub struct OrbitFlameParams {
     /// CPU workers, 0 = all available cores.
     pub threads: usize,
     /// Set to stop the render early (it then returns
-    /// [`crate::flame_common::CANCELLED`]).
+    /// [`crate::glow_common::CANCELLED`]).
     pub cancel: Option<Arc<AtomicBool>>,
 }
 
-impl Default for OrbitFlameParams {
+impl Default for OrbitTrailsParams {
     fn default() -> Self {
         Self {
             width: 960,
@@ -68,7 +68,7 @@ impl Default for OrbitFlameParams {
 }
 
 #[derive(Clone, Debug)]
-pub struct OrbitFlameImage {
+pub struct OrbitTrailsImage {
     pub width: usize,
     pub height: usize,
     pub rgb: Vec<u8>,
@@ -80,14 +80,14 @@ pub struct OrbitFlameImage {
 /// Render the paths visited by the scene's own formulas.
 pub fn render(
     scene: &Scene,
-    opt: &OrbitFlameParams,
+    opt: &OrbitTrailsParams,
     progress: &impl Fn(usize, usize),
-) -> Result<OrbitFlameImage, String> {
+) -> Result<OrbitTrailsImage, String> {
     if opt.width < 2 || opt.height < 2 {
-        return Err("orbit flame size must be at least 2x2".into());
+        return Err("orbit trails size must be at least 2x2".into());
     }
     if opt.samples == 0 {
-        return Err("orbit flame needs at least one sample".into());
+        return Err("orbit trails needs at least one sample".into());
     }
     let calc = CalcParams::new(scene)?;
     let max_it = opt.iterations.unwrap_or(calc.max_it).clamp(1, 10_000);
@@ -95,12 +95,12 @@ pub fn render(
     let pixels = opt
         .width
         .checked_mul(opt.height)
-        .ok_or("orbit flame image is too large")?;
+        .ok_or("orbit trails image is too large")?;
     // Several floating-point accumulation and glow buffers are live during
     // tone mapping. Refuse an allocation which would otherwise terminate the
     // process instead of returning a useful command-line error.
     if pixels > 40_000_000 {
-        return Err("orbit flame image is too large (use at most 40 million pixels)".into());
+        return Err("orbit trails image is too large (use at most 40 million pixels)".into());
     }
     let axes = normalise_matrix_to(1.0, &scene.vgrads);
     let aspect = opt.width as f64 / opt.height as f64;
@@ -110,7 +110,7 @@ pub fn render(
     let geom = OrbitGeometry {
         axes,
         sample_mid: scene.mid,
-        camera: FlameCamera::new(scene, opt.width, opt.height, axes),
+        camera: GlowCamera::new(scene, opt.width, opt.height, axes),
         half_x,
         half_y,
         half_z,
@@ -128,7 +128,7 @@ pub fn render(
         orbit_worker(scene, opt, geom, count, worker, max_it, work)
     })?;
     let mut parts = parts.into_iter();
-    let mut result = parts.next().ok_or("no orbit-flame workers")?;
+    let mut result = parts.next().ok_or("no orbit-trails workers")?;
     for part in parts {
         merge_orbit(&mut result, part);
     }
@@ -168,7 +168,7 @@ pub fn render(
             rgb[i * 3 + k] = (v.powf(1.0 / 2.2) * 255.0 + 0.5) as u8;
         }
     }
-    Ok(OrbitFlameImage {
+    Ok(OrbitTrailsImage {
         width: opt.width,
         height: opt.height,
         rgb,
@@ -182,20 +182,20 @@ pub fn render(
 struct OrbitGeometry {
     axes: [[f64; 3]; 3],
     sample_mid: [f64; 3],
-    camera: FlameCamera,
+    camera: GlowCamera,
     half_x: f64,
     half_y: f64,
     half_z: f64,
 }
 
-/// The flame renderers sample points in world space, then look at that same
+/// The glow point renderers sample points in world space, then look at that same
 /// cloud through each stereo eye.  MB3D's solid renderer starts rays on the
 /// Z-start plane and lets them spread with depth; this is the inverse of that
-/// (pinhole) projection.  Keeping the start-plane pixel size makes the flame
+/// (pinhole) projection.  Keeping the start-plane pixel size makes the glow picture
 /// view and its stereo convergence follow the scene rather than inventing an
 /// unrelated eye separation.
 #[derive(Clone, Copy)]
-pub(crate) struct FlameCamera {
+pub(crate) struct GlowCamera {
     axes: [[f64; 3]; 3],
     mid: [f64; 3],
     xoff: f64,
@@ -207,7 +207,7 @@ pub(crate) struct FlameCamera {
     perspective: bool,
 }
 
-impl FlameCamera {
+impl GlowCamera {
     pub(crate) fn new(scene: &Scene, width: usize, height: usize, axes: [[f64; 3]; 3]) -> Self {
         let fov = scene.fov_y.to_radians().clamp(0.02, 3.0);
         Self {
@@ -217,7 +217,7 @@ impl FlameCamera {
             width,
             height,
             start_z: scene.z_start - scene.mid[2],
-            // Preserve the scene's vertical field when a flame preview uses
+            // Preserve the scene's vertical field when a glow preview uses
             // a different pixel size from the main image.
             pixel_step: scene.step_width() * scene.height as f64 / height as f64,
             slope: 2.0 * (0.5 * fov).tan() / height as f64,
@@ -275,7 +275,7 @@ struct OrbitWorker {
 
 fn orbit_worker(
     scene: &Scene,
-    opt: &OrbitFlameParams,
+    opt: &OrbitTrailsParams,
     geom: OrbitGeometry,
     samples: usize,
     worker: usize,
@@ -552,7 +552,7 @@ mod tests {
     #[test]
     fn tiny_render_is_deterministic_and_non_black() {
         let scene = Scene::preset("Integer Power").unwrap();
-        let p = OrbitFlameParams {
+        let p = OrbitTrailsParams {
             width: 48,
             height: 32,
             samples: 2_000,
@@ -570,7 +570,7 @@ mod tests {
     fn stereo_eyes_use_different_off_axis_views() {
         let mut scene = Scene::preset("Integer Power").unwrap();
         scene.stereo_screen = [1.0, 2.0, 1.5];
-        let p = OrbitFlameParams {
+        let p = OrbitTrailsParams {
             width: 48,
             height: 32,
             samples: 2_000,
@@ -592,9 +592,9 @@ mod tests {
         let point = |z: f64| add(scene.mid, scale(axes[2], z));
 
         scene.stereo_mode = 4;
-        let left = FlameCamera::new(&scene, 480, 270, axes);
+        let left = GlowCamera::new(&scene, 480, 270, axes);
         scene.stereo_mode = 3;
-        let right = FlameCamera::new(&scene, 480, 270, axes);
+        let right = GlowCamera::new(&scene, 480, 270, axes);
         let half_y = 1.1 / scene.zoom;
         let half_x = half_y * 480.0 / 270.0;
         let disparity = |z| {
@@ -609,13 +609,13 @@ mod tests {
     }
 
     #[test]
-    fn flame_projection_inverts_the_solid_planar_camera() {
+    fn glow_projection_inverts_the_solid_planar_camera() {
         let mut scene = Scene::preset("Integer Power").unwrap();
         scene.optic = CameraOptic::Planar;
         scene.width = 480;
         scene.height = 270;
         let axes = normalise_matrix_to(1.0, &scene.vgrads);
-        let camera = FlameCamera::new(&scene, scene.width as usize, scene.height as usize, axes);
+        let camera = GlowCamera::new(&scene, scene.width as usize, scene.height as usize, axes);
         let calc = CalcParams::new(&scene).unwrap();
         let marcher = crate::calc::Marcher::new(&calc, 1);
         let (start, direction) = marcher.ray(123.0, 87.0);

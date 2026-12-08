@@ -913,17 +913,17 @@ object Mand3DForm: TMand3DForm
           TabOrder = 22
           OnClick = TexBtnClick
         end
-        object FlameBtn: TButton
+        object GlowBtn: TButton
           Left = 8
           Top = 276
           Width = 130
           Height = 22
           Hint = '@MB:DrawsTheSceneAsGlowingLight'
-          Caption = '@MB:Flame'
+          Caption = '@MB:GlowPoints'
           ParentShowHint = False
           ShowHint = True
           TabOrder = 24
-          OnClick = FlameBtnClick
+          OnClick = GlowBtnClick
         end
         object ExpBtn: TButton
           Left = 8

@@ -942,12 +942,12 @@ DFog=k.Kabut
 ;d.Fog
 DIFS=dIFS
 ;dIFS
-DIFSDensityFlame=Flame Kepadatan dIFS
-;dIFS Density Flame
-DIFSDensityFlameNeedsADIFS=Flame Kepadatan dIFS memerlukan bentuk dIFS. Pilih Otomatis atau Flame Orbit untuk formula ini.
-;dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
 DIFSDepthHandling=Penanganan kedalaman dIFS
 ;dIFS depth handling
+DIFSGlowShell=Cangkang berpendar dIFS
+;dIFS glow shell
+DIFSGlowShellNeedsADIFS=Cangkang berpendar dIFS memerlukan bentuk dIFS. Pilih Otomatis atau Jejak orbit untuk formula ini.
+;dIFS glow shell needs a dIFS shape. Choose Auto or Orbit trails for this formula.
 DIFSShapes=Bentuk dIFS
 ;dIFS shapes
 DIFSThickness=Ketebalan dIFS
@@ -1162,8 +1162,8 @@ DownscaleSpecular=Perkecil spekular
 ;Downscale specular
 DrawsTheSceneAsGlowingLight=Menggambar adegan sebagai cahaya berpendar, bukan permukaan padat (eksperimental)
 ;Draws the scene as glowing light instead of a solid surface (experimental)
-DrawsTheSceneAsGlowingLight2=Menggambar adegan sebagai cahaya berpendar, bukan permukaan padat. Flame Orbit menggambar jalur yang dilalui titik-titik formula (Buddhabrot 3D); Flame Kepadatan dIFS menggambar cangkang berpendar di sekitar bentuk dIFS. Otomatis memilih yang cocok untuk adegan.
-;Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
+DrawsTheSceneAsGlowingLight2=Menggambar adegan sebagai titik-titik cahaya berpendar, bukan permukaan padat. Jejak orbit menggambar titik-titik yang dikunjungi setiap orbit formula (Buddhabrot 3D); cangkang berpendar dIFS menggambar cangkang titik berpendar di sekitar bentuk dIFS. Otomatis memilih yang cocok untuk adegan.
+;Draws the scene as glowing points of light instead of a solid surface. Orbit trails draws the points each orbit of the formula visits (a 3D Buddhabrot); dIFS glow shell draws a glowing shell of points around a dIFS shape. Auto picks the one that fits the scene.
 DropTheLoosePiecesSmallerThan=Buang potongan lepas yang lebih kecil dari bagian segitiga potongan terbesar ini (persen); 0 menyimpan semua
 ;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 DrosteEffect=Efek Droste
@@ -1388,12 +1388,6 @@ FitLeftRightBorders=Sesuaikan tepi kiri+kanan
 ;Fit left+right borders
 FixedZoomAndSteps=Zoom dan langkah tetap
 ;Fixed zoom and steps
-Flame=Flame...
-;Flame...
-FlameExperimental=Flame (eksperimental)
-;Flame (experimental)
-FlameRenderFailed=Render flame gagal: {}
-;Flame render failed: {}
 FlatSolid=Padat Datar
 ;Flat Solid
 FlatSolidWithEdges=Padat Datar dengan Tepi
@@ -1650,6 +1644,12 @@ Glow2=Pendar
 ;Glow
 GlowAroundBrightLightStrengthReach=Pendar di sekitar cahaya terang: kekuatan, jangkauan (bagian dari diagonal gambar), dan dari kecerahan berapa ia berpendar (0 sampai 1 dari putih)
 ;Glow around bright light: strength, reach (a part of the picture's diagonal), and from which brightness it glows (0 to 1 of white)
+GlowPoints=Titik berpendar...
+;Glow points...
+GlowPointsExperimental=Titik berpendar (eksperimental)
+;Glow points (experimental)
+GlowPointsRenderFailed=Render titik berpendar gagal: {}
+;Rendering the glow points failed: {}
 GlueSliders=Rekatkan slider
 ;Glue sliders
 GoToNext=Ke berikutnya
@@ -2830,8 +2830,8 @@ OrMousewheel=(atau roda mouse)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// atau negatif, yang ditentukan oleh bit tanda tingkat tinggi.
 ;// or negative, which is specified in the high-order, sign bit.
-OrbitFlame=Flame Orbit
-;Orbit Flame
+OrbitTrails=Jejak orbit
+;Orbit trails
 OrbitTrapMindistTo0=Orbit trap (jarak min. ke 0)
 ;Orbit trap (mindist. to 0)
 Orig=Asli:
@@ -3648,8 +3648,8 @@ SmoothSolidWithEdges=Padat Halus dengan Tepi
 ;Smooth Solid with Edges
 SoftClipping=Soft clipping:
 ;Soft clipping:
-SoftDepthKeepsTheFlameSee=Kedalaman lembut membuat flame tetap tembus pandang tetapi menunjukkan permukaan mana yang di depan
-;Soft depth keeps the flame see-through but shows which surface is in front
+SoftDepthKeepsTheGlowSee=Kedalaman lembut membuat pendaran tetap tembus pandang tetapi menunjukkan permukaan mana yang di depan
+;Soft depth keeps the glow see-through but shows which surface is in front
 SoftDepthRecommended=Kedalaman lembut (disarankan)
 ;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=Melembutkan bayangan keras. Nilainya relatif terhadap ukuran sumber cahaya, nilai lebih besar menghasilkan bayangan lebih lembut.

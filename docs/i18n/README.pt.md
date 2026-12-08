@@ -133,6 +133,7 @@ pontos permitem que você confira mais por conta própria:
   | ![Temas visuais a 100 %](../img/themes_100.png) | ![Temas visuais a 150 %](../img/themes_150.png) |
 
   </details>
+* **Pontos luminosos (experimental):** *Pontos luminosos…* na aba Internal desenha a vista atual como milhões de pontos de luz em vez de uma superfície sólida, também como par estéreo, numa janela própria (a imagem principal fica como está). *Rastros de órbita* desenha os pontos que cada órbita da fórmula ou do híbrido visita, um Buddhabrot 3D; a *casca luminosa dIFS* desenha uma casca de pontos brilhantes em volta de uma forma dIFS. Não são fractal flames (Apophysis, JWildFire). Na linha de comando: `mb3d orbit-trails` e `mb3d glow-shell`. Contribuição de SRathinaGiri.
 * **Oito aparências** para as janelas, todas arquivos de tema que você pode
   copiar e modificar: duas reproduzem as aparências do MB3D, seis são novas.
 

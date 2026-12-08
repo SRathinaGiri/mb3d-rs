@@ -943,12 +943,12 @@ DFog=ضباب d.
 ;d.Fog
 DIFS=dIFS
 ;dIFS
-DIFSDensityFlame=لهب كثافة dIFS
-;dIFS Density Flame
-DIFSDensityFlameNeedsADIFS=لهب كثافة dIFS يحتاج إلى شكل dIFS. اختر «تلقائي» أو «لهب المدار» لهذه الصيغة.
-;dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
 DIFSDepthHandling=معالجة العمق في dIFS
 ;dIFS depth handling
+DIFSGlowShell=غلاف dIFS المتوهج
+;dIFS glow shell
+DIFSGlowShellNeedsADIFS=غلاف dIFS المتوهج يحتاج إلى شكل dIFS. اختر «تلقائي» أو «آثار المدار» لهذه الصيغة.
+;dIFS glow shell needs a dIFS shape. Choose Auto or Orbit trails for this formula.
 DIFSShapes=أشكال dIFS
 ;dIFS shapes
 DIFSThickness=سماكة dIFS
@@ -1163,8 +1163,8 @@ DownscaleSpecular=تصغير اللمعان
 ;Downscale specular
 DrawsTheSceneAsGlowingLight=يرسم المشهد كضوء متوهج بدلًا من سطح صلب (تجريبي)
 ;Draws the scene as glowing light instead of a solid surface (experimental)
-DrawsTheSceneAsGlowingLight2=يرسم المشهد كضوء متوهج بدلًا من سطح صلب. لهب المدار يرسم المسارات التي تقطعها نقاط الصيغة (Buddhabrot ثلاثي الأبعاد)؛ ولهب كثافة dIFS يرسم غلافًا متوهجًا حول شكل dIFS. «تلقائي» يختار الأنسب للمشهد.
-;Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
+DrawsTheSceneAsGlowingLight2=يرسم المشهد كنقاط ضوء متوهجة بدلًا من سطح صلب. «آثار المدار» يرسم النقاط التي يمر بها كل مدار للصيغة (Buddhabrot ثلاثي الأبعاد)؛ و«غلاف dIFS المتوهج» يرسم غلافًا من النقاط المتوهجة حول شكل dIFS. «تلقائي» يختار الأنسب للمشهد.
+;Draws the scene as glowing points of light instead of a solid surface. Orbit trails draws the points each orbit of the formula visits (a 3D Buddhabrot); dIFS glow shell draws a glowing shell of points around a dIFS shape. Auto picks the one that fits the scene.
 DropTheLoosePiecesSmallerThan=إسقاط القطع المنفصلة الأصغر من هذه النسبة من مثلثات أكبر قطعة (بالمئة)؛ 0 يبقي الكل
 ;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 DrosteEffect=تأثير دروستة
@@ -1389,12 +1389,6 @@ FitLeftRightBorders=ملاءمة الحدين الأيسر والأيمن
 ;Fit left+right borders
 FixedZoomAndSteps=تكبير وخطوات ثابتة
 ;Fixed zoom and steps
-Flame=اللهب...
-;Flame...
-FlameExperimental=اللهب (تجريبي)
-;Flame (experimental)
-FlameRenderFailed=فشل تصيير اللهب: {}
-;Flame render failed: {}
 FlatSolid=مصمت مسطح
 ;Flat Solid
 FlatSolidWithEdges=مصمت مسطح مع الحواف
@@ -1651,6 +1645,12 @@ Glow2=التوهج
 ;Glow
 GlowAroundBrightLightStrengthReach=توهج حول الضوء الساطع: القوة، والمدى (جزء من قطر الصورة)، ومن أي سطوع يبدأ التوهج (0 إلى 1 من الأبيض)
 ;Glow around bright light: strength, reach (a part of the picture's diagonal), and from which brightness it glows (0 to 1 of white)
+GlowPoints=نقاط متوهجة...
+;Glow points...
+GlowPointsExperimental=نقاط متوهجة (تجريبي)
+;Glow points (experimental)
+GlowPointsRenderFailed=فشل تصيير النقاط المتوهجة: {}
+;Rendering the glow points failed: {}
 GlueSliders=ربط المنزلقات
 ;Glue sliders
 GoToNext=الانتقال إلى التالي
@@ -2831,8 +2831,8 @@ OrMousewheel=(أو عجلة الفأرة)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// أو سالبة، ويحدد ذلك بت الإشارة ذو الرتبة العليا.
 ;// or negative, which is specified in the high-order, sign bit.
-OrbitFlame=لهب المدار
-;Orbit Flame
+OrbitTrails=آثار المدار
+;Orbit trails
 OrbitTrapMindistTo0=مصيدة المدار (أدنى مسافة إلى 0)
 ;Orbit trap (mindist. to 0)
 Orig=الأصل:
@@ -3649,8 +3649,8 @@ SmoothSolidWithEdges=مصمت ناعم مع الحواف
 ;Smooth Solid with Edges
 SoftClipping=قص ناعم:
 ;Soft clipping:
-SoftDepthKeepsTheFlameSee=العمق الناعم يُبقي اللهب شفافًا لكنه يُظهر أي سطح في الأمام
-;Soft depth keeps the flame see-through but shows which surface is in front
+SoftDepthKeepsTheGlowSee=العمق الناعم يُبقي التوهج شفافًا لكنه يُظهر أي سطح في الأمام
+;Soft depth keeps the glow see-through but shows which surface is in front
 SoftDepthRecommended=عمق ناعم (موصى به)
 ;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=ينعّم الظلال الحادة. القيمة نسبية إلى حجم مصدر الضوء، والقيمة الأكبر تعطي ظلًّا أنعم.

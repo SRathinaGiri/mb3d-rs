@@ -943,12 +943,12 @@ DFog=動態霧
 ;d.Fog
 DIFS=dIFS
 ;dIFS
-DIFSDensityFlame=dIFS 密度火焰
-;dIFS Density Flame
-DIFSDensityFlameNeedsADIFS=dIFS 密度火焰需要 dIFS 形狀。請為此公式選擇「自動」或「軌道火焰」。
-;dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
 DIFSDepthHandling=dIFS 深度處理
 ;dIFS depth handling
+DIFSGlowShell=dIFS 發光外殼
+;dIFS glow shell
+DIFSGlowShellNeedsADIFS=dIFS 發光外殼需要 dIFS 形狀。請為此公式選擇「自動」或「軌道軌跡」。
+;dIFS glow shell needs a dIFS shape. Choose Auto or Orbit trails for this formula.
 DIFSShapes=dIFS 形狀
 ;dIFS shapes
 DIFSThickness=dIFS 厚度
@@ -1163,8 +1163,8 @@ DownscaleSpecular=縮小鏡面反射
 ;Downscale specular
 DrawsTheSceneAsGlowingLight=將場景繪製為發光的光線，而不是實體表面（實驗性）
 ;Draws the scene as glowing light instead of a solid surface (experimental)
-DrawsTheSceneAsGlowingLight2=將場景繪製為發光的光線，而不是實體表面。軌道火焰繪製公式的點所經過的路徑（3D Buddhabrot）；dIFS 密度火焰在 dIFS 形狀周圍繪製發光的外殼。「自動」會選擇適合場景的一種。
-;Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
+DrawsTheSceneAsGlowingLight2=將場景繪製為發光的光點，而不是實體表面。軌道軌跡繪製公式每條軌道經過的點（3D Buddhabrot）；dIFS 發光外殼在 dIFS 形狀周圍繪製由發光點組成的外殼。「自動」會選擇適合場景的一種。
+;Draws the scene as glowing points of light instead of a solid surface. Orbit trails draws the points each orbit of the formula visits (a 3D Buddhabrot); dIFS glow shell draws a glowing shell of points around a dIFS shape. Auto picks the one that fits the scene.
 DropTheLoosePiecesSmallerThan=丟棄三角形數少於最大部分此比例（百分比）的零散部分；0 保留全部
 ;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 DrosteEffect=德羅斯特效應
@@ -1389,12 +1389,6 @@ FitLeftRightBorders=銜接左右邊緣
 ;Fit left+right borders
 FixedZoomAndSteps=固定縮放與步長
 ;Fixed zoom and steps
-Flame=火焰...
-;Flame...
-FlameExperimental=火焰（實驗性）
-;Flame (experimental)
-FlameRenderFailed=火焰算繪失敗：{}
-;Flame render failed: {}
 FlatSolid=平面實體
 ;Flat Solid
 FlatSolidWithEdges=平面實體含邊線
@@ -1651,6 +1645,12 @@ Glow2=光暈
 ;Glow
 GlowAroundBrightLightStrengthReach=強光周圍的光暈：強度、範圍（圖片對角線的比例），以及從多亮開始發光（白色的 0 到 1）
 ;Glow around bright light: strength, reach (a part of the picture's diagonal), and from which brightness it glows (0 to 1 of white)
+GlowPoints=發光點...
+;Glow points...
+GlowPointsExperimental=發光點（實驗性）
+;Glow points (experimental)
+GlowPointsRenderFailed=發光點算繪失敗：{}
+;Rendering the glow points failed: {}
 GlueSliders=黏合滑桿
 ;Glue sliders
 GoToNext=前往下一個
@@ -2831,8 +2831,8 @@ OrMousewheel=（或滑鼠滾輪）
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// 或負，由最高位的符號位元決定。
 ;// or negative, which is specified in the high-order, sign bit.
-OrbitFlame=軌道火焰
-;Orbit Flame
+OrbitTrails=軌道軌跡
+;Orbit trails
 OrbitTrapMindistTo0=軌道陷阱（到 0 的最小距離）
 ;Orbit trap (mindist. to 0)
 Orig=原作：
@@ -3649,8 +3649,8 @@ SmoothSolidWithEdges=平滑實體含邊線
 ;Smooth Solid with Edges
 SoftClipping=柔性裁切：
 ;Soft clipping:
-SoftDepthKeepsTheFlameSee=柔和深度讓火焰保持半透明，同時顯示哪個表面在前面
-;Soft depth keeps the flame see-through but shows which surface is in front
+SoftDepthKeepsTheGlowSee=柔和深度讓光暈保持半透明，同時顯示哪個表面在前面
+;Soft depth keeps the glow see-through but shows which surface is in front
 SoftDepthRecommended=柔和深度（建議）
 ;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=柔化硬陰影。此值相對於光源大小，值越大陰影越柔和。

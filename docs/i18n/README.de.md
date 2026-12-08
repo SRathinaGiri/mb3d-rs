@@ -131,6 +131,7 @@ können Sie selbst weiter prüfen:
   | ![Visuelle Designs bei 100 %](../img/themes_100.png) | ![Visuelle Designs bei 150 %](../img/themes_150.png) |
 
   </details>
+* **Leuchtpunkte (experimentell):** *Leuchtpunkte…* auf dem Reiter Internal zeichnet die aktuelle Ansicht als Millionen leuchtender Lichtpunkte statt als feste Oberfläche, wahlweise als Stereopaar, in einem eigenen Fenster (das Hauptbild bleibt, wie es ist). *Orbit-Spuren* zeichnet die Punkte, die jeder Orbit der Formel oder des Hybrids besucht, ein 3D-Buddhabrot; die *dIFS-Leuchthülle* zeichnet eine leuchtende Hülle aus Punkten um eine dIFS-Form. Das sind keine Fractal Flames (Apophysis, JWildFire). Auf der Kommandozeile: `mb3d orbit-trails` und `mb3d glow-shell`. Beigetragen von SRathinaGiri.
 * **Acht Erscheinungsbilder** für die Fenster, alle als Design-Dateien, die
   Sie kopieren und ändern können: zwei geben das Aussehen von MB3D wieder,
   sechs sind neu.

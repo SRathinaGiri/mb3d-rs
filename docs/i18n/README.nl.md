@@ -128,6 +128,7 @@ kunt u zelf verder controleren:
   | ![Visuele thema's op 100 %](../img/themes_100.png) | ![Visuele thema's op 150 %](../img/themes_150.png) |
 
   </details>
+* **Gloeipunten (experimenteel):** *Gloeipunten…* op het tabblad Internal tekent het huidige beeld als miljoenen gloeiende lichtpunten in plaats van een massief oppervlak, ook als stereopaar, in een eigen venster (het hoofdbeeld blijft zoals het is). *Baansporen* tekent de punten die elke baan van de formule of hybride bezoekt, een 3D-Buddhabrot; de *dIFS-gloeischil* tekent een gloeiende schil van punten rond een dIFS-vorm. Dit zijn geen fractal flames (Apophysis, JWildFire). Op de opdrachtregel: `mb3d orbit-trails` en `mb3d glow-shell`. Bijgedragen door SRathinaGiri.
 * **Acht uiterlijken** voor de vensters, allemaal themabestanden die u kunt kopiëren en
   aanpassen: twee bootsen de uiterlijken van MB3D na, zes zijn nieuw.
 

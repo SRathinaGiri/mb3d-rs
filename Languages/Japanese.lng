@@ -943,12 +943,12 @@ DFog=d.フォグ
 ;d.Fog
 DIFS=dIFS
 ;dIFS
-DIFSDensityFlame=dIFS 密度フレイム
-;dIFS Density Flame
-DIFSDensityFlameNeedsADIFS=dIFS 密度フレイムには dIFS 形状が必要です。この数式では「自動」か「オービットフレイム」を選んでください。
-;dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
 DIFSDepthHandling=dIFS の深度処理
 ;dIFS depth handling
+DIFSGlowShell=dIFS 発光シェル
+;dIFS glow shell
+DIFSGlowShellNeedsADIFS=dIFS 発光シェルには dIFS 形状が必要です。この数式では「自動」か「軌道の軌跡」を選んでください。
+;dIFS glow shell needs a dIFS shape. Choose Auto or Orbit trails for this formula.
 DIFSShapes=dIFS 形状
 ;dIFS shapes
 DIFSThickness=dIFS の厚さ
@@ -1163,8 +1163,8 @@ DownscaleSpecular=スペキュラを縮小
 ;Downscale specular
 DrawsTheSceneAsGlowingLight=シーンを固体の表面ではなく、光る光として描画します (実験的)
 ;Draws the scene as glowing light instead of a solid surface (experimental)
-DrawsTheSceneAsGlowingLight2=シーンを固体の表面ではなく、光る光として描画します。オービットフレイムは数式の点がたどる軌跡 (3D の Buddhabrot) を描き、dIFS 密度フレイムは dIFS 形状のまわりに光る殻を描きます。「自動」はシーンに合う方を選びます。
-;Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
+DrawsTheSceneAsGlowingLight2=シーンを固体の表面ではなく、光る点の集まりとして描画します。「軌道の軌跡」は数式の各軌道がたどる点 (3D の Buddhabrot) を描き、「dIFS 発光シェル」は dIFS 形状のまわりに光る点の殻を描きます。「自動」はシーンに合う方を選びます。
+;Draws the scene as glowing points of light instead of a solid surface. Orbit trails draws the points each orbit of the formula visits (a 3D Buddhabrot); dIFS glow shell draws a glowing shell of points around a dIFS shape. Auto picks the one that fits the scene.
 DropTheLoosePiecesSmallerThan=最大の部分の三角形数に対してこの割合（パーセント）より小さい離れた部分を捨てます。0 ですべて残します
 ;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 DrosteEffect=ドロステ効果
@@ -1389,12 +1389,6 @@ FitLeftRightBorders=左右の端を合わせる
 ;Fit left+right borders
 FixedZoomAndSteps=ズームと歩幅を固定
 ;Fixed zoom and steps
-Flame=フレイム...
-;Flame...
-FlameExperimental=フレイム (実験的)
-;Flame (experimental)
-FlameRenderFailed=フレイムのレンダリングに失敗しました: {}
-;Flame render failed: {}
 FlatSolid=フラットソリッド
 ;Flat Solid
 FlatSolidWithEdges=フラットソリッド+エッジ
@@ -1651,6 +1645,12 @@ Glow2=グロー
 ;Glow
 GlowAroundBrightLightStrengthReach=明るい光の周りのグロー: 強さ、広がり (画像の対角線に対する割合)、光り始める明るさ (白に対して 0 から 1)
 ;Glow around bright light: strength, reach (a part of the picture's diagonal), and from which brightness it glows (0 to 1 of white)
+GlowPoints=発光ポイント...
+;Glow points...
+GlowPointsExperimental=発光ポイント (実験的)
+;Glow points (experimental)
+GlowPointsRenderFailed=発光ポイントのレンダリングに失敗しました: {}
+;Rendering the glow points failed: {}
 GlueSliders=スライダーを連結
 ;Glue sliders
 GoToNext=次へ移動
@@ -2831,8 +2831,8 @@ OrMousewheel=(またはマウスホイール)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// それは最上位の符号ビットで指定されます。
 ;// or negative, which is specified in the high-order, sign bit.
-OrbitFlame=オービットフレイム
-;Orbit Flame
+OrbitTrails=軌道の軌跡
+;Orbit trails
 OrbitTrapMindistTo0=オービットトラップ (0 への最小距離)
 ;Orbit trap (mindist. to 0)
 Orig=原作:
@@ -3649,8 +3649,8 @@ SmoothSolidWithEdges=スムーズソリッド+エッジ
 ;Smooth Solid with Edges
 SoftClipping=ソフトクリッピング:
 ;Soft clipping:
-SoftDepthKeepsTheFlameSee=ソフト深度ではフレイムは透けたまま、どの面が手前かが分かります
-;Soft depth keeps the flame see-through but shows which surface is in front
+SoftDepthKeepsTheGlowSee=ソフト深度では発光は透けたまま、どの面が手前かが分かります
+;Soft depth keeps the glow see-through but shows which surface is in front
 SoftDepthRecommended=ソフト深度 (推奨)
 ;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=ハードシャドウを柔らかくします。値は光源のサイズに対する相対値で、大きいほど影が柔らかくなります。

@@ -323,7 +323,7 @@ Author2=Author
 Auto=Auto
 ;Mand3DForm.CalcOnCombo.Items, SplatFrm.AroundCmb.Items
 AutoRecommended=Auto (recommended)
-;FlameFrm.ModeCmb.Items
+;GlowFrm.ModeCmb.Items
 AutoRenderAllFollowingTiles=Auto render all following tiles
 ;TilingForm.CheckBox4.Caption
 AutoSavingTheM3cFile=Auto-saving the m3c file:
@@ -942,16 +942,16 @@ DFog=d.Fog
 ;LightAdjustForm.Fog.Caption
 DIFS=dIFS
 ;FormulaGUIForm.SpeedButtonEx9.Caption, FormulaGUIForm.SpeedButtonEx10.Caption, FormulaGUIForm.SpeedButtonEx11.Caption
-DIFSDensityFlame=dIFS Density Flame
-;FlameFrm.ModeCmb.Items; the program
-DIFSDensityFlameNeedsADIFS=dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
-;the program
 DIFSDepthHandling=dIFS depth handling
-;FlameFrm.OcclusionLabel.Caption
+;GlowFrm.OcclusionLabel.Caption
+DIFSGlowShell=dIFS glow shell
+;GlowFrm.ModeCmb.Items; the program
+DIFSGlowShellNeedsADIFS=dIFS glow shell needs a dIFS shape. Choose Auto or Orbit trails for this formula.
+;the program
 DIFSShapes=dIFS shapes
 ;FormulaGUIForm.SpeedButtonEx9.Hint, FormulaGUIForm.SpeedButtonEx10.Hint; the program
 DIFSThickness=dIFS thickness
-;FlameFrm.ThicknessLabel.Caption
+;GlowFrm.ThicknessLabel.Caption
 DIFSTransformations=dIFS transformations
 ;FormulaGUIForm.SpeedButtonEx11.Hint; the program
 DOUBLEIMAGESIZE=DOUBLE IMAGESIZE
@@ -1037,7 +1037,7 @@ Depth=Depth
 DepthColon=Depth:
 ;PostProForm.Label11.Caption
 DepthColour=Depth colour
-;FlameFrm.DepthColorLabel.Caption
+;GlowFrm.DepthColorLabel.Caption
 DepthGradientFunctionWorksOnlyIf=Depth gradient function, works only if not 'Relative to object'.
 ;LightAdjustForm.SpeedButton5.Hint, LightAdjustForm.SpeedButton7.Hint, LightAdjustForm.SpeedButton8.Hint
 DepthOfField=\sDepth of Field
@@ -1161,9 +1161,9 @@ DownscaleDiffuseKeepReflections=Downscale diffuse, keep reflections
 DownscaleSpecular=Downscale specular
 ;FColorOptions.Button3.Caption
 DrawsTheSceneAsGlowingLight=Draws the scene as glowing light instead of a solid surface (experimental)
-;Mand3DForm.FlameBtn.Hint
-DrawsTheSceneAsGlowingLight2=Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
-;FlameFrm.IntroLabel.Caption
+;Mand3DForm.GlowBtn.Hint
+DrawsTheSceneAsGlowingLight2=Draws the scene as glowing points of light instead of a solid surface. Orbit trails draws the points each orbit of the formula visits (a 3D Buddhabrot); dIFS glow shell draws a glowing shell of points around a dIFS shape. Auto picks the one that fits the scene.
+;GlowFrm.IntroLabel.Caption
 DropTheLoosePiecesSmallerThan=Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 ;BulbTracer2Frm.IslandsLbl.Hint, BulbTracer2Frm.IslandsEdit.Hint
 DrosteEffect=Droste effect
@@ -1291,7 +1291,7 @@ ExportACubeAsAStack=Export a cube as a stack of PNG files
 ExportTheFractalAsGaussianSplats=Export the fractal as Gaussian splats, to look at from every side in Blender and other splat viewers
 ;BulbTracer2Frm.SplatBtn.Hint
 Exposure=Exposure
-;FlameFrm.ExposureLabel.Caption, PostProForm.FinExpLbl.Caption
+;GlowFrm.ExposureLabel.Caption, PostProForm.FinExpLbl.Caption
 Exposure025=Exposure:  0.25
 ;MCForm.Label2.Caption
 ExposureInStops1TwiceAs=Exposure in stops: +1 twice as bright, -1 half as bright
@@ -1347,7 +1347,7 @@ Filmic=Filmic
 FilmicToneMappingBrightLightRolls=Filmic tone mapping: bright light rolls off softly instead of turning flat white
 ;PostProForm.FinFilmicCbx.Hint
 Filter=Filter
-;FlameFrm.FilterLabel.Caption
+;GlowFrm.FilterLabel.Caption
 FilterNewPicturesAutomatically=Filter new pictures automatically
 ;PostProForm.NoiseAutoCbx.Caption
 FilterNow=Filter now
@@ -1388,12 +1388,6 @@ FitLeftRightBorders=Fit left+right borders
 ;LightAdjustForm.CheckBox20.Caption
 FixedZoomAndSteps=Fixed zoom and steps
 ;FNavigator.CheckBox1.Caption
-Flame=Flame...
-;Mand3DForm.FlameBtn.Caption
-FlameExperimental=Flame (experimental)
-;FlameFrm.Caption
-FlameRenderFailed=Flame render failed: {}
-;the program
 FlatSolid=Flat Solid
 ;MeshPreviewFrm.DisplayStyleGrp.Items
 FlatSolidWithEdges=Flat Solid with Edges
@@ -1647,9 +1641,15 @@ Glow=Glow:
 Glow0AndUpTheSurface=Glow (0 and up): the surface shines in its own colour, without light
 ;PostProForm.GlowEdit.Hint
 Glow2=Glow
-;FlameFrm.GlowLabel.Caption, PostProForm.FinGlowLbl.Caption
+;GlowFrm.GlowLabel.Caption, PostProForm.FinGlowLbl.Caption
 GlowAroundBrightLightStrengthReach=Glow around bright light: strength, reach (a part of the picture's diagonal), and from which brightness it glows (0 to 1 of white)
 ;PostProForm.FinGlowEdit.Hint, PostProForm.FinGlowRadEdit.Hint, PostProForm.FinGlowThrEdit.Hint
+GlowPoints=Glow points...
+;Mand3DForm.GlowBtn.Caption
+GlowPointsExperimental=Glow points (experimental)
+;GlowFrm.Caption
+GlowPointsRenderFailed=Rendering the glow points failed: {}
+;the program
 GlueSliders=Glue sliders
 ;ColorForm.CheckBox1.Caption
 GoToNext=Go to next
@@ -2427,7 +2427,7 @@ MonteCarloRendering2=Monte carlo rendering\s
 MoreOptionsSendParasToMain=More options: send paras to main, adjust and import.
 ;MCForm.Label3.Caption, MCForm.Label25.Caption
 MoreSamplesShowMoreDetailAnd=More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
-;FlameFrm.PresetNote.Caption
+;GlowFrm.PresetNote.Caption
 MotionBlur=Motion blur:
 ;AnimationForm.BlurLbl.Caption
 MotionBlurThePicturesAveragedFor=Motion blur: the pictures averaged for each frame, so that what moves smears (1 = off); rendering takes that many times as long
@@ -2467,7 +2467,7 @@ Mutation=Mutation {}
 MutationType=Mutation type
 ;MutaGenFrm.MinIterLabel.Caption
 N0IsAutomaticOtherwiseAPart=0 is automatic; otherwise a part of the visible height.
-;FlameFrm.ThicknessNote.Caption
+;GlowFrm.ThicknessNote.Caption
 N0No255FullTransparency=0: no, 255: Full transparency
 ;the program
 N0Of1Formulas={0} of {1} formulas
@@ -2747,7 +2747,7 @@ OnlyToTheActualKeyframe=Only to the actual keyframe
 OnlyWorkingIfSmoothNormalsWas=Only working if 'Smooth normals' was set bigger than zero on calculation.
 ;LightAdjustForm.TrackBar24.Hint
 OpaqueDepth=Opaque depth
-;FlameFrm.OcclusionCmb.Items
+;GlowFrm.OcclusionCmb.Items
 Open=Open
 ;Mand3DForm.TabSheet7.Caption; the program
 Open2=&Open
@@ -2830,8 +2830,8 @@ OrMousewheel=(or mousewheel)
 ;FNavigator.Label31.Caption
 OrNegativeWhichIsSpecifiedIn=// or negative, which is specified in the high-order, sign bit.
 ;JITFormulaEditorForm.SupportedFunctionsEdit.Lines
-OrbitFlame=Orbit Flame
-;FlameFrm.ModeCmb.Items; the program
+OrbitTrails=Orbit trails
+;GlowFrm.ModeCmb.Items; the program
 OrbitTrapMindistTo0=Orbit trap (mindist. to 0)
 ;Mand3DForm.RadioGroup1.Items
 Orig=Orig:
@@ -2895,7 +2895,7 @@ PaintingAPreview=painting a preview
 PaintsThePictureAgainWithThe=Paints the picture again with the clouds as set here
 ;DrosteFrm.PaintBtn.Hint, PostProForm.CloudsNowBtn.Hint, PostProForm.MaterialNowBtn.Hint and 1 more
 PaletteShiftDegrees=Palette shift (degrees)
-;FlameFrm.ShiftLabel.Caption
+;GlowFrm.ShiftLabel.Caption
 Pano=pano.
 ;FNavigator.RadioGroup2.Items
 PanoramaModeTheFOVIsChoosen=Panorama mode:\n- The FOV is choosen automatically\n- Use the 24bit SSAO or DEAO for ambient shadows\n- A 2:1 aspect ratio is recommended, but not necessary.
@@ -2947,7 +2947,7 @@ Picture=picture
 PictureJPEG=Picture (JPEG)
 ;ShareFrm.PicCheck.Caption
 PictureSizePerEye=Picture size (per eye)
-;FlameFrm.SizeLabel.Caption
+;GlowFrm.SizeLabel.Caption
 Pictures=pictures
 ;the program
 PicturesAndFilesTheAssistantMakes=Pictures and files the assistant makes go into {}; nothing is deleted. Pictures larger than 4K are made only after you agreed, and a calculation stops after 10 minutes. Everything it does is in the log.
@@ -2967,7 +2967,7 @@ Png=Png
 PngPar=png par:
 ;Mand3DForm.Label42.Caption
 PointRadiusInPixelsSmallerIs=Point radius in pixels: smaller is sharper, larger is smoother
-;FlameFrm.FilterEdit.Hint
+;GlowFrm.FilterEdit.Hint
 Points=Points
 ;MeshPreviewFrm.DisplayStyleGrp.Items
 PointsColor=Points color
@@ -3195,7 +3195,7 @@ Remove=Remove
 RemoveThisFormulaFromTheLocal=Remove this formula from the local appdata folder
 ;FormulaGUIForm.Deletethisformulapermanently1.Caption
 Render=Render
-;FlameFrm.PreviewBtn.Caption; the program
+;GlowFrm.PreviewBtn.Caption; the program
 RenderAllTilesIncludedInThe=Render all tiles included in the lines:
 ;TilingForm.CheckBox6.Caption
 RenderBothEyeImagesAndShow=Render both eye images and show a side-by-side stereo preview without saving it.
@@ -3229,7 +3229,7 @@ RenderThisTile=Render this tile
 RenderThisTileAgain=Render this tile again
 ;the program
 Renderer=Renderer
-;FlameFrm.ModeLabel.Caption
+;GlowFrm.ModeLabel.Caption
 Rendering=Rendering...
 ;the program
 RenderingNow=rendering now
@@ -3237,7 +3237,7 @@ RenderingNow=rendering now
 RenderingSliceOf=Rendering slice: {} of {}
 ;the program
 RendersBothEyesWithTheDistances=Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
-;FlameFrm.StereoCheck.Hint
+;GlowFrm.StereoCheck.Hint
 RendersTheFixedBenchmarkSceneInteger=Renders the fixed benchmark scene (Integer Power, 640 x 512, 120 iterations, the main pass) on the processor and on the graphics card, so results from different computers compare. Post the text as it is.
 ;BenchFrm.NoteLabel.Caption
 RendersTheMiddleOfThePicture=Renders the middle of the picture with the main pass alone under three step settings and counts the specks and holes in each. The recommended setting can be applied to the scene.
@@ -3345,11 +3345,11 @@ SSAO24=SSAO24
 SSAO24r=SSAO24r
 ;PostProForm.TabControl1.Tabs
 SamplesMillions=Samples (millions)
-;FlameFrm.SamplesLabel.Caption
+;GlowFrm.SamplesLabel.Caption
 SartTheMainRenderingOfThe=Sart the main rendering of the image.
 ;the program
 Saturation=Saturation
-;FlameFrm.SaturationLabel.Caption, PostProForm.FinSatLbl.Caption
+;GlowFrm.SaturationLabel.Caption, PostProForm.FinSatLbl.Caption
 Saturation0=Saturation:   0\s\s
 ;MCForm.Label31.Caption
 Save=Save
@@ -3401,7 +3401,7 @@ SavePic=Save pic
 SavePicture=Save picture:
 ;HotkeysFrm.Label11.Caption
 SavePicture2=Save picture...
-;FlameFrm.SaveBtn.Caption
+;GlowFrm.SaveBtn.Caption
 SaveProject=Save project
 ;TilingForm.SpeedButton9.Caption
 SaveStereoSettings=Save stereo settings
@@ -3648,10 +3648,10 @@ SmoothSolidWithEdges=Smooth Solid with Edges
 ;MeshPreviewFrm.DisplayStyleGrp.Items
 SoftClipping=Soft clipping:
 ;MCForm.CheckBox8.Caption
-SoftDepthKeepsTheFlameSee=Soft depth keeps the flame see-through but shows which surface is in front
-;FlameFrm.OcclusionCmb.Hint
+SoftDepthKeepsTheGlowSee=Soft depth keeps the glow see-through but shows which surface is in front
+;GlowFrm.OcclusionCmb.Hint
 SoftDepthRecommended=Soft depth (recommended)
-;FlameFrm.OcclusionCmb.Items
+;GlowFrm.OcclusionCmb.Items
 SoftensTheHardShadowsTheValue=Softens the hard shadows. The value is relative to the size of the lightsource, a bigger value leads to a softer shadow.
 ;MCForm.Edit3.Hint
 SofterHS=Softer H.S.
@@ -3727,7 +3727,7 @@ Stereo=Stereo
 StereoComposingPreview=stereo: composing preview
 ;the program
 StereoCurrentSettings=Stereo (current settings)
-;FlameFrm.StereoCheck.Caption
+;GlowFrm.StereoCheck.Caption
 StereoPairsCannotBeRenderedWith=Stereo pairs cannot be rendered with tiles. Turn tiling off first.
 ;the program
 StereoPointsInS=Stereo {}: {} points in {} s
@@ -4161,7 +4161,7 @@ TransparencyIntensity=Transparency intensity
 TransparencySpecular=Transparency + Specular
 ;the program
 Transparent=Transparent
-;FlameFrm.OcclusionCmb.Items
+;GlowFrm.OcclusionCmb.Items
 TransparentBackground=Transparent background
 ;AnimationForm.TransparentCheck.Caption
 TrigonometricFunctions={ Trigonometric functions }

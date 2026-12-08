@@ -1,14 +1,14 @@
-//! The MB3D-native Orbit Flame / dIFS Density Flame window.
+//! The Glow points window (Orbit trails / dIFS glow shell).
 //!
-//! The flame is rendered on a thread of its own and shown in the window's
+//! The picture is rendered on a thread of its own and shown in the window's
 //! own picture: the main window's picture (and its G-buffer, which lighting
 //! changes, saving an .m3i and the later passes need) stays as it was, and
 //! a calculation in the main window may run at the same time.
 
 use super::Mb3d;
 use crate::calc::CalcParams;
-use crate::density_flame::{DensityFlameParams, DepthOcclusion};
-use crate::orbit_flame::OrbitFlameParams;
+use crate::glow_shell::{GlowShellParams, DepthOcclusion};
+use crate::orbit_trails::OrbitTrailsParams;
 use crate::sync::Locked;
 use crate::vcl::bitmap::Bitmap;
 use crate::vcl::lang::{tr, trf};
@@ -17,7 +17,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-const F: &str = "FlameFrm";
+const F: &str = "GlowFrm";
 
 #[derive(Clone, Copy)]
 enum Mode {
@@ -28,13 +28,13 @@ enum Mode {
 impl Mode {
     fn name(self) -> String {
         tr(match self {
-            Mode::Orbit => "@MB:OrbitFlame",
-            Mode::Density => "@MB:DIFSDensityFlame",
+            Mode::Orbit => "@MB:OrbitTrails",
+            Mode::Density => "@MB:DIFSGlowShell",
         })
     }
 }
 
-/// A rendered flame (both eyes side by side for stereo).
+/// A rendered glow picture (both eyes side by side for stereo).
 struct Picture {
     rgb: Vec<u8>,
     width: usize,
@@ -59,7 +59,7 @@ pub struct State {
     t0: Instant,
     mode: Mode,
     stereo: bool,
-    /// The last finished flame, which Save writes.
+    /// The last finished picture, which Save writes.
     last: Option<Picture>,
 }
 
@@ -103,10 +103,10 @@ fn selected_mode(ui: &Ui, difs: bool) -> Mode {
     }
 }
 
-/// Settings are locked while a flame renders; the Render button turns into
+/// Settings are locked while a picture renders; the Render button turns into
 /// Stop, Save needs a finished picture.
 fn enable(app: &Mb3d, ui: &mut Ui) {
-    let running = app.flame.running;
+    let running = app.glow.running;
     for c in [
         "ModeCmb",
         "SamplesEdit",
@@ -125,15 +125,15 @@ fn enable(app: &Mb3d, ui: &mut Ui) {
         ui.set_enabled(F, c, !running);
     }
     ui.set_caption(F, "PreviewBtn", &tr(if running { "@MB:Stop" } else { "@MB:Render" }));
-    ui.set_enabled(F, "SaveBtn", !running && app.flame.last.is_some());
+    ui.set_enabled(F, "SaveBtn", !running && app.glow.last.is_some());
 }
 
 fn start(app: &mut Mb3d, ui: &mut Ui) {
-    if app.flame.running {
+    if app.glow.running {
         return;
     }
     // Read the forms exactly as Calculate 3D does, so unsaved formula and
-    // camera changes are included in the flame.
+    // camera changes are included in the picture.
     app.make_scene(ui);
     let mut scene = app.scene.clone();
     scene.tiling = None;
@@ -147,7 +147,7 @@ fn start(app: &mut Mb3d, ui: &mut Ui) {
     };
     let mode = selected_mode(ui, difs);
     if matches!(mode, Mode::Density) && !difs {
-        ui.show_message(&tr("@MB:DIFSDensityFlameNeedsADIFS"));
+        ui.show_message(&tr("@MB:DIFSGlowShellNeedsADIFS"));
         return;
     }
 
@@ -180,7 +180,7 @@ fn start(app: &mut Mb3d, ui: &mut Ui) {
         _ => DepthOcclusion::Soft,
     };
 
-    let state = &mut app.flame;
+    let state = &mut app.glow;
     state.running = true;
     state.mode = mode;
     state.stereo = stereo;
@@ -207,7 +207,7 @@ fn start(app: &mut Mb3d, ui: &mut Ui) {
             let cancel = Some(cancel.clone());
             match mode {
                 Mode::Orbit => {
-                    let opt = OrbitFlameParams {
+                    let opt = OrbitTrailsParams {
                         width,
                         height,
                         samples,
@@ -220,10 +220,10 @@ fn start(app: &mut Mb3d, ui: &mut Ui) {
                         cancel,
                         ..Default::default()
                     };
-                    crate::orbit_flame::render(eye_scene, &opt, &progress).map(|image| (image.rgb, image.plotted))
+                    crate::orbit_trails::render(eye_scene, &opt, &progress).map(|image| (image.rgb, image.plotted))
                 }
                 Mode::Density => {
-                    let opt = DensityFlameParams {
+                    let opt = GlowShellParams {
                         width,
                         height,
                         samples,
@@ -238,7 +238,7 @@ fn start(app: &mut Mb3d, ui: &mut Ui) {
                         cancel,
                         ..Default::default()
                     };
-                    crate::density_flame::render(eye_scene, &opt, &progress)
+                    crate::glow_shell::render(eye_scene, &opt, &progress)
                         .map(|image| (image.rgb, image.accepted as u64))
                 }
             }
@@ -271,38 +271,38 @@ fn start(app: &mut Mb3d, ui: &mut Ui) {
 }
 
 pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
-    if !app.flame.running {
+    if !app.glow.running {
         return;
     }
-    let total = 1000 * app.flame.eyes;
-    let done = app.flame.progress.load(Ordering::Relaxed).min(total);
+    let total = 1000 * app.glow.eyes;
+    let done = app.glow.progress.load(Ordering::Relaxed).min(total);
     ui.cm(F, "ProgressBar").position = (done * 1000 / total) as i64;
-    let Some(result) = app.flame.result.locked().take() else {
+    let Some(result) = app.glow.result.locked().take() else {
         return;
     };
-    app.flame.running = false;
+    app.glow.running = false;
     match result {
         Ok(f) => {
-            let seconds = format!("{:.1}", app.flame.t0.elapsed().as_secs_f64());
+            let seconds = format!("{:.1}", app.glow.t0.elapsed().as_secs_f64());
             let p = &f.picture;
             ui.set_picture(F, "Image1", Some(Bitmap::from_rgb(p.width, p.height, &p.rgb)));
-            app.flame.last = Some(f.picture);
+            app.glow.last = Some(f.picture);
             ui.cm(F, "ProgressBar").position = 1000;
-            let name = app.flame.mode.name();
-            let message = if app.flame.stereo {
+            let name = app.glow.mode.name();
+            let message = if app.glow.stereo {
                 trf("@MB:StereoPointsInS", &[&name, &f.points, &seconds])
             } else {
                 trf("@MB:PointsInS", &[&name, &f.points, &seconds])
             };
             ui.set_caption(F, "StatusLabel", &message);
         }
-        Err(e) if e == crate::flame_common::CANCELLED => {
+        Err(e) if e == crate::glow_common::CANCELLED => {
             ui.cm(F, "ProgressBar").position = 0;
             ui.set_caption(F, "StatusLabel", &tr("@MB:Stopped"));
         }
         Err(e) => {
             ui.cm(F, "ProgressBar").position = 0;
-            let message = trf("@MB:FlameRenderFailed", &[&e]);
+            let message = trf("@MB:GlowPointsRenderFailed", &[&e]);
             ui.set_caption(F, "StatusLabel", &message);
             app.notify(ui, &message);
         }
@@ -313,8 +313,8 @@ pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
 pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
     match e.handler.as_str() {
         "FormShow" => {
-            if app.flame.first_show {
-                app.flame.first_show = false;
+            if app.glow.first_show {
+                app.glow.first_show = false;
                 ui.set_item_index(F, "ModeCmb", 0);
                 ui.set_item_index(F, "OcclusionCmb", 1);
                 let width = 640usize.min(app.scene.width.max(16) as usize);
@@ -327,29 +327,29 @@ pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
             enable(app, ui);
         }
         "PreviewBtnClick" => {
-            if app.flame.running {
-                app.flame.cancel.store(true, Ordering::Relaxed);
+            if app.glow.running {
+                app.glow.cancel.store(true, Ordering::Relaxed);
             } else {
                 start(app, ui);
             }
         }
         "SaveBtnClick" => {
-            if app.flame.last.is_none() {
+            if app.glow.last.is_none() {
                 return;
             }
             let options = crate::vcl::dialogs::FileOptions {
                 filter: "PNG|*.png".into(),
                 initial_dir: Some(app.ini.dir(super::ini::DIR_IMG)),
-                file_name: format!("{}_flame.png", if app.title.is_empty() { "mb3d" } else { &app.title }),
+                file_name: format!("{}_glow.png", if app.title.is_empty() { "mb3d" } else { &app.title }),
                 default_ext: "png".into(),
                 ..Default::default()
             };
-            ui.save_dialog("flame:save", &options);
+            ui.save_dialog("glow:save", &options);
         }
-        // A flame nobody can see any more is not worth the processor.
-        "FormClose" => app.flame.cancel.store(true, Ordering::Relaxed),
+        // A picture nobody can see any more is not worth the processor.
+        "FormClose" => app.glow.cancel.store(true, Ordering::Relaxed),
         "CloseBtnClick" => {
-            app.flame.cancel.store(true, Ordering::Relaxed);
+            app.glow.cancel.store(true, Ordering::Relaxed);
             ui.hide(F);
         }
         _ => {}
@@ -358,7 +358,7 @@ pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
 
 pub fn dialog(app: &mut Mb3d, ui: &mut Ui, what: &str, result: &DialogResult) {
     let ("save", DialogResult::File(Some(path))) = (what, result) else { return };
-    let Some(p) = app.flame.last.as_ref() else { return };
+    let Some(p) = app.glow.last.as_ref() else { return };
     let mut path = path.clone();
     if !path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("png")) {
         path.set_extension("png");

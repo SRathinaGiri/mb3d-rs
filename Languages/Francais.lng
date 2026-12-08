@@ -942,12 +942,12 @@ DFog=Br. dyn.
 ;d.Fog
 DIFS=dIFS
 ;dIFS
-DIFSDensityFlame=Flamme de densité dIFS
-;dIFS Density Flame
-DIFSDensityFlameNeedsADIFS=La flamme de densité dIFS a besoin d'une forme dIFS. Choisissez Auto ou Flamme orbitale pour cette formule.
-;dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
 DIFSDepthHandling=Gestion de la profondeur dIFS
 ;dIFS depth handling
+DIFSGlowShell=Enveloppe lumineuse dIFS
+;dIFS glow shell
+DIFSGlowShellNeedsADIFS=L'enveloppe lumineuse dIFS a besoin d'une forme dIFS. Choisissez Auto ou Traces d'orbite pour cette formule.
+;dIFS glow shell needs a dIFS shape. Choose Auto or Orbit trails for this formula.
 DIFSShapes=formes dIFS
 ;dIFS shapes
 DIFSThickness=Épaisseur dIFS
@@ -1162,8 +1162,8 @@ DownscaleSpecular=Réduire le spéculaire
 ;Downscale specular
 DrawsTheSceneAsGlowingLight=Dessine la scène comme une lumière rayonnante au lieu d'une surface solide (expérimental)
 ;Draws the scene as glowing light instead of a solid surface (experimental)
-DrawsTheSceneAsGlowingLight2=Dessine la scène comme une lumière rayonnante au lieu d'une surface solide. La flamme orbitale dessine les chemins que parcourent les points de la formule (un Buddhabrot 3D) ; la flamme de densité dIFS dessine une enveloppe lumineuse autour d'une forme dIFS. Auto choisit celle qui convient à la scène.
-;Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
+DrawsTheSceneAsGlowingLight2=Dessine la scène comme des points de lumière au lieu d'une surface solide. Traces d'orbite dessine les points que visite chaque orbite de la formule (un Buddhabrot 3D) ; l'enveloppe lumineuse dIFS dessine une enveloppe de points lumineux autour d'une forme dIFS. Auto choisit celle qui convient à la scène.
+;Draws the scene as glowing points of light instead of a solid surface. Orbit trails draws the points each orbit of the formula visits (a 3D Buddhabrot); dIFS glow shell draws a glowing shell of points around a dIFS shape. Auto picks the one that fits the scene.
 DropTheLoosePiecesSmallerThan=Écarter les morceaux détachés plus petits que cette part des triangles du plus grand morceau (pour cent) ; 0 garde tout
 ;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 DrosteEffect=Effet Droste
@@ -1388,12 +1388,6 @@ FitLeftRightBorders=Raccorder les bords gauche+droit
 ;Fit left+right borders
 FixedZoomAndSteps=Zoom et pas fixes
 ;Fixed zoom and steps
-Flame=Flamme...
-;Flame...
-FlameExperimental=Flamme (expérimental)
-;Flame (experimental)
-FlameRenderFailed=Échec du rendu de la flamme : {}
-;Flame render failed: {}
 FlatSolid=Plein à facettes
 ;Flat Solid
 FlatSolidWithEdges=Plein à facettes avec arêtes
@@ -1650,6 +1644,12 @@ Glow2=Halo
 ;Glow
 GlowAroundBrightLightStrengthReach=Halo autour de la lumière vive : intensité, portée (une part de la diagonale de l'image) et à partir de quelle luminosité il apparaît (0 à 1 du blanc)
 ;Glow around bright light: strength, reach (a part of the picture's diagonal), and from which brightness it glows (0 to 1 of white)
+GlowPoints=Points lumineux...
+;Glow points...
+GlowPointsExperimental=Points lumineux (expérimental)
+;Glow points (experimental)
+GlowPointsRenderFailed=Échec du rendu des points lumineux : {}
+;Rendering the glow points failed: {}
 GlueSliders=Lier les curseurs
 ;Glue sliders
 GoToNext=Aller à la suivante
@@ -2830,8 +2830,8 @@ OrMousewheel=(ou molette)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// ou négatif, ce qu'indique le bit de signe, de poids fort.
 ;// or negative, which is specified in the high-order, sign bit.
-OrbitFlame=Flamme orbitale
-;Orbit Flame
+OrbitTrails=Traces d'orbite
+;Orbit trails
 OrbitTrapMindistTo0=Piège d'orbite (dist. min. à 0)
 ;Orbit trap (mindist. to 0)
 Orig=Orig.:
@@ -3648,8 +3648,8 @@ SmoothSolidWithEdges=Plein lissé avec arêtes
 ;Smooth Solid with Edges
 SoftClipping=Écrêtage doux :
 ;Soft clipping:
-SoftDepthKeepsTheFlameSee=La profondeur douce garde la flamme transparente mais montre quelle surface est devant
-;Soft depth keeps the flame see-through but shows which surface is in front
+SoftDepthKeepsTheGlowSee=La profondeur douce garde la lueur transparente mais montre quelle surface est devant
+;Soft depth keeps the glow see-through but shows which surface is in front
 SoftDepthRecommended=Profondeur douce (recommandé)
 ;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=Adoucit les ombres dures. La valeur est relative à la taille de la source lumineuse ; une valeur plus grande donne une ombre plus douce.

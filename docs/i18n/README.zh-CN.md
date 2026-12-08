@@ -77,6 +77,7 @@ mb3d-rs 就是 [Mandelbulb3D](https://github.com/thargor6/mb3d)（MB3D）这款
   | ![100% 下的视觉主题](../img/themes_100.png) | ![150% 下的视觉主题](../img/themes_150.png) |
 
   </details>
+* **发光点（实验性）：** Internal 选项卡上的 *发光点…* 将当前视图绘制为数百万个发光的光点，而不是实体表面，也可绘制为立体对，显示在单独的窗口中（主图片保持不变）。*轨道轨迹* 绘制公式或混合公式每条轨道经过的点，即 3D Buddhabrot；*dIFS 发光外壳* 在 dIFS 形状周围绘制由发光点组成的外壳。它们不是分形火焰（Apophysis、JWildFire）。命令行：`mb3d orbit-trails` 和 `mb3d glow-shell`。由 SRathinaGiri 贡献。
 * 窗口有**八种外观**，每一种都是可以复制和修改的主题文件：两种重现 MB3D 的外观，六种是新的。
 
   <a href="../img/themes/Midnight.jpg"><img src="../img/themes/Midnight.jpg" width="300" alt="Midnight 主题"></a>

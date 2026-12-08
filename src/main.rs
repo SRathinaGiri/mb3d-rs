@@ -18,8 +18,8 @@ USAGE:
     mb3d voxel FILE [OPTIONS]                                      voxel slices (PNG stack)
     mb3d mesh FILE -o mesh.obj|.ply|.stl [OPTIONS]                 triangle mesh
     mb3d splat FILE -o splats.ply [OPTIONS]                        Gaussian splats (Blender, splat viewers)
-    mb3d orbit-flame FILE [-o image.png] [OPTIONS]                 luminous density of formula paths
-    mb3d density-flame FILE [-o image.png] [OPTIONS]               luminous density around dIFS shapes
+    mb3d orbit-trails FILE [-o image.png] [OPTIONS]                luminous density of formula paths
+    mb3d glow-shell FILE [-o image.png] [OPTIONS]                  luminous density around dIFS shapes
     mb3d mutagen FILE [-o DIR] [OPTIONS]                           random variations
     mb3d montecarlo FILE [-o image.png] [OPTIONS]                  path traced image
     mb3d swarm worker DIR | list DIR                               share rendering through a shared folder
@@ -397,8 +397,8 @@ fn run() -> Result<(), String> {
         Some("voxel") | Some("voxels") => return voxel_cmd(&all[1..]),
         Some("mesh") => return mesh_cmd(&all[1..]),
         Some("splat") | Some("splats") => return splat_cmd(&all[1..]),
-        Some("orbit-flame") | Some("orbitflame") | Some("flame") => return orbit_flame_cmd(&all[1..]),
-        Some("density-flame") | Some("densityflame") => return density_flame_cmd(&all[1..]),
+        Some("orbit-trails") => return orbit_trails_cmd(&all[1..]),
+        Some("glow-shell") => return glow_shell_cmd(&all[1..]),
         Some("mutagen") => return mutagen_cmd(&all[1..]),
         Some("montecarlo") | Some("mc") => return mc_cmd(&all[1..]),
         Some("swarm") => return swarm_cmd(&all[1..]),
@@ -2355,13 +2355,13 @@ fn mesh_cmd(argv: &[String]) -> Result<(), String> {
 }
 
 // ---------------------------------------------------------------------------
-// mb3d orbit-flame
+// mb3d glow-shell
 
-const DENSITY_FLAME_USAGE: &str = "\
-mb3d density-flame - experimental luminous density around a dIFS shape
+const GLOW_SHELL_USAGE: &str = "\
+mb3d glow-shell - experimental luminous density around a dIFS shape
 
 USAGE:
-    mb3d density-flame FILE [-o image.png] [OPTIONS]
+    mb3d glow-shell FILE [-o image.png] [OPTIONS]
 
 Random points in the scene's visible volume are evaluated with the real dIFS
 distance function. Points close to the surface form a soft, translucent shell,
@@ -2369,7 +2369,7 @@ integrated through the scene view and coloured with its palette.
 This is surface-density rendering, not a JWildFire chaos game.
 
 OPTIONS:
-    -o, --output <FILE>      Output PNG (default: density-flame.png)
+    -o, --output <FILE>      Output PNG (default: glow-shell.png)
     -W, --width <N>          Width (default 960)
     -H, --height <N>         Height (default 540)
         --quality <LEVEL>    draft, normal or high (sets samples and filter)
@@ -2392,10 +2392,10 @@ OPTIONS:
         --maps <DIR>         Directory with maps
 ";
 
-fn density_flame_cmd(argv: &[String]) -> Result<(), String> {
-    let mut opt = mb3d::density_flame::DensityFlameParams::default();
+fn glow_shell_cmd(argv: &[String]) -> Result<(), String> {
+    let mut opt = mb3d::glow_shell::GlowShellParams::default();
     let mut file: Option<String> = None;
-    let mut output = "density-flame.png".to_string();
+    let mut output = "glow-shell.png".to_string();
     let mut overrides: Vec<String> = Vec::new();
     let mut quiet = false;
     let mut args = argv.iter();
@@ -2404,7 +2404,7 @@ fn density_flame_cmd(argv: &[String]) -> Result<(), String> {
         let integer = |s: String, what: &str| s.parse::<usize>().map_err(|_| format!("bad {what} value"));
         let number = |s: String, what: &str| s.parse::<f64>().map_err(|_| format!("bad {what} value"));
         match a.as_str() {
-            "-h" | "--help" => { print!("{DENSITY_FLAME_USAGE}"); return Ok(()); }
+            "-h" | "--help" => { print!("{GLOW_SHELL_USAGE}"); return Ok(()); }
             "-o" | "--output" => output = val()?,
             "-W" | "--width" => opt.width = integer(val()?, "width")?.clamp(2, 16_384),
             "-H" | "--height" => opt.height = integer(val()?, "height")?.clamp(2, 16_384),
@@ -2433,7 +2433,7 @@ fn density_flame_cmd(argv: &[String]) -> Result<(), String> {
             "--filter" => opt.filter = number(val()?, "filter")?.clamp(0.5, 4.0) as f32,
             "--occlusion" => {
                 let v = val()?;
-                opt.occlusion = mb3d::density_flame::DepthOcclusion::parse(&v)
+                opt.occlusion = mb3d::glow_shell::DepthOcclusion::parse(&v)
                     .ok_or_else(|| format!("--occlusion: {v}? (transparent, soft or opaque)"))?;
             }
             "--color-shift" => opt.color_shift = (number(val()?, "color shift")? / 360.0) as f32,
@@ -2445,19 +2445,19 @@ fn density_flame_cmd(argv: &[String]) -> Result<(), String> {
             "-q" | "--quiet" => quiet = true,
             "--formulas" => mb3d::formulas::add_formula_dir(val()?.into()),
             "--maps" => mb3d::maps::add_map_dir(val()?.into()),
-            s if s.starts_with('-') => return Err(unknown_option(s, DENSITY_FLAME_USAGE, "mb3d density-flame --help")),
+            s if s.starts_with('-') => return Err(unknown_option(s, GLOW_SHELL_USAGE, "mb3d glow-shell --help")),
             s if file.is_none() => file = Some(s.to_string()),
             s => return Err(format!("more than one parameter file given ('{s}')")),
         }
     }
-    let file = file.ok_or_else(|| format!("no parameter file given\n\n{DENSITY_FLAME_USAGE}"))?;
+    let file = file.ok_or_else(|| format!("no parameter file given\n\n{GLOW_SHELL_USAGE}"))?;
     args_read();
     if !output.to_ascii_lowercase().ends_with(".png") {
         return Err(format!("{output}: use .png"));
     }
     let scene = load_for_export(&file, &overrides, quiet)?;
     if !quiet {
-        mb3d::elog!("dIFS density flame: {}x{}, {} samples, seed {}", opt.width, opt.height, opt.samples, opt.seed);
+        mb3d::elog!("dIFS glow shell: {}x{}, {} samples, seed {}", opt.width, opt.height, opt.samples, opt.seed);
     }
     let tty = std::io::IsTerminal::is_terminal(&std::io::stderr());
     let progress = |i: usize, n: usize| {
@@ -2467,7 +2467,7 @@ fn density_flame_cmd(argv: &[String]) -> Result<(), String> {
         }
     };
     let t0 = Instant::now();
-    let image = mb3d::density_flame::render(&scene, &opt, &progress)?;
+    let image = mb3d::glow_shell::render(&scene, &opt, &progress)?;
     mb3d::png::write_rgb(&output, image.width, image.height, &image.rgb).map_err(|e| output_err(&output, e))?;
     if !quiet {
         mb3d::elog!(
@@ -2480,19 +2480,20 @@ fn density_flame_cmd(argv: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-const ORBIT_FLAME_USAGE: &str = "\
-mb3d orbit-flame - experimental MB3D formula paths as luminous density
+const ORBIT_TRAILS_USAGE: &str = "\
+mb3d orbit-trails - experimental MB3D formula paths as luminous density
 
 USAGE:
-    mb3d orbit-flame FILE [-o image.png] [OPTIONS]
+    mb3d orbit-trails FILE [-o image.png] [OPTIONS]
 
-This is an MB3D-native flame-like renderer, not a JWildFire .flame importer.
+This draws the points each orbit visits (a 3D Buddhabrot). It is not a
+fractal flame renderer and does not read JWildFire .flame files.
 It samples the volume shown by the scene, runs the scene's formulas and hybrid
 order, projects every visited vector through the scene's view, and tone maps
 the accumulated density with the scene palette.
 
 OPTIONS:
-    -o, --output <FILE>      Output PNG (default: orbit-flame.png)
+    -o, --output <FILE>      Output PNG (default: orbit-trails.png)
     -W, --width <N>          Width (default 960)
     -H, --height <N>         Height (default 540)
         --quality <LEVEL>    draft, normal or high (sets samples and filter)
@@ -2515,10 +2516,10 @@ OPTIONS:
         --maps <DIR>         Directory with maps
 ";
 
-fn orbit_flame_cmd(argv: &[String]) -> Result<(), String> {
-    let mut opt = mb3d::orbit_flame::OrbitFlameParams::default();
+fn orbit_trails_cmd(argv: &[String]) -> Result<(), String> {
+    let mut opt = mb3d::orbit_trails::OrbitTrailsParams::default();
     let mut file: Option<String> = None;
-    let mut output = "orbit-flame.png".to_string();
+    let mut output = "orbit-trails.png".to_string();
     let mut overrides: Vec<String> = Vec::new();
     let mut quiet = false;
     let mut args = argv.iter();
@@ -2528,7 +2529,7 @@ fn orbit_flame_cmd(argv: &[String]) -> Result<(), String> {
         let number = |s: String, what: &str| s.parse::<f32>().map_err(|_| format!("bad {what} value"));
         match a.as_str() {
             "-h" | "--help" => {
-                print!("{ORBIT_FLAME_USAGE}");
+                print!("{ORBIT_TRAILS_USAGE}");
                 return Ok(());
             }
             "-o" | "--output" => output = val()?,
@@ -2557,19 +2558,19 @@ fn orbit_flame_cmd(argv: &[String]) -> Result<(), String> {
             "-q" | "--quiet" => quiet = true,
             "--formulas" => mb3d::formulas::add_formula_dir(val()?.into()),
             "--maps" => mb3d::maps::add_map_dir(val()?.into()),
-            s if s.starts_with('-') => return Err(unknown_option(s, ORBIT_FLAME_USAGE, "mb3d orbit-flame --help")),
+            s if s.starts_with('-') => return Err(unknown_option(s, ORBIT_TRAILS_USAGE, "mb3d orbit-trails --help")),
             s if file.is_none() => file = Some(s.to_string()),
             s => return Err(format!("more than one parameter file given ('{s}')")),
         }
     }
-    let file = file.ok_or_else(|| format!("no parameter file given\n\n{ORBIT_FLAME_USAGE}"))?;
+    let file = file.ok_or_else(|| format!("no parameter file given\n\n{ORBIT_TRAILS_USAGE}"))?;
     args_read();
     if !output.to_ascii_lowercase().ends_with(".png") {
         return Err(format!("{output}: use .png"));
     }
     let scene = load_for_export(&file, &overrides, quiet)?;
     if !quiet {
-        mb3d::elog!("orbit flame: {}x{}, {} samples, seed {}", opt.width, opt.height, opt.samples, opt.seed);
+        mb3d::elog!("orbit trails: {}x{}, {} samples, seed {}", opt.width, opt.height, opt.samples, opt.seed);
     }
     let tty = std::io::IsTerminal::is_terminal(&std::io::stderr());
     let progress = |i: usize, n: usize| {
@@ -2579,7 +2580,7 @@ fn orbit_flame_cmd(argv: &[String]) -> Result<(), String> {
         }
     };
     let t0 = Instant::now();
-    let image = mb3d::orbit_flame::render(&scene, &opt, &progress)?;
+    let image = mb3d::orbit_trails::render(&scene, &opt, &progress)?;
     mb3d::png::write_rgb(&output, image.width, image.height, &image.rgb).map_err(|e| output_err(&output, e))?;
     if !quiet {
         mb3d::elog!(

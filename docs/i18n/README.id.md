@@ -133,6 +133,7 @@ jaminan. Hal-hal berikut memungkinkan Anda memeriksa lebih jauh sendiri:
   | ![Tema visual pada 100 %](../img/themes_100.png) | ![Tema visual pada 150 %](../img/themes_150.png) |
 
   </details>
+* **Titik berpendar (eksperimental):** *Titik berpendar…* di tab Internal menggambar tampilan saat ini sebagai jutaan titik cahaya berpendar, bukan permukaan padat, juga sebagai pasangan stereo, di jendelanya sendiri (gambar utama tetap seperti semula). *Jejak orbit* menggambar titik-titik yang dikunjungi setiap orbit formula atau hibrida, sebuah Buddhabrot 3D; *cangkang berpendar dIFS* menggambar cangkang titik berpendar di sekitar bentuk dIFS. Ini bukan fractal flame (Apophysis, JWildFire). Di baris perintah: `mb3d orbit-trails` dan `mb3d glow-shell`. Kontribusi dari SRathinaGiri.
 * **Delapan tampilan** untuk jendela, semuanya file tema yang bisa Anda
   salin dan ubah: dua meniru tampilan MB3D, enam lainnya baru.
 

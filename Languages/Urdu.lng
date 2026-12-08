@@ -943,12 +943,12 @@ DFog=d.دھند
 ;d.Fog
 DIFS=dIFS
 ;dIFS
-DIFSDensityFlame=dIFS کثافت شعلہ
-;dIFS Density Flame
-DIFSDensityFlameNeedsADIFS=dIFS کثافت شعلہ کو dIFS شکل چاہیے۔ اس فارمولے کے لیے خودکار یا مدار شعلہ منتخب کریں۔
-;dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
 DIFSDepthHandling=dIFS گہرائی کا برتاؤ
 ;dIFS depth handling
+DIFSGlowShell=dIFS دمکتا خول
+;dIFS glow shell
+DIFSGlowShellNeedsADIFS=dIFS دمکتے خول کو dIFS شکل چاہیے۔ اس فارمولے کے لیے خودکار یا مدار کے نشان منتخب کریں۔
+;dIFS glow shell needs a dIFS shape. Choose Auto or Orbit trails for this formula.
 DIFSShapes=dIFS اشکال
 ;dIFS shapes
 DIFSThickness=dIFS موٹائی
@@ -1163,8 +1163,8 @@ DownscaleSpecular=اسپیکولر چھوٹا کریں
 ;Downscale specular
 DrawsTheSceneAsGlowingLight=منظر کو ٹھوس سطح کی بجائے دمکتی روشنی کے طور پر بناتا ہے (تجرباتی)
 ;Draws the scene as glowing light instead of a solid surface (experimental)
-DrawsTheSceneAsGlowingLight2=منظر کو ٹھوس سطح کی بجائے دمکتی روشنی کے طور پر بناتا ہے۔ مدار شعلہ فارمولے کے نقطوں کے راستے بناتا ہے (3D Buddhabrot)؛ dIFS کثافت شعلہ dIFS شکل کے گرد دمکتا خول بناتا ہے۔ خودکار منظر کے مطابق مناسب کا انتخاب کرتا ہے۔
-;Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
+DrawsTheSceneAsGlowingLight2=منظر کو ٹھوس سطح کی بجائے روشنی کے دمکتے نقطوں کے طور پر بناتا ہے۔ مدار کے نشان فارمولے کے ہر مدار کے نقطے بناتا ہے (3D Buddhabrot)؛ dIFS دمکتا خول dIFS شکل کے گرد دمکتے نقطوں کا خول بناتا ہے۔ خودکار منظر کے مطابق مناسب کا انتخاب کرتا ہے۔
+;Draws the scene as glowing points of light instead of a solid surface. Orbit trails draws the points each orbit of the formula visits (a 3D Buddhabrot); dIFS glow shell draws a glowing shell of points around a dIFS shape. Auto picks the one that fits the scene.
 DropTheLoosePiecesSmallerThan=سب سے بڑے ٹکڑے کی مثلثوں کے اس حصے (فیصد) سے چھوٹے ڈھیلے ٹکڑے ہٹائیں؛ 0 سب رکھتا ہے
 ;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 DrosteEffect=ڈروستے اثر
@@ -1389,12 +1389,6 @@ FitLeftRightBorders=بائیں+دائیں کناروں میں فٹ کریں
 ;Fit left+right borders
 FixedZoomAndSteps=مقررہ زوم اور قدم
 ;Fixed zoom and steps
-Flame=شعلہ...
-;Flame...
-FlameExperimental=شعلہ (تجرباتی)
-;Flame (experimental)
-FlameRenderFailed=شعلہ رینڈر ناکام: {}
-;Flame render failed: {}
 FlatSolid=ہموار ٹھوس
 ;Flat Solid
 FlatSolidWithEdges=کناروں کے ساتھ ہموار ٹھوس
@@ -1651,6 +1645,12 @@ Glow2=دمک
 ;Glow
 GlowAroundBrightLightStrengthReach=تیز روشنی کے گرد دمک: شدت، پھیلاؤ (تصویر کے وتر کا حصہ)، اور کس چمک سے دمکتی ہے (سفید کا 0 سے 1)
 ;Glow around bright light: strength, reach (a part of the picture's diagonal), and from which brightness it glows (0 to 1 of white)
+GlowPoints=دمکتے نقطے...
+;Glow points...
+GlowPointsExperimental=دمکتے نقطے (تجرباتی)
+;Glow points (experimental)
+GlowPointsRenderFailed=دمکتے نقطوں کا رینڈر ناکام: {}
+;Rendering the glow points failed: {}
 GlueSliders=سلائیڈرز جوڑیں
 ;Glue sliders
 GoToNext=اگلے پر جائیں
@@ -2831,8 +2831,8 @@ OrMousewheel=(یا ماؤس وہیل)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// یا منفی، جو سب سے اونچے sign bit میں بتایا جاتا ہے۔
 ;// or negative, which is specified in the high-order, sign bit.
-OrbitFlame=مدار شعلہ
-;Orbit Flame
+OrbitTrails=مدار کے نشان
+;Orbit trails
 OrbitTrapMindistTo0=Orbit trap (0 سے کم از کم فاصلہ)
 ;Orbit trap (mindist. to 0)
 Orig=اصل:
@@ -3649,8 +3649,8 @@ SmoothSolidWithEdges=کناروں کے ساتھ ہموار ٹھوس
 ;Smooth Solid with Edges
 SoftClipping=نرم کلپنگ:
 ;Soft clipping:
-SoftDepthKeepsTheFlameSee=نرم گہرائی شعلے کو آر پار نظر آنے والا رکھتی ہے مگر دکھاتی ہے کہ کون سی سطح آگے ہے
-;Soft depth keeps the flame see-through but shows which surface is in front
+SoftDepthKeepsTheGlowSee=نرم گہرائی دمک کو آر پار نظر آنے والا رکھتی ہے مگر دکھاتی ہے کہ کون سی سطح آگے ہے
+;Soft depth keeps the glow see-through but shows which surface is in front
 SoftDepthRecommended=نرم گہرائی (تجویز کردہ)
 ;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=سخت سایوں کو نرم کرتا ہے۔ قدر روشنی کے منبع کے سائز کے لحاظ سے ہے، بڑی قدر سے سایہ نرم ہوتا ہے۔

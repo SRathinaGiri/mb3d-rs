@@ -1,4 +1,4 @@
-//! What the two flame renderers share: worker threads with live progress
+//! What the two glow point renderers share: worker threads with live progress
 //! and a stop switch, and their random numbers.
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -59,7 +59,7 @@ pub(crate) fn run<T: Send>(
         report();
         handles
             .into_iter()
-            .map(|h| h.join().unwrap_or_else(|_| Err("a flame worker panicked".into())))
+            .map(|h| h.join().unwrap_or_else(|_| Err("a glow worker panicked".into())))
             .collect()
     })
 }

@@ -943,12 +943,12 @@ DFog=d.Fog
 ;d.Fog
 DIFS=dIFS
 ;dIFS
-DIFSDensityFlame=dIFS அடர்த்தி ஃப்ளேம்
-;dIFS Density Flame
-DIFSDensityFlameNeedsADIFS=dIFS அடர்த்தி ஃப்ளேமுக்கு dIFS வடிவம் வேண்டும். இந்த ஃபார்முலாவுக்குத் தானியங்கு அல்லது ஆர்பிட் ஃப்ளேம் தேர்வு செய்.
-;dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
 DIFSDepthHandling=dIFS ஆழக் கையாளுதல்
 ;dIFS depth handling
+DIFSGlowShell=dIFS ஒளிரும் ஓடு
+;dIFS glow shell
+DIFSGlowShellNeedsADIFS=dIFS ஒளிரும் ஓட்டுக்கு dIFS வடிவம் வேண்டும். இந்த ஃபார்முலாவுக்குத் தானியங்கு அல்லது சுற்றுப்பாதைத் தடங்கள் தேர்வு செய்.
+;dIFS glow shell needs a dIFS shape. Choose Auto or Orbit trails for this formula.
 DIFSShapes=dIFS வடிவங்கள்
 ;dIFS shapes
 DIFSThickness=dIFS தடிமன்
@@ -1163,8 +1163,8 @@ DownscaleSpecular=specular ஐக் கீழ்அளவிடு
 ;Downscale specular
 DrawsTheSceneAsGlowingLight=காட்சியை திடமான மேற்பரப்பாக அல்லாமல் ஒளிரும் ஒளியாக வரைகிறது (சோதனை முயற்சி)
 ;Draws the scene as glowing light instead of a solid surface (experimental)
-DrawsTheSceneAsGlowingLight2=காட்சியை திடமான மேற்பரப்பாக அல்லாமல் ஒளிரும் ஒளியாக வரைகிறது. ஆர்பிட் ஃப்ளேம் ஃபார்முலாவின் புள்ளிகள் செல்லும் பாதைகளை வரையும் (3D Buddhabrot); dIFS அடர்த்தி ஃப்ளேம் dIFS வடிவத்தைச் சுற்றி ஒளிரும் ஓட்டை வரையும். தானியங்கு காட்சிக்குப் பொருந்துவதைத் தேர்ந்தெடுக்கும்.
-;Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
+DrawsTheSceneAsGlowingLight2=காட்சியை திடமான மேற்பரப்பாக அல்லாமல் ஒளிரும் ஒளிப் புள்ளிகளாக வரைகிறது. சுற்றுப்பாதைத் தடங்கள் ஃபார்முலாவின் ஒவ்வொரு சுற்றுப்பாதையும் செல்லும் புள்ளிகளை வரையும் (3D Buddhabrot); dIFS ஒளிரும் ஓடு dIFS வடிவத்தைச் சுற்றி ஒளிரும் புள்ளிகளாலான ஓட்டை வரையும். தானியங்கு காட்சிக்குப் பொருந்துவதைத் தேர்ந்தெடுக்கும்.
+;Draws the scene as glowing points of light instead of a solid surface. Orbit trails draws the points each orbit of the formula visits (a 3D Buddhabrot); dIFS glow shell draws a glowing shell of points around a dIFS shape. Auto picks the one that fits the scene.
 DropTheLoosePiecesSmallerThan=மிகப்பெரிய துண்டின் முக்கோணங்களில் இந்தப் பங்கை விடச் சிறிய தளர்ந்த துண்டுகளை நீக்கு (சதவீதம்); 0 எல்லாத் துண்டுகளையும் வைத்திருக்கும்
 ;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 DrosteEffect=ட்ரோஸ்டே விளைவு
@@ -1389,12 +1389,6 @@ FitLeftRightBorders=இடது+வலது விளிம்புகளை�
 ;Fit left+right borders
 FixedZoomAndSteps=நிலையான பெரிதாக்கமும் படிகளும்
 ;Fixed zoom and steps
-Flame=ஃப்ளேம்...
-;Flame...
-FlameExperimental=ஃப்ளேம் (சோதனை முயற்சி)
-;Flame (experimental)
-FlameRenderFailed=ஃப்ளேம் ரெண்டர் தோல்வி: {}
-;Flame render failed: {}
 FlatSolid=தட்டை திண்மம்
 ;Flat Solid
 FlatSolidWithEdges=விளிம்புகளுடன் தட்டை திண்மம்
@@ -1651,6 +1645,12 @@ Glow2=ஒளிர்வு
 ;Glow
 GlowAroundBrightLightStrengthReach=பிரகாசமான ஒளியைச் சுற்றி ஒளிர்வு: வலிமை, எட்டும் தூரம் (படத்தின் மூலைவிட்டத்தின் ஒரு பகுதி), எந்த ஒளிர்வு முதல் ஒளிரும் (வெள்ளையில் 0 முதல் 1)
 ;Glow around bright light: strength, reach (a part of the picture's diagonal), and from which brightness it glows (0 to 1 of white)
+GlowPoints=ஒளிரும் புள்ளிகள்...
+;Glow points...
+GlowPointsExperimental=ஒளிரும் புள்ளிகள் (சோதனை முயற்சி)
+;Glow points (experimental)
+GlowPointsRenderFailed=ஒளிரும் புள்ளிகள் ரெண்டர் தோல்வி: {}
+;Rendering the glow points failed: {}
 GlueSliders=ஸ்லைடர்களை ஒட்டு
 ;Glue sliders
 GoToNext=அடுத்ததற்குச் செல்
@@ -2831,8 +2831,8 @@ OrMousewheel=(அல்லது சுட்டிச் சக்கரம்)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// அல்லது எதிர்மறை, இது உயர்வரிசைக் குறி பிட்டில் குறிப்பிடப்படுகிறது.
 ;// or negative, which is specified in the high-order, sign bit.
-OrbitFlame=ஆர்பிட் ஃப்ளேம்
-;Orbit Flame
+OrbitTrails=சுற்றுப்பாதைத் தடங்கள்
+;Orbit trails
 OrbitTrapMindistTo0=சுற்றுப்பாதைப் பொறி (0 க்கு குறைந்த தூரம்)
 ;Orbit trap (mindist. to 0)
 Orig=அசல்:
@@ -3649,8 +3649,8 @@ SmoothSolidWithEdges=விளிம்புகளுடன் மென்ம�
 ;Smooth Solid with Edges
 SoftClipping=மென்மையான வெட்டு:
 ;Soft clipping:
-SoftDepthKeepsTheFlameSee=மென்மையான ஆழம் ஃப்ளேமை ஊடுருவிப் பார்க்கும்படி வைத்து, எந்த மேற்பரப்பு முன்னால் என்று காட்டும்
-;Soft depth keeps the flame see-through but shows which surface is in front
+SoftDepthKeepsTheGlowSee=மென்மையான ஆழம் ஒளிர்வை ஊடுருவிப் பார்க்கும்படி வைத்து, எந்த மேற்பரப்பு முன்னால் என்று காட்டும்
+;Soft depth keeps the glow see-through but shows which surface is in front
 SoftDepthRecommended=மென்மையான ஆழம் (பரிந்துரை)
 ;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=கடின நிழல்களை மென்மையாக்குகிறது. மதிப்பு ஒளி மூலத்தின் அளவுக்குச் சார்பானது, பெரிய மதிப்பு மென்மையான நிழலைத் தரும்.

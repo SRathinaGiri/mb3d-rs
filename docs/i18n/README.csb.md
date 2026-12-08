@@ -132,6 +132,7 @@ sprawdzëc sóm:
   | ![Témë przë 100 %](../img/themes_100.png) | ![Témë przë 150 %](../img/themes_150.png) |
 
   </details>
+* **Swiécący pùnktë (eksperimentalno):** *Swiécący pùnktë…* na karcie Internal rësëje terôczny widok jakno milionë swiécącëch pùnktów swiatła place stałi pòwierzchnie, téż jakno stereo-parã, we włôsnym òknie (przédny òbrôz òstôwô bez zmianów). *Stegnë òrbitów* rësëją pùnktë, chtërne òdwiedzô kòżdô òrbita wzoru abò hibridë, 3D Buddhabrot; *swiécącô skòrãpa dIFS* rësëje skòrãpã ze swiécącëch pùnktów òkòlo dIFS-formë. To nie są fractal flames (Apophysis, JWildFire). W pòlecenkòwi réżce: `mb3d orbit-trails` ë `mb3d glow-shell`. Wkłôd SRathinaGiri.
 * **Òsmë wëzdrzatków** òknów, wszëtczé jakno lopczi témów, jaczé mòżesz
   skòpiérowac ë zmienic: dwa òddôwają wëzdrzatczi MB3D, szesc je nowëch.
 

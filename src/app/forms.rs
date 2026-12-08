@@ -43,7 +43,7 @@ pub const ALL: &[(&str, &str)] = &[
     ("TextureExport", include_str!("forms/TextureExport.dfm")),
     ("AiConnect", include_str!("forms/AiConnect.dfm")),
     ("Experimental", include_str!("forms/Experimental.dfm")),
-    ("Flame", include_str!("forms/Flame.dfm")),
+    ("GlowPoints", include_str!("forms/GlowPoints.dfm")),
     ("AnimTemplates", include_str!("forms/AnimTemplates.dfm")),
     ("Splat", include_str!("forms/Splat.dfm")),
     ("VisualThemesGUI", include_str!("forms/VisualThemesGUI.dfm")),

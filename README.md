@@ -126,16 +126,18 @@ you check further on your own:
   | ![Visual themes at 100 %](docs/img/themes_100.png) | ![Visual themes at 150 %](docs/img/themes_150.png) |
 
   </details>
-* **Experimental flame rendering:** *Flame…* on the Internal tab draws the
-  current view as glowing light instead of a solid surface, optionally as a
-  stereo pair, in a window of its own (the main picture stays as it is).
-  *Orbit Flame* draws the paths that the points of MB3D's own formula or
-  hybrid travel while it iterates, a 3D Buddhabrot. *dIFS Density Flame*
-  draws a glowing shell around a dIFS shape, see-through, with soft depth
-  or opaque. Both are random sampling: more *Samples* give more detail and
-  less noise, *Filter* sets how sharp the points are and *Glow* the light
-  around them. The same renderers are available as `mb3d orbit-flame` and
-  `mb3d density-flame`. Contributed by SRathinaGiri.
+* **Glow points (experimental):** *Glow points…* on the Internal tab draws
+  the current view as millions of glowing points of light instead of a solid
+  surface, optionally as a stereo pair, in a window of its own (the main
+  picture stays as it is). *Orbit trails* draws the points that each orbit of
+  MB3D's own formula or hybrid visits while it iterates, a 3D Buddhabrot.
+  *dIFS glow shell* draws a glowing shell of points around a dIFS shape,
+  see-through, with soft depth or opaque. Both are random sampling: more
+  *Samples* give more detail and less noise, *Filter* sets how sharp the
+  points are and *Glow* the light around them. These are not fractal flames
+  (Apophysis, JWildFire): no chaos game, no variations. The same renderers
+  are available as `mb3d orbit-trails` and `mb3d glow-shell`. Contributed by
+  SRathinaGiri.
 * **Eight looks** for the windows, all of them theme files you can copy and
   change: two reproduce MB3D's looks, six are new.
 

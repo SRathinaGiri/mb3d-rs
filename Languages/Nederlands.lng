@@ -942,12 +942,12 @@ DFog=d.Mist
 ;d.Fog
 DIFS=dIFS
 ;dIFS
-DIFSDensityFlame=dIFS Density Flame
-;dIFS Density Flame
-DIFSDensityFlameNeedsADIFS=dIFS Density Flame heeft een dIFS-vorm nodig. Kies Auto of Orbit Flame voor deze formule.
-;dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
 DIFSDepthHandling=dIFS-diepteverwerking
 ;dIFS depth handling
+DIFSGlowShell=dIFS-gloeischil
+;dIFS glow shell
+DIFSGlowShellNeedsADIFS=De dIFS-gloeischil heeft een dIFS-vorm nodig. Kies Auto of Baansporen voor deze formule.
+;dIFS glow shell needs a dIFS shape. Choose Auto or Orbit trails for this formula.
 DIFSShapes=dIFS-vormen
 ;dIFS shapes
 DIFSThickness=dIFS-dikte
@@ -1162,8 +1162,8 @@ DownscaleSpecular=Speculair verkleinen
 ;Downscale specular
 DrawsTheSceneAsGlowingLight=Tekent de scène als gloeiend licht in plaats van een massief oppervlak (experimenteel)
 ;Draws the scene as glowing light instead of a solid surface (experimental)
-DrawsTheSceneAsGlowingLight2=Tekent de scène als gloeiend licht in plaats van een massief oppervlak. Orbit Flame tekent de paden die de punten van de formule afleggen (een 3D-Buddhabrot); dIFS Density Flame tekent een gloeiende schil rond een dIFS-vorm. Auto kiest wat bij de scène past.
-;Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
+DrawsTheSceneAsGlowingLight2=Tekent de scène als gloeiende lichtpunten in plaats van een massief oppervlak. Baansporen tekent de punten die elke baan van de formule bezoekt (een 3D-Buddhabrot); de dIFS-gloeischil tekent een gloeiende schil van punten rond een dIFS-vorm. Auto kiest wat bij de scène past.
+;Draws the scene as glowing points of light instead of a solid surface. Orbit trails draws the points each orbit of the formula visits (a 3D Buddhabrot); dIFS glow shell draws a glowing shell of points around a dIFS shape. Auto picks the one that fits the scene.
 DropTheLoosePiecesSmallerThan=Losse stukken weglaten die kleiner zijn dan dit aandeel van de driehoeken van het grootste stuk (procent); 0 houdt alles
 ;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 DrosteEffect=Droste-effect
@@ -1388,12 +1388,6 @@ FitLeftRightBorders=Linker+rechter rand aansluiten
 ;Fit left+right borders
 FixedZoomAndSteps=Vaste zoom en stappen
 ;Fixed zoom and steps
-Flame=Flame...
-;Flame...
-FlameExperimental=Flame (experimenteel)
-;Flame (experimental)
-FlameRenderFailed=Flame renderen mislukt: {}
-;Flame render failed: {}
 FlatSolid=Vlak gevuld
 ;Flat Solid
 FlatSolidWithEdges=Vlak gevuld met randen
@@ -1650,6 +1644,12 @@ Glow2=Gloed
 ;Glow
 GlowAroundBrightLightStrengthReach=Gloed rond fel licht: sterkte, reikwijdte (een deel van de diagonaal van het beeld) en vanaf welke helderheid het gloeit (0 tot 1 van wit)
 ;Glow around bright light: strength, reach (a part of the picture's diagonal), and from which brightness it glows (0 to 1 of white)
+GlowPoints=Gloeipunten...
+;Glow points...
+GlowPointsExperimental=Gloeipunten (experimenteel)
+;Glow points (experimental)
+GlowPointsRenderFailed=Renderen van de gloeipunten mislukt: {}
+;Rendering the glow points failed: {}
 GlueSliders=Schuifregelaars koppelen
 ;Glue sliders
 GoToNext=Ga naar volgend
@@ -2830,8 +2830,8 @@ OrMousewheel=(of muiswiel)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// of negatief zijn, wat in het hoogste bit, het tekenbit, is vastgelegd.
 ;// or negative, which is specified in the high-order, sign bit.
-OrbitFlame=Orbit Flame
-;Orbit Flame
+OrbitTrails=Baansporen
+;Orbit trails
 OrbitTrapMindistTo0=Orbit trap (min.afst. tot 0)
 ;Orbit trap (mindist. to 0)
 Orig=Orig:
@@ -3648,8 +3648,8 @@ SmoothSolidWithEdges=Glad gevuld met randen
 ;Smooth Solid with Edges
 SoftClipping=Zachte begrenzing:
 ;Soft clipping:
-SoftDepthKeepsTheFlameSee=Zachte diepte houdt de flame doorzichtig maar laat zien welk oppervlak vooraan ligt
-;Soft depth keeps the flame see-through but shows which surface is in front
+SoftDepthKeepsTheGlowSee=Zachte diepte houdt de gloed doorzichtig maar laat zien welk oppervlak vooraan ligt
+;Soft depth keeps the glow see-through but shows which surface is in front
 SoftDepthRecommended=Zachte diepte (aanbevolen)
 ;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=Verzacht de harde schaduwen. De waarde is relatief ten opzichte van de grootte van de lichtbron; een grotere waarde geeft een zachtere schaduw.

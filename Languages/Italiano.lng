@@ -942,12 +942,12 @@ DFog=Nebbia d.
 ;d.Fog
 DIFS=dIFS
 ;dIFS
-DIFSDensityFlame=Fiamma di densità dIFS
-;dIFS Density Flame
-DIFSDensityFlameNeedsADIFS=La fiamma di densità dIFS richiede una forma dIFS. Scegli Auto o Fiamma orbitale per questa formula.
-;dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
 DIFSDepthHandling=Gestione della profondità dIFS
 ;dIFS depth handling
+DIFSGlowShell=Involucro luminoso dIFS
+;dIFS glow shell
+DIFSGlowShellNeedsADIFS=L'involucro luminoso dIFS richiede una forma dIFS. Scegli Auto o Scie orbitali per questa formula.
+;dIFS glow shell needs a dIFS shape. Choose Auto or Orbit trails for this formula.
 DIFSShapes=forme dIFS
 ;dIFS shapes
 DIFSThickness=Spessore dIFS
@@ -1162,8 +1162,8 @@ DownscaleSpecular=Riduci lo speculare
 ;Downscale specular
 DrawsTheSceneAsGlowingLight=Disegna la scena come luce brillante invece che come superficie solida (sperimentale)
 ;Draws the scene as glowing light instead of a solid surface (experimental)
-DrawsTheSceneAsGlowingLight2=Disegna la scena come luce brillante invece che come superficie solida. La fiamma orbitale disegna i percorsi dei punti della formula (un Buddhabrot 3D); la fiamma di densità dIFS disegna un involucro luminoso attorno a una forma dIFS. Auto sceglie quella adatta alla scena.
-;Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
+DrawsTheSceneAsGlowingLight2=Disegna la scena come punti di luce invece che come superficie solida. Scie orbitali disegna i punti visitati da ogni orbita della formula (un Buddhabrot 3D); l'involucro luminoso dIFS disegna un involucro di punti luminosi attorno a una forma dIFS. Auto sceglie quella adatta alla scena.
+;Draws the scene as glowing points of light instead of a solid surface. Orbit trails draws the points each orbit of the formula visits (a 3D Buddhabrot); dIFS glow shell draws a glowing shell of points around a dIFS shape. Auto picks the one that fits the scene.
 DropTheLoosePiecesSmallerThan=Scarta i pezzi staccati più piccoli di questa quota dei triangoli del pezzo maggiore (percento); 0 li tiene tutti
 ;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 DrosteEffect=Effetto Droste
@@ -1388,12 +1388,6 @@ FitLeftRightBorders=Raccorda i bordi sinistro e destro
 ;Fit left+right borders
 FixedZoomAndSteps=Zoom e passi fissi
 ;Fixed zoom and steps
-Flame=Fiamma...
-;Flame...
-FlameExperimental=Fiamma (sperimentale)
-;Flame (experimental)
-FlameRenderFailed=Rendering della fiamma non riuscito: {}
-;Flame render failed: {}
 FlatSolid=Solido piatto
 ;Flat Solid
 FlatSolidWithEdges=Solido piatto con bordi
@@ -1650,6 +1644,12 @@ Glow2=Alone
 ;Glow
 GlowAroundBrightLightStrengthReach=Alone attorno alla luce intensa: intensità, estensione (una parte della diagonale dell'immagine) e da quale luminosità si forma (da 0 a 1 del bianco)
 ;Glow around bright light: strength, reach (a part of the picture's diagonal), and from which brightness it glows (0 to 1 of white)
+GlowPoints=Punti luminosi...
+;Glow points...
+GlowPointsExperimental=Punti luminosi (sperimentale)
+;Glow points (experimental)
+GlowPointsRenderFailed=Rendering dei punti luminosi non riuscito: {}
+;Rendering the glow points failed: {}
 GlueSliders=Incolla cursori
 ;Glue sliders
 GoToNext=Vai al prossimo
@@ -2830,8 +2830,8 @@ OrMousewheel=(o rotellina)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// o negativi, come indicato dal bit di segno, il più significativo.
 ;// or negative, which is specified in the high-order, sign bit.
-OrbitFlame=Fiamma orbitale
-;Orbit Flame
+OrbitTrails=Scie orbitali
+;Orbit trails
 OrbitTrapMindistTo0=Orbit trap (dist. min. da 0)
 ;Orbit trap (mindist. to 0)
 Orig=Orig.:
@@ -3648,8 +3648,8 @@ SmoothSolidWithEdges=Solido liscio con bordi
 ;Smooth Solid with Edges
 SoftClipping=Clipping morbido:
 ;Soft clipping:
-SoftDepthKeepsTheFlameSee=La profondità morbida mantiene la fiamma trasparente ma mostra quale superficie sta davanti
-;Soft depth keeps the flame see-through but shows which surface is in front
+SoftDepthKeepsTheGlowSee=La profondità morbida mantiene il bagliore trasparente ma mostra quale superficie sta davanti
+;Soft depth keeps the glow see-through but shows which surface is in front
 SoftDepthRecommended=Profondità morbida (consigliato)
 ;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=Ammorbidisce le ombre nette. Il valore è relativo alla dimensione della sorgente luminosa: un valore maggiore produce un'ombra più morbida.

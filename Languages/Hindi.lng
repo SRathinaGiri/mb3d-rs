@@ -943,12 +943,12 @@ DFog=d.कोहरा
 ;d.Fog
 DIFS=dIFS
 ;dIFS
-DIFSDensityFlame=dIFS घनत्व फ्लेम
-;dIFS Density Flame
-DIFSDensityFlameNeedsADIFS=dIFS घनत्व फ्लेम के लिए dIFS आकार चाहिए। इस फ़ॉर्मूले के लिए ऑटो या ऑर्बिट फ्लेम चुनें।
-;dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
 DIFSDepthHandling=dIFS गहराई का व्यवहार
 ;dIFS depth handling
+DIFSGlowShell=dIFS चमकता खोल
+;dIFS glow shell
+DIFSGlowShellNeedsADIFS=dIFS चमकते खोल के लिए dIFS आकार चाहिए। इस फ़ॉर्मूले के लिए ऑटो या ऑर्बिट पथ चुनें।
+;dIFS glow shell needs a dIFS shape. Choose Auto or Orbit trails for this formula.
 DIFSShapes=dIFS आकृतियाँ
 ;dIFS shapes
 DIFSThickness=dIFS मोटाई
@@ -1163,8 +1163,8 @@ DownscaleSpecular=स्पेक्युलर घटाएँ
 ;Downscale specular
 DrawsTheSceneAsGlowingLight=दृश्य को ठोस सतह की जगह दमकती रोशनी के रूप में बनाता है (प्रायोगिक)
 ;Draws the scene as glowing light instead of a solid surface (experimental)
-DrawsTheSceneAsGlowingLight2=दृश्य को ठोस सतह की जगह दमकती रोशनी के रूप में बनाता है। ऑर्बिट फ्लेम फ़ॉर्मूले के बिंदुओं के रास्ते बनाता है (3D Buddhabrot); dIFS घनत्व फ्लेम dIFS आकार के चारों ओर दमकता खोल बनाता है। ऑटो दृश्य के लिए उचित विकल्प चुनता है।
-;Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
+DrawsTheSceneAsGlowingLight2=दृश्य को ठोस सतह की जगह चमकते प्रकाश-बिंदुओं के रूप में बनाता है। ऑर्बिट पथ फ़ॉर्मूले की हर ऑर्बिट के बिंदु बनाता है (3D Buddhabrot); dIFS चमकता खोल dIFS आकार के चारों ओर चमकते बिंदुओं का खोल बनाता है। ऑटो दृश्य के लिए उचित विकल्प चुनता है।
+;Draws the scene as glowing points of light instead of a solid surface. Orbit trails draws the points each orbit of the formula visits (a 3D Buddhabrot); dIFS glow shell draws a glowing shell of points around a dIFS shape. Auto picks the one that fits the scene.
 DropTheLoosePiecesSmallerThan=सबसे बड़े टुकड़े के त्रिभुजों के इस हिस्से (प्रतिशत) से छोटे ढीले टुकड़े हटाएँ; 0 सब रखता है
 ;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 DrosteEffect=ड्रोस्ते प्रभाव
@@ -1389,12 +1389,6 @@ FitLeftRightBorders=बाएँ+दाएँ किनारे मिलाए
 ;Fit left+right borders
 FixedZoomAndSteps=निश्चित ज़ूम और कदम
 ;Fixed zoom and steps
-Flame=फ्लेम...
-;Flame...
-FlameExperimental=फ्लेम (प्रायोगिक)
-;Flame (experimental)
-FlameRenderFailed=फ्लेम रेंडर विफल: {}
-;Flame render failed: {}
 FlatSolid=सपाट ठोस
 ;Flat Solid
 FlatSolidWithEdges=किनारों सहित सपाट ठोस
@@ -1651,6 +1645,12 @@ Glow2=दमक
 ;Glow
 GlowAroundBrightLightStrengthReach=तेज़ रोशनी के चारों ओर दमक: तीव्रता, फैलाव (चित्र के विकर्ण का भाग), और किस चमक से दमकती है (सफ़ेद का 0 से 1)
 ;Glow around bright light: strength, reach (a part of the picture's diagonal), and from which brightness it glows (0 to 1 of white)
+GlowPoints=चमकते बिंदु...
+;Glow points...
+GlowPointsExperimental=चमकते बिंदु (प्रायोगिक)
+;Glow points (experimental)
+GlowPointsRenderFailed=चमकते बिंदुओं का रेंडर विफल: {}
+;Rendering the glow points failed: {}
 GlueSliders=स्लाइडर जोड़ें
 ;Glue sliders
 GoToNext=अगले पर जाएँ
@@ -2831,8 +2831,8 @@ OrMousewheel=(या माउस व्हील)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// या ऋणात्मक हो सकते हैं, जो उच्चतम चिह्न बिट में निर्धारित होता है।
 ;// or negative, which is specified in the high-order, sign bit.
-OrbitFlame=ऑर्बिट फ्लेम
-;Orbit Flame
+OrbitTrails=ऑर्बिट पथ
+;Orbit trails
 OrbitTrapMindistTo0=ऑर्बिट ट्रैप (0 से न्यूनतम दूरी)
 ;Orbit trap (mindist. to 0)
 Orig=मूल:
@@ -3649,8 +3649,8 @@ SmoothSolidWithEdges=किनारों सहित चिकना ठो�
 ;Smooth Solid with Edges
 SoftClipping=सॉफ़्ट क्लिपिंग:
 ;Soft clipping:
-SoftDepthKeepsTheFlameSee=मुलायम गहराई फ्लेम को पारदर्शी रखती है पर दिखाती है कि कौन सी सतह आगे है
-;Soft depth keeps the flame see-through but shows which surface is in front
+SoftDepthKeepsTheGlowSee=मुलायम गहराई चमक को पारदर्शी रखती है पर दिखाती है कि कौन सी सतह आगे है
+;Soft depth keeps the glow see-through but shows which surface is in front
 SoftDepthRecommended=मुलायम गहराई (अनुशंसित)
 ;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=कठोर छायाओं को नरम करता है। मान प्रकाश स्रोत के आकार के सापेक्ष है, बड़ा मान नरम छाया देता है।

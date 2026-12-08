@@ -942,12 +942,12 @@ DFog=d.Mgła
 ;d.Fog
 DIFS=dIFS
 ;dIFS
-DIFSDensityFlame=dIFS Density Flame
-;dIFS Density Flame
-DIFSDensityFlameNeedsADIFS=dIFS Density Flame biéra dIFS-forma. Wëbierzë Aùto abò Orbit Flame dlô tegò wzoru.
-;dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
 DIFSDepthHandling=Òbsłëdżenié głãbi dIFS
 ;dIFS depth handling
+DIFSGlowShell=Swiécącô skòrãpa dIFS
+;dIFS glow shell
+DIFSGlowShellNeedsADIFS=Swiécącô skòrãpa dIFS biéra dIFS-formã. Wëbierzë Aùto abò Stegnë òrbitów dlô tegò wzoru.
+;dIFS glow shell needs a dIFS shape. Choose Auto or Orbit trails for this formula.
 DIFSShapes=sztôłtë dIFS
 ;dIFS shapes
 DIFSThickness=Grëbòta dIFS
@@ -1162,8 +1162,8 @@ DownscaleSpecular=Zmniészë òdbłësk
 ;Downscale specular
 DrawsTheSceneAsGlowingLight=Rësëje scenã jakno swiécące swiatło place stałi pòwierzchnie (eksperimentalno)
 ;Draws the scene as glowing light instead of a solid surface (experimental)
-DrawsTheSceneAsGlowingLight2=Rësëje scenã jakno swiécące swiatło place stałi pòwierzchnie. Orbit Flame rësëje stegnë, pò jaczich wãdrëją pùnktë wzoru (3D Buddhabrot); dIFS Density Flame rësëje swiécącą skòrãpã òkòlo dIFS-formë. Aùto wëbiérô to, co pasëje do scenë.
-;Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
+DrawsTheSceneAsGlowingLight2=Rësëje scenã jakno swiécący pùnktë swiatła place stałi pòwierzchnie. Stegnë òrbitów rësëją pùnktë, chtërne òdwiedzô kòżdô òrbita wzoru (3D Buddhabrot); swiécącô skòrãpa dIFS rësëje skòrãpã ze swiécącëch pùnktów òkòlo dIFS-formë. Aùto wëbiérô to, co pasëje do scenë.
+;Draws the scene as glowing points of light instead of a solid surface. Orbit trails draws the points each orbit of the formula visits (a 3D Buddhabrot); dIFS glow shell draws a glowing shell of points around a dIFS shape. Auto picks the one that fits the scene.
 DropTheLoosePiecesSmallerThan=Òdrzucë lózné sztëczczi mniészé jak ten dzél trójkątów nôwikszégò sztëczka (procent); 0 zachòwiwô wszëtczé
 ;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 DrosteEffect=Efekt Droste
@@ -1388,12 +1388,6 @@ FitLeftRightBorders=Dopasuj lewi+prawi kréz
 ;Fit left+right borders
 FixedZoomAndSteps=Stałi zoom i kroczi
 ;Fixed zoom and steps
-Flame=Flame...
-;Flame...
-FlameExperimental=Flame (eksperimentalno)
-;Flame (experimental)
-FlameRenderFailed=Render Flame sã nie ùdôł: {}
-;Flame render failed: {}
 FlatSolid=Płaskô brëła
 ;Flat Solid
 FlatSolidWithEdges=Płaskô brëła z kańtama
@@ -1650,6 +1644,12 @@ Glow2=Pòswiata
 ;Glow
 GlowAroundBrightLightStrengthReach=Pòswiata wkół jasnégò swiatła: mòc, zasãg (dzél przekątny òbrôzka) ë òd chtërny jasnotë swiécy (0 do 1 bieli)
 ;Glow around bright light: strength, reach (a part of the picture's diagonal), and from which brightness it glows (0 to 1 of white)
+GlowPoints=Swiécący pùnktë...
+;Glow points...
+GlowPointsExperimental=Swiécący pùnktë (eksperimentalno)
+;Glow points (experimental)
+GlowPointsRenderFailed=Render swiécącëch pùnktów sã nie ùdôł: {}
+;Rendering the glow points failed: {}
 GlueSliders=Sklej suwaczi
 ;Glue sliders
 GoToNext=Biéj do nastãpny
@@ -2830,8 +2830,8 @@ OrMousewheel=(abò kółkò mëszë)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// abò ùjemnô, co òznôczô nôwëższi bit, bit znakù.
 ;// or negative, which is specified in the high-order, sign bit.
-OrbitFlame=Orbit Flame
-;Orbit Flame
+OrbitTrails=Stegnë òrbitów
+;Orbit trails
 OrbitTrapMindistTo0=Orbit trap (min. òdl. do 0)
 ;Orbit trap (mindist. to 0)
 Orig=Òrig:
@@ -3648,8 +3648,8 @@ SmoothSolidWithEdges=Gładkô brëła z kańtama
 ;Smooth Solid with Edges
 SoftClipping=Miãtczé òbcynanié:
 ;Soft clipping:
-SoftDepthKeepsTheFlameSee=Miãkô głãbiô òstawiô flame przezérnym, ale pòkazywô, chtërna pòwierzchniô je z przédkù
-;Soft depth keeps the flame see-through but shows which surface is in front
+SoftDepthKeepsTheGlowSee=Miãkô głãbiô òstawiô swiecenié przezérnym, ale pòkazywô, chtërna pòwierzchniô je z przédkù
+;Soft depth keeps the glow see-through but shows which surface is in front
 SoftDepthRecommended=Miãkô głãbiô (zalécóné)
 ;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=Miãtczi cwiardé cénie. Wôrtnota je wzglãdnô do wiôlgòscë zdrzódła widu, wikszô wôrtnota dôwô miãtszi céń.

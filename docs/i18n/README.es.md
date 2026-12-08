@@ -137,6 +137,7 @@ esto puede comprobar más por su cuenta:
   | ![Tema visual al 100 %](../img/themes_100.png) | ![Tema visual al 150 %](../img/themes_150.png) |
 
   </details>
+* **Puntos luminosos (experimental):** *Puntos luminosos…* en la pestaña Internal dibuja la vista actual como millones de puntos de luz en lugar de una superficie sólida, también como par estéreo, en una ventana propia (la imagen principal no cambia). *Rastros de órbita* dibuja los puntos que visita cada órbita de la fórmula o del híbrido, un Buddhabrot 3D; la *envoltura luminosa dIFS* dibuja una envoltura de puntos brillantes alrededor de una forma dIFS. No son fractal flames (Apophysis, JWildFire). En la línea de comandos: `mb3d orbit-trails` y `mb3d glow-shell`. Aportado por SRathinaGiri.
 * **Ocho aspectos** para las ventanas, todos ellos archivos de tema que puede
   copiar y modificar: dos reproducen los aspectos de MB3D, seis son nuevos.
 

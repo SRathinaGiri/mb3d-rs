@@ -943,12 +943,12 @@ DFog=动态雾
 ;d.Fog
 DIFS=dIFS
 ;dIFS
-DIFSDensityFlame=dIFS 密度火焰
-;dIFS Density Flame
-DIFSDensityFlameNeedsADIFS=dIFS 密度火焰需要 dIFS 形状。请为此公式选择“自动”或“轨道火焰”。
-;dIFS Density Flame needs a dIFS shape. Choose Auto or Orbit Flame for this formula.
 DIFSDepthHandling=dIFS 深度处理
 ;dIFS depth handling
+DIFSGlowShell=dIFS 发光外壳
+;dIFS glow shell
+DIFSGlowShellNeedsADIFS=dIFS 发光外壳需要 dIFS 形状。请为此公式选择“自动”或“轨道轨迹”。
+;dIFS glow shell needs a dIFS shape. Choose Auto or Orbit trails for this formula.
 DIFSShapes=dIFS 形状
 ;dIFS shapes
 DIFSThickness=dIFS 厚度
@@ -1163,8 +1163,8 @@ DownscaleSpecular=降低高光
 ;Downscale specular
 DrawsTheSceneAsGlowingLight=将场景绘制为发光的光线，而不是实体表面（实验性）
 ;Draws the scene as glowing light instead of a solid surface (experimental)
-DrawsTheSceneAsGlowingLight2=将场景绘制为发光的光线，而不是实体表面。轨道火焰绘制公式的点所经过的路径（3D Buddhabrot）；dIFS 密度火焰在 dIFS 形状周围绘制发光的外壳。“自动”会选择适合场景的一种。
-;Draws the scene as glowing light instead of a solid surface. Orbit Flame draws the paths the formula's points travel (a 3D Buddhabrot); dIFS Density Flame draws a glowing shell around a dIFS shape. Auto picks the one that fits the scene.
+DrawsTheSceneAsGlowingLight2=将场景绘制为发光的光点，而不是实体表面。轨道轨迹绘制公式每条轨道经过的点（3D Buddhabrot）；dIFS 发光外壳在 dIFS 形状周围绘制由发光点组成的外壳。“自动”会选择适合场景的一种。
+;Draws the scene as glowing points of light instead of a solid surface. Orbit trails draws the points each orbit of the formula visits (a 3D Buddhabrot); dIFS glow shell draws a glowing shell of points around a dIFS shape. Auto picks the one that fits the scene.
 DropTheLoosePiecesSmallerThan=丢弃三角形数少于最大部分此比例（百分比）的零散部分；0 保留全部
 ;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
 DrosteEffect=德罗斯特效应
@@ -1389,12 +1389,6 @@ FitLeftRightBorders=拼合左右边缘
 ;Fit left+right borders
 FixedZoomAndSteps=固定缩放和步长
 ;Fixed zoom and steps
-Flame=火焰...
-;Flame...
-FlameExperimental=火焰（实验性）
-;Flame (experimental)
-FlameRenderFailed=火焰渲染失败：{}
-;Flame render failed: {}
 FlatSolid=平面实体
 ;Flat Solid
 FlatSolidWithEdges=带边线的平面实体
@@ -1651,6 +1645,12 @@ Glow2=辉光
 ;Glow
 GlowAroundBrightLightStrengthReach=强光周围的辉光：强度、范围（图片对角线的比例），以及从多亮开始发光（白色的 0 到 1）
 ;Glow around bright light: strength, reach (a part of the picture's diagonal), and from which brightness it glows (0 to 1 of white)
+GlowPoints=发光点...
+;Glow points...
+GlowPointsExperimental=发光点（实验性）
+;Glow points (experimental)
+GlowPointsRenderFailed=发光点渲染失败：{}
+;Rendering the glow points failed: {}
 GlueSliders=联动滑块
 ;Glue sliders
 GoToNext=转到下一个
@@ -2831,8 +2831,8 @@ OrMousewheel=（或鼠标滚轮）
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// 或为负，由最高位（符号位）指定。
 ;// or negative, which is specified in the high-order, sign bit.
-OrbitFlame=轨道火焰
-;Orbit Flame
+OrbitTrails=轨道轨迹
+;Orbit trails
 OrbitTrapMindistTo0=轨道陷阱（到 0 的最小距离）
 ;Orbit trap (mindist. to 0)
 Orig=原作：
@@ -3649,8 +3649,8 @@ SmoothSolidWithEdges=带边线的平滑实体
 ;Smooth Solid with Edges
 SoftClipping=软裁剪：
 ;Soft clipping:
-SoftDepthKeepsTheFlameSee=柔和深度让火焰保持半透明，同时显示哪个表面在前面
-;Soft depth keeps the flame see-through but shows which surface is in front
+SoftDepthKeepsTheGlowSee=柔和深度让光晕保持半透明，同时显示哪个表面在前面
+;Soft depth keeps the glow see-through but shows which surface is in front
 SoftDepthRecommended=柔和深度（推荐）
 ;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=柔化硬阴影。该值相对于光源大小，值越大阴影越柔和。

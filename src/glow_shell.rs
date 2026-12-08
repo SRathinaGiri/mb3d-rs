@@ -1,9 +1,9 @@
 //! Luminous density rendering around dIFS distance-field surfaces.
 
 use crate::calc::{CalcParams, Marcher};
-use crate::flame_common::{run, SplitMix64, Work};
+use crate::glow_common::{run, SplitMix64, Work};
 use crate::math::{add, normalise_matrix_to, scale};
-use crate::orbit_flame::{blur, splat_filtered, FlameCamera};
+use crate::orbit_trails::{blur, splat_filtered, GlowCamera};
 use crate::scene::Scene;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -11,7 +11,7 @@ use std::sync::Arc;
 /// How samples behind the nearest luminous shell contribute to a pixel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DepthOcclusion {
-    /// Add every shell crossing, the original fully translucent flame look.
+    /// Add every shell crossing, the original fully translucent look.
     Transparent,
     /// Retain a glow from behind while making the nearer surface readable.
     Soft,
@@ -39,7 +39,7 @@ impl DepthOcclusion {
 }
 
 #[derive(Clone, Debug)]
-pub struct DensityFlameParams {
+pub struct GlowShellParams {
     pub width: usize,
     pub height: usize,
     pub samples: usize,
@@ -66,11 +66,11 @@ pub struct DensityFlameParams {
     /// CPU workers, 0 = all available cores.
     pub threads: usize,
     /// Set to stop the render early (it then returns
-    /// [`crate::flame_common::CANCELLED`]).
+    /// [`crate::glow_common::CANCELLED`]).
     pub cancel: Option<Arc<AtomicBool>>,
 }
 
-impl Default for DensityFlameParams {
+impl Default for GlowShellParams {
     fn default() -> Self {
         Self {
             width: 960,
@@ -94,7 +94,7 @@ impl Default for DensityFlameParams {
 }
 
 #[derive(Clone, Debug)]
-pub struct DensityFlameImage {
+pub struct GlowShellImage {
     pub width: usize,
     pub height: usize,
     pub rgb: Vec<u8>,
@@ -106,25 +106,25 @@ pub struct DensityFlameImage {
 /// Integrate a soft luminous shell around a dIFS surface through the view.
 pub fn render(
     scene: &Scene,
-    opt: &DensityFlameParams,
+    opt: &GlowShellParams,
     progress: &impl Fn(usize, usize),
-) -> Result<DensityFlameImage, String> {
+) -> Result<GlowShellImage, String> {
     if opt.width < 2 || opt.height < 2 {
-        return Err("density flame size must be at least 2x2".into());
+        return Err("glow shell size must be at least 2x2".into());
     }
     if opt.samples == 0 {
-        return Err("density flame needs at least one sample".into());
+        return Err("glow shell needs at least one sample".into());
     }
     let calc = CalcParams::new(scene)?;
     if !calc.difs {
-        return Err("density flame currently needs a dIFS shape scene".into());
+        return Err("glow shell currently needs a dIFS shape scene".into());
     }
     let pixels = opt
         .width
         .checked_mul(opt.height)
-        .ok_or("density flame image is too large")?;
+        .ok_or("glow shell image is too large")?;
     if pixels > 40_000_000 {
-        return Err("density flame image is too large (use at most 40 million pixels)".into());
+        return Err("glow shell image is too large (use at most 40 million pixels)".into());
     }
     let axes = normalise_matrix_to(1.0, &scene.vgrads);
     let aspect = opt.width as f64 / opt.height as f64;
@@ -141,7 +141,7 @@ pub fn render(
     let thickness = shell / (2.0 * half_y);
     // Use the same pixel grid for projection and for the exact surface-depth
     // prepass. This preserves the scene's vertical field of view even when
-    // the flame image has a different resolution.
+    // the glow image has a different resolution.
     let mut camera_scene = scene.clone();
     let vertical_span = scene.step_width() * scene.height.max(1) as f64;
     camera_scene.width = opt.width as i32;
@@ -150,7 +150,7 @@ pub fn render(
     let geom = Geometry {
         axes,
         mid,
-        camera: FlameCamera::new(&camera_scene, opt.width, opt.height, axes),
+        camera: GlowCamera::new(&camera_scene, opt.width, opt.height, axes),
         half_x,
         half_y,
         half_z,
@@ -166,7 +166,7 @@ pub fn render(
         DepthOcclusion::Opaque => Some((shell * 2.0).max(half_z * 0.002) as f32),
     };
     // Soft depth should establish which surface is in front without turning
-    // the flame into an opaque solid. A small part of every rear sample is
+    // the glow into an opaque solid. A small part of every rear sample is
     // transmitted; the remainder still follows the depth falloff. Opaque
     // deliberately has no transmitted component.
     let rear_transmission = match opt.occlusion {
@@ -252,7 +252,7 @@ pub fn render(
             rgb[i * 3 + k] = (v.powf(1.0 / 2.2) * 255.0 + 0.5) as u8;
         }
     }
-    Ok(DensityFlameImage {
+    Ok(GlowShellImage {
         width: opt.width,
         height: opt.height,
         rgb,
@@ -266,7 +266,7 @@ pub fn render(
 /// gets a broad shell, while a densely recursive dIFS chain gets a thin one.
 fn estimate_shell(
     calc: &CalcParams,
-    opt: &DensityFlameParams,
+    opt: &GlowShellParams,
     axes: [[f64; 3]; 3],
     mid: [f64; 3],
     half_x: f64,
@@ -308,7 +308,7 @@ fn estimate_shell(
 struct Geometry {
     axes: [[f64; 3]; 3],
     mid: [f64; 3],
-    camera: FlameCamera,
+    camera: GlowCamera,
     half_x: f64,
     half_y: f64,
     half_z: f64,
@@ -405,7 +405,7 @@ struct Stage<'a> {
 
 fn sample_stage(
     scene: &Scene,
-    opt: &DensityFlameParams,
+    opt: &GlowShellParams,
     stage: &Stage,
     samples: usize,
     around: Option<&[[f64; 3]]>,
@@ -418,7 +418,7 @@ fn sample_stage(
         sample_worker(scene, opt, stage, count, worker, around, work)
     })?;
     let mut parts = parts.into_iter();
-    let mut all = parts.next().ok_or("no density-flame workers")?;
+    let mut all = parts.next().ok_or("no glow-shell workers")?;
     for part in parts {
         merge(&mut all, part);
     }
@@ -427,7 +427,7 @@ fn sample_stage(
 
 fn sample_worker(
     scene: &Scene,
-    opt: &DensityFlameParams,
+    opt: &GlowShellParams,
     stage: &Stage,
     samples: usize,
     worker: usize,
@@ -741,7 +741,7 @@ mod tests {
     #[test]
     fn a_surface_formula_is_not_misrepresented_as_difs_density() {
         let scene = Scene::preset("Integer Power").unwrap();
-        let p = DensityFlameParams {
+        let p = GlowShellParams {
             width: 8,
             height: 8,
             samples: 1,

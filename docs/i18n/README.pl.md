@@ -130,6 +130,7 @@ możesz sprawdzić sam:
   | ![Motywy wizualne przy 100 %](../img/themes_100.png) | ![Motywy wizualne przy 150 %](../img/themes_150.png) |
 
   </details>
+* **Świecące punkty (eksperymentalne):** *Świecące punkty…* na karcie Internal rysuje bieżący widok jako miliony świecących punktów światła zamiast litej powierzchni, także jako parę stereo, we własnym oknie (główny obraz zostaje bez zmian). *Ślady orbit* rysują punkty, które odwiedza każda orbita wzoru lub hybrydy, 3D Buddhabrot; *świecąca powłoka dIFS* rysuje powłokę świecących punktów wokół kształtu dIFS. To nie są fractal flames (Apophysis, JWildFire). W wierszu poleceń: `mb3d orbit-trails` i `mb3d glow-shell`. Wkład SRathinaGiri.
 * **Osiem wyglądów** okien, każdy w pliku motywu, który można skopiować i
   zmienić: dwa odtwarzają wygląd MB3D, sześć jest nowych.
 

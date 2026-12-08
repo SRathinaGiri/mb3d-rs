@@ -1,8 +1,8 @@
-object FlameFrm: TFlameFrm
+object GlowFrm: TGlowFrm
   Left = 260
   Top = 160
   BorderStyle = bsDialog
-  Caption = '@MB:FlameExperimental'
+  Caption = '@MB:GlowPointsExperimental'
   ClientHeight = 442
   ClientWidth = 1012
   Color = clBtnFace
@@ -42,8 +42,8 @@ object FlameFrm: TFlameFrm
     TabOrder = 0
     Items.Strings = (
       '@MB:AutoRecommended'
-      '@MB:OrbitFlame'
-      '@MB:DIFSDensityFlame')
+      '@MB:OrbitTrails'
+      '@MB:DIFSGlowShell')
   end
   object SamplesLabel: TLabel
     Left = 12
@@ -241,7 +241,7 @@ object FlameFrm: TFlameFrm
     Top = 240
     Width = 244
     Height = 21
-    Hint = '@MB:SoftDepthKeepsTheFlameSee'
+    Hint = '@MB:SoftDepthKeepsTheGlowSee'
     Style = csDropDownList
     ParentShowHint = False
     ShowHint = True

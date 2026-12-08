@@ -77,6 +77,7 @@ MB3D 當年只能使用處理器。它能開啟 MB3D 的參數檔（`.m3p`、`.m
   | ![視覺主題，100 %](../img/themes_100.png) | ![視覺主題，150 %](../img/themes_150.png) |
 
   </details>
+* **發光點（實驗性）：** Internal 分頁上的 *發光點…* 將目前視圖繪製為數百萬個發光的光點，而不是實體表面，也可繪製為立體對，顯示在獨立的視窗中（主圖片保持不變）。*軌道軌跡* 繪製公式或混合公式每條軌道經過的點，即 3D Buddhabrot；*dIFS 發光外殼* 在 dIFS 形狀周圍繪製由發光點組成的外殼。它們不是碎形火焰（Apophysis、JWildFire）。命令列：`mb3d orbit-trails` 和 `mb3d glow-shell`。由 SRathinaGiri 貢獻。
 * **八種視窗外觀**，全都是可以複製和修改的主題檔：其中兩種重現 MB3D 的外觀，六種是新的。
 
   <a href="../img/themes/Midnight.jpg"><img src="../img/themes/Midnight.jpg" width="300" alt="Midnight 主題"></a>
