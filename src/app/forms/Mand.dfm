@@ -897,7 +897,7 @@ object Mand3DForm: TMand3DForm
         end
         object BenchBtn: TButton
           Left = 8
-          Top = 230
+          Top = 228
           Width = 130
           Height = 22
           Caption = '@MB:Benchmark'
@@ -906,7 +906,7 @@ object Mand3DForm: TMand3DForm
         end
         object TexBtn: TButton
           Left = 8
-          Top = 256
+          Top = 252
           Width = 130
           Height = 22
           Caption = '@MB:TextureExport'
@@ -915,7 +915,7 @@ object Mand3DForm: TMand3DForm
         end
         object FlameBtn: TButton
           Left = 8
-          Top = 282
+          Top = 276
           Width = 130
           Height = 22
           Hint = '@MB:DrawsTheSceneAsGlowingLight'
