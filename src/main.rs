@@ -20,6 +20,7 @@ USAGE:
     mb3d splat FILE -o splats.ply [OPTIONS]                        Gaussian splats (Blender, splat viewers)
     mb3d orbit-trails FILE [-o image.png] [OPTIONS]                luminous density of formula paths
     mb3d glow-shell FILE [-o image.png] [OPTIONS]                  luminous density around dIFS shapes
+    mb3d inverse-points FILE [-o image.png] [OPTIONS]              verified Chaos Game points (experimental)
     mb3d mutagen FILE [-o DIR] [OPTIONS]                           random variations
     mb3d montecarlo FILE [-o image.png] [OPTIONS]                  path traced image
     mb3d swarm worker DIR | list DIR                               share rendering through a shared folder
@@ -399,6 +400,7 @@ fn run() -> Result<(), String> {
         Some("splat") | Some("splats") => return splat_cmd(&all[1..]),
         Some("orbit-trails") => return orbit_trails_cmd(&all[1..]),
         Some("glow-shell") => return glow_shell_cmd(&all[1..]),
+        Some("inverse-points") => return inverse_points_cmd(&all[1..]),
         Some("mutagen") => return mutagen_cmd(&all[1..]),
         Some("montecarlo") | Some("mc") => return mc_cmd(&all[1..]),
         Some("swarm") => return swarm_cmd(&all[1..]),
@@ -2360,6 +2362,130 @@ fn mesh_cmd(argv: &[String]) -> Result<(), String> {
             mesh.vertices.len(),
             mesh.faces.len(),
             if open == 0 { ", closed".to_string() } else { format!(", {open} of {e} edges open") },
+            fmt_dur(t0.elapsed().as_secs_f64())
+        );
+    }
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// mb3d inverse-points
+
+const INVERSE_POINTS_USAGE: &str = "\
+mb3d inverse-points - experimental, verified Chaos Game points
+
+USAGE:
+    mb3d inverse-points FILE [-o image.png] [OPTIONS]
+
+This uses a table of known inverse branches and checks the generated points
+with MB3D's forward distance estimator. It currently supports the standard
+NewMengerIFS formula only. Unsupported formulas and hybrids are rejected;
+use orbit-trails or glow-shell for those scenes.
+
+OPTIONS:
+    -o, --output <FILE>      Output PNG (default: inverse-points.png)
+    -W, --width <N>          Width (default 960)
+    -H, --height <N>         Height (default 540)
+        --samples <N>        Chaos Game points (default 1000000)
+        --seed <N>           Repeatable random seed (default 1)
+        --exposure <F>       Lift faint density (default 3; 0.01..100)
+        --glow <F>           Emitted-light bloom strength (default 1; 0 disables)
+        --filter <F>         Sample softness in pixels (default 0.8; 0.5..4)
+        --color-shift <DEG>  Rotate the palette
+        --depth-color <F>    Palette change through depth (default 0.08)
+        --saturation <F>     Palette saturation (default 1; 0 = grey)
+    -t, --threads <N>        CPU workers (default: all cores)
+    -s, --set <KEY=VALUE>    Change a scene key (may be repeated)
+    -q, --quiet              No progress output
+        --formulas <DIR>     Directory with .m3f formula files
+        --maps <DIR>         Directory with maps
+";
+
+fn inverse_points_cmd(argv: &[String]) -> Result<(), String> {
+    let mut opt = mb3d::inverse_points::InversePointsParams::default();
+    let mut file: Option<String> = None;
+    let mut output = "inverse-points.png".to_string();
+    let mut overrides: Vec<String> = Vec::new();
+    let mut quiet = false;
+    let mut args = argv.iter();
+    while let Some(a) = args.next() {
+        let mut val = || args.next().cloned().ok_or_else(|| format!("{a} needs a value"));
+        let integer = |s: String, what: &str| {
+            s.parse::<usize>().map_err(|_| format!("bad {what} value"))
+        };
+        let number = |s: String, what: &str| {
+            s.parse::<f32>().map_err(|_| format!("bad {what} value"))
+        };
+        match a.as_str() {
+            "-h" | "--help" => {
+                print!("{INVERSE_POINTS_USAGE}");
+                return Ok(());
+            }
+            "-o" | "--output" => output = val()?,
+            "-W" | "--width" => opt.width = integer(val()?, "width")?.clamp(2, 16_384),
+            "-H" | "--height" => opt.height = integer(val()?, "height")?.clamp(2, 16_384),
+            "--samples" => {
+                opt.samples = integer(val()?, "sample count")?.clamp(1, 1_000_000_000)
+            }
+            "--seed" => opt.seed = val()?.parse().map_err(|_| "bad --seed value".to_string())?,
+            "--exposure" => opt.exposure = number(val()?, "exposure")?.clamp(0.01, 100.0),
+            "--glow" => opt.glow = number(val()?, "glow")?.clamp(0.0, 5.0),
+            "--filter" => opt.filter = number(val()?, "filter")?.clamp(0.5, 4.0),
+            "--color-shift" => opt.color_shift = number(val()?, "color shift")? / 360.0,
+            "--depth-color" => {
+                opt.depth_color = number(val()?, "depth color")?.clamp(-2.0, 2.0)
+            }
+            "--saturation" => opt.saturation = number(val()?, "saturation")?.clamp(0.0, 3.0),
+            "-t" | "--threads" => {
+                opt.threads = integer(val()?, "thread count")?.clamp(1, 128)
+            }
+            "-s" | "--set" => overrides.push(val()?),
+            "-q" | "--quiet" => quiet = true,
+            "--formulas" => mb3d::formulas::add_formula_dir(val()?.into()),
+            "--maps" => mb3d::maps::add_map_dir(val()?.into()),
+            s if s.starts_with('-') => {
+                return Err(unknown_option(
+                    s,
+                    INVERSE_POINTS_USAGE,
+                    "mb3d inverse-points --help",
+                ))
+            }
+            s if file.is_none() => file = Some(s.to_string()),
+            s => return Err(format!("more than one parameter file given ('{s}')")),
+        }
+    }
+    let file = file.ok_or_else(|| format!("no parameter file given\n\n{INVERSE_POINTS_USAGE}"))?;
+    args_read();
+    if !output.to_ascii_lowercase().ends_with(".png") {
+        return Err(format!("{output}: use .png"));
+    }
+    let scene = load_for_export(&file, &overrides, quiet)?;
+    if !quiet {
+        mb3d::elog!(
+            "inverse points: {}x{}, {} samples, seed {}",
+            opt.width,
+            opt.height,
+            opt.samples,
+            opt.seed
+        );
+    }
+    let tty = std::io::IsTerminal::is_terminal(&std::io::stderr());
+    let progress = |i: usize, n: usize| {
+        if !quiet && tty {
+            eprint!("\r  {:5.1}%", 100.0 * i as f64 / n.max(1) as f64);
+            let _ = std::io::stderr().flush();
+        }
+    };
+    let t0 = Instant::now();
+    let image = mb3d::inverse_points::render(&scene, &opt, &progress)?;
+    mb3d::png::write_rgb(&output, image.width, image.height, &image.rgb)
+        .map_err(|e| output_err(&output, e))?;
+    if !quiet {
+        mb3d::elog!(
+            "\r  {} accepted, {} rejected ({}) in {}, wrote {output}",
+            image.accepted,
+            image.rejected,
+            image.formula,
             fmt_dur(t0.elapsed().as_secs_f64())
         );
     }

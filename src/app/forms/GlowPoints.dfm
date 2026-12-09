@@ -43,7 +43,8 @@ object GlowFrm: TGlowFrm
     Items.Strings = (
       '@MB:AutoRecommended'
       '@MB:OrbitTrails'
-      '@MB:DIFSGlowShell')
+      '@MB:DIFSGlowShell'
+      'Inverse Menger points (experimental)')
   end
   object SamplesLabel: TLabel
     Left = 12

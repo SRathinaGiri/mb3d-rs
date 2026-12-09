@@ -1,4 +1,4 @@
-//! The Glow points window (Orbit trails / dIFS glow shell).
+//! The Glow points window (Orbit trails / dIFS glow shell / inverse points).
 //!
 //! The picture is rendered on a thread of its own and shown in the window's
 //! own picture: the main window's picture (and its G-buffer, which lighting
@@ -8,6 +8,7 @@
 use super::Mb3d;
 use crate::calc::CalcParams;
 use crate::glow_shell::{GlowShellParams, DepthOcclusion};
+use crate::inverse_points::InversePointsParams;
 use crate::orbit_trails::OrbitTrailsParams;
 use crate::sync::Locked;
 use crate::vcl::bitmap::Bitmap;
@@ -23,6 +24,7 @@ const F: &str = "GlowFrm";
 enum Mode {
     Orbit,
     Density,
+    Inverse,
 }
 
 impl Mode {
@@ -30,6 +32,7 @@ impl Mode {
         tr(match self {
             Mode::Orbit => "@MB:OrbitTrails",
             Mode::Density => "@MB:DIFSGlowShell",
+            Mode::Inverse => return "Inverse Menger points".into(),
         })
     }
 }
@@ -98,6 +101,7 @@ fn selected_mode(ui: &Ui, difs: bool) -> Mode {
     match ui.item_index(F, "ModeCmb") {
         1 => Mode::Orbit,
         2 => Mode::Density,
+        3 => Mode::Inverse,
         _ if difs => Mode::Density,
         _ => Mode::Orbit,
     }
@@ -239,6 +243,23 @@ fn start(app: &mut Mb3d, ui: &mut Ui) {
                         ..Default::default()
                     };
                     crate::glow_shell::render(eye_scene, &opt, &progress)
+                        .map(|image| (image.rgb, image.accepted as u64))
+                }
+                Mode::Inverse => {
+                    let opt = InversePointsParams {
+                        width,
+                        height,
+                        samples,
+                        exposure,
+                        glow,
+                        color_shift,
+                        depth_color,
+                        saturation,
+                        filter,
+                        cancel,
+                        ..Default::default()
+                    };
+                    crate::inverse_points::render(eye_scene, &opt, &progress)
                         .map(|image| (image.rgb, image.accepted as u64))
                 }
             }

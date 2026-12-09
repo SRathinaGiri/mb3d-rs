@@ -135,10 +135,14 @@ you check further on your own:
   *dIFS glow shell* draws a glowing shell of points around a dIFS shape,
   see-through, with soft depth or opaque. Both are random sampling: more
   *Samples* give more detail and less noise, *Filter* sets how sharp the
-  points are and *Glow* the light around them. These are not fractal flames
-  (Apophysis, JWildFire): no chaos game, no variations. The same renderers
-  are available as `mb3d orbit-trails` and `mb3d glow-shell`. Contributed by
-  SRathinaGiri.
+  points are and *Glow* the light around them. *Inverse Menger points* is a
+  first, explicitly experimental Chaos Game mode. It uses verified inverse
+  branches for the standard `NewMengerIFS` formula and checks its points with
+  MB3D's forward distance estimator. Other formulas and hybrids are rejected
+  rather than approximated; use Orbit trails or dIFS glow shell for them.
+  This is not yet a general JWildFire-compatible variations engine. The same
+  renderers are available as `mb3d orbit-trails`, `mb3d glow-shell` and
+  `mb3d inverse-points`. Contributed by SRathinaGiri.
 * **Eight looks** for the windows, all of them theme files you can copy and
   change: two reproduce MB3D's looks, six are new.
 

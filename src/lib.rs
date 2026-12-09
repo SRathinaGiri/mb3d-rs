@@ -65,6 +65,7 @@ pub mod experimental;
 #[allow(unsafe_code)]
 pub mod oidn;
 pub mod glow_common;
+pub mod inverse_points;
 pub mod orbit_trails;
 pub mod dof;
 pub mod exr;
