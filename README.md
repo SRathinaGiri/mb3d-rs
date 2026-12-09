@@ -7,7 +7,7 @@
 <!-- languages:end -->
 
 <!-- latest:start -->
-**Latest release: [v0.3.25](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.25)** (8 Dec 2026, 08:42 UTC) · [Download](#download) · [What's new](docs/UPDATES.md)
+**Latest release: [v0.3.26](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.26)** (9 Dec 2026, 07:36 UTC) · [Download](#download) · [What's new](docs/UPDATES.md)
 <!-- latest:end -->
 
 mb3d-rs is [Mandelbulb3D](https://github.com/thargor6/mb3d) (MB3D), the
@@ -1566,6 +1566,14 @@ Each commit links to its full description and code on GitHub; the downloads
 of a release are on its page. Times are in UTC.
 
 <!-- updates:start -->
+### [v0.3.26](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.26) · 9 Dec 2026, 07:36 UTC
+
+| Commit | What it does |
+|---|---|
+| [`a77b67f`](https://github.com/thr32423/mb3d-rs/commit/a77b67ffb5ed0d90518d296d5f1c896ac0f21376) | Version number and release notes of this release |
+| [`d806631`](https://github.com/thr32423/mb3d-rs/commit/d806631d89fcc90096aea31f93b020edf250ddee) | Claude tools use the program's Maps and Formulas folders from the ini (a map number found the shipped map, issue 40); scene guide explains DE combination and mix |
+| [`adf7613`](https://github.com/thr32423/mb3d-rs/commit/adf76137c8a5a0d8a7ee269062e30abd973cf4ce) | README: Updates for v0.3.25 |
+
 ### [v0.3.25](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.25) · 8 Dec 2026, 08:42 UTC
 
 | Commit | What it does |
@@ -1601,19 +1609,7 @@ of a release are on its page. Times are in UTC.
 | [`1151bc2`](https://github.com/thr32423/mb3d-rs/commit/1151bc263a100bc9531ac172b253e92df6ebe1cd) | picture panel keeps the picture in sight (issue 40): fixed height with the picture on top and the controls scrolling under it; 900 px and wider (Claude's expanded pane) the picture beside the fields in smaller type; Full screen button where the app offers it. Tested in Claude's desktop app on Windows (VM) |
 | [`562fb47`](https://github.com/thr32423/mb3d-rs/commit/562fb47999e0408d67961a4aedbf6c609150b4da) | README: Updates for v0.3.23 |
 
-### [v0.3.23](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.23) · 1 Dec 2026, 16:44 UTC
-
-| Commit | What it does |
-|---|---|
-| [`1f5e21a`](https://github.com/thr32423/mb3d-rs/commit/1f5e21a0eb153eda32c6a7c396fc2ec6737d015b) | mcp: long description lines wrapped |
-| [`0e68973`](https://github.com/thr32423/mb3d-rs/commit/0e6897376bae92baea6cf3df62a245278f242f78) | Version number and release notes of this release |
-| [`5cd3a42`](https://github.com/thr32423/mb3d-rs/commit/5cd3a42a0e2237c2ef50d345e9cef333411cdd30) | README: what the AI assistant can do now |
-| [`bf3ec84`](https://github.com/thr32423/mb3d-rs/commit/bf3ec84978ce6fec3c489175e77fcd12b50207c8) | mb3d mcp: the window writes its state file (panel reads it, no polling in the log, a busy window is waited for); one window tool (status, apply, calculate, load, Navigator); guide around [light N] / [formula N]; panel: only the newest linked picture follows, Undo takes back its own step only, a closed program does not unlink; custom_formula tests before it installs and refuses a formula that never ends; a call can be cancelled, reports progress, and asks the user where the app can |
-| [`2d0d024`](https://github.com/thr32423/mb3d-rs/commit/2d0d02493f8e1e82788df39695390369dd0e916a) | mb3d mcp: custom_formula (a JIT formula written, compiled, test picture, optionally installed), import_map, export_3d (mesh, voxel slices, depth map), batch; animate with keyframes (smooth or linear, loop) saved as .m3a, or an .m3a/.m3k project rendered |
-| [`7c2e521`](https://github.com/thr32423/mb3d-rs/commit/7c2e521a0f98e3af90f0e28d46546fff3fc42a64) | picture panel: a change of lights or colours repaints the program's picture at once, as the Lighting window does |
-| [`3368c18`](https://github.com/thr32423/mb3d-rs/commit/3368c18cf6014b59e6cfeec50e80d84417e7b53f) | README: Updates for v0.3.22 |
-
-All 136 releases, back to v0.1.0: [the whole list](docs/UPDATES.md).
+All 137 releases, back to v0.1.0: [the whole list](docs/UPDATES.md).
 <!-- updates:end -->
 
 ## For developers

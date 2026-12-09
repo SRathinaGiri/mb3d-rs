@@ -5,6 +5,14 @@ Every release of mb3d-rs, newest first, with the time it was published
 description and code; the downloads of a release are on its page. Back to
 the [README](../README.md).
 
+## [v0.3.26](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.26) · 9 Dec 2026, 07:36 UTC
+
+| Commit | What it does |
+|---|---|
+| [`a77b67f`](https://github.com/thr32423/mb3d-rs/commit/a77b67ffb5ed0d90518d296d5f1c896ac0f21376) | Version number and release notes of this release |
+| [`d806631`](https://github.com/thr32423/mb3d-rs/commit/d806631d89fcc90096aea31f93b020edf250ddee) | Claude tools use the program's Maps and Formulas folders from the ini (a map number found the shipped map, issue 40); scene guide explains DE combination and mix |
+| [`adf7613`](https://github.com/thr32423/mb3d-rs/commit/adf76137c8a5a0d8a7ee269062e30abd973cf4ce) | README: Updates for v0.3.25 |
+
 ## [v0.3.25](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.25) · 8 Dec 2026, 08:42 UTC
 
 | Commit | What it does |
