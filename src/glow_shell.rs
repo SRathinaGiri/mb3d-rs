@@ -57,10 +57,16 @@ pub struct GlowShellParams {
     /// Palette movement from the back to the front of the sampled volume.
     pub depth_color: f32,
     pub saturation: f32,
+    /// Blend the accumulated colour toward the exact front-surface palette
+    /// colour.  This prevents differently coloured transparent layers from
+    /// averaging to grey; 0 keeps the original mixture, 1 keeps front hue.
+    pub color_preserve: f32,
     /// Gaussian reconstruction radius in pixels.
     pub filter: f32,
     /// Attenuation of shell samples hidden behind a nearer surface.
     pub occlusion: DepthOcclusion,
+    /// Part of rear layers that remains visible in Soft depth mode.
+    pub rear_visibility: f32,
     /// Discover the surface first, then concentrate samples around it.
     pub adaptive: bool,
     /// CPU workers, 0 = all available cores.
@@ -84,8 +90,10 @@ impl Default for GlowShellParams {
             color_shift: 0.0,
             depth_color: 0.16,
             saturation: 1.0,
+            color_preserve: 0.7,
             filter: 1.15,
             occlusion: DepthOcclusion::Soft,
+            rear_visibility: 0.24,
             adaptive: true,
             threads: 0,
             cancel: None,
@@ -170,7 +178,7 @@ pub fn render(
     // transmitted; the remainder still follows the depth falloff. Opaque
     // deliberately has no transmitted component.
     let rear_transmission = match opt.occlusion {
-        DepthOcclusion::Soft => 0.24,
+        DepthOcclusion::Soft => opt.rear_visibility.clamp(0.0, 1.0),
         _ => 0.0,
     };
     let threads = if opt.threads == 0 {
@@ -183,9 +191,18 @@ pub fn render(
     let cancel = opt.cancel.as_deref();
     // Progress in thousandths: the surface pass (a march of every pixel)
     // takes most of the time when there is one, the sampling the rest.
-    let sampling_from = if depth_falloff.is_some() { 600 } else { 0 };
-    let front_surface = if depth_falloff.is_some() {
-        Some(surface_map(&camera_scene, &geom, threads, (0, sampling_from), cancel, progress)?)
+    let need_surface = depth_falloff.is_some() || opt.color_preserve > 0.0;
+    let sampling_from = if need_surface { 600 } else { 0 };
+    let front_surface = if need_surface {
+        Some(surface_map(
+            &camera_scene,
+            opt,
+            &geom,
+            threads,
+            (0, sampling_from),
+            cancel,
+            progress,
+        )?)
     } else {
         None
     };
@@ -237,10 +254,14 @@ pub fn render(
         let d = density[i];
         if d > 0.0 {
             let light = ((1.0 + d * exposure).ln() * scale_log).powf(0.68);
-            let luma = (colour[i][0] * 0.2126 + colour[i][1] * 0.7152 + colour[i][2] * 0.0722) / d;
+            let mut average = [colour[i][0] / d, colour[i][1] / d, colour[i][2] / d];
+            let luma = average[0] * 0.2126 + average[1] * 0.7152 + average[2] * 0.0722;
+            if let Some(surface) = front_surface.as_ref().map(|s| s[i]).filter(|s| s.depth.is_finite()) {
+                average = preserve_front_colour(average, surface.colour, opt.color_preserve);
+            }
             for k in 0..3 {
-                let average = colour[i][k] / d;
-                linear[i][k] = (luma + (average - luma) * opt.saturation.clamp(0.0, 3.0)) * light;
+                linear[i][k] =
+                    (luma + (average[k] - luma) * opt.saturation.clamp(0.0, 3.0)) * light;
             }
         }
     }
@@ -323,17 +344,20 @@ struct Geometry {
 struct SurfacePixel {
     depth: f32,
     local: [f32; 3],
+    colour: [f32; 3],
 }
 
 impl SurfacePixel {
     const BACKGROUND: Self = Self {
         depth: f32::INFINITY,
         local: [0.0; 3],
+        colour: [0.0; 3],
     };
 }
 
 fn surface_map(
     scene: &Scene,
+    opt: &GlowShellParams,
     geom: &Geometry,
     threads: usize,
     span: (usize, usize),
@@ -349,6 +373,9 @@ fn surface_map(
     let parts: Vec<Vec<(usize, Vec<SurfacePixel>)>> = run(threads, height, span, cancel, progress, |worker, work| {
         crate::calc::statistics_off(true);
         let mut marcher = Marcher::new(&calc, 0);
+        let lighting = crate::render::effective_lighting(scene);
+        let paint_camera = crate::render::paint_camera(scene, &calc);
+        let light_vals = crate::render::light_vals(scene, &lighting, &paint_camera);
         let mut rows = Vec::new();
         for y in (worker..height).step_by(threads) {
             if let Err(e) = work.tick(1) {
@@ -371,6 +398,15 @@ fn surface_map(
                             crate::math::dot(&p, &geom.axes[1]) as f32,
                             crate::math::dot(&p, &geom.axes[2]) as f32,
                         ],
+                        colour: surface_colour(
+                            &light_vals,
+                            lighting.color_on_otrap,
+                            hit.si_gradient,
+                            hit.otrap,
+                            opt.color_shift
+                                + opt.depth_color
+                                    * (crate::math::dot(&p, &geom.axes[2]) / geom.half_z) as f32,
+                        ),
                     }
                 });
             }
@@ -469,7 +505,7 @@ fn sample_worker(
                 ];
                 // Clamping concentrates probability on a box face and can
                 // make a bright seam. Out-of-volume proposals are rejected.
-                if front_surface.is_none()
+                if depth_falloff.is_none()
                     && (candidate[0].abs() > geom.half_x
                         || candidate[1].abs() > geom.half_y
                         || candidate[2].abs() > geom.half_z)
@@ -609,6 +645,19 @@ fn surface_colour(
     lighting.palette_color(si_gradient, otrap).0
 }
 
+fn preserve_front_colour(mut mixed: [f32; 3], front: [f32; 3], amount: f32) -> [f32; 3] {
+    let luma = mixed[0] * 0.2126 + mixed[1] * 0.7152 + mixed[2] * 0.0722;
+    let front_luma = front[0] * 0.2126 + front[1] * 0.7152 + front[2] * 0.0722;
+    let amount = amount.clamp(0.0, 1.0);
+    if amount > 0.0 && front_luma > 1e-6 {
+        for k in 0..3 {
+            let coloured = front[k] * luma / front_luma;
+            mixed[k] += (coloured - mixed[k]) * amount;
+        }
+    }
+    mixed
+}
+
 fn merge(to: &mut WorkerResult, from: WorkerResult) {
     let WorkerResult {
         density,
@@ -706,6 +755,7 @@ mod tests {
             SurfacePixel {
                 depth: 0.0,
                 local: [0.0; 3],
+                colour: [1.0, 0.0, 0.0],
             };
             9
         ];
@@ -781,5 +831,16 @@ mod tests {
         let light_vals = crate::render::light_vals(&scene, &lighting, &camera);
         let a = surface_colour(&light_vals, lighting.color_on_otrap, 2000, 8000, 0.0);
         assert_eq!(a, light_vals.palette_color(2000, 8000).0);
+    }
+
+    #[test]
+    fn colour_preservation_restores_front_hue_without_changing_luma() {
+        let grey = [0.5, 0.5, 0.5];
+        let yellow = [1.0, 0.8, 0.0];
+        assert_eq!(preserve_front_colour(grey, yellow, 0.0), grey);
+        let vivid = preserve_front_colour(grey, yellow, 1.0);
+        assert!(vivid[0] > vivid[1] && vivid[1] > vivid[2]);
+        let luma = |c: [f32; 3]| c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722;
+        assert!((luma(vivid) - luma(grey)).abs() < 1e-5);
     }
 }

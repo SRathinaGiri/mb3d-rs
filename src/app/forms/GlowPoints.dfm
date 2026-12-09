@@ -3,7 +3,7 @@ object GlowFrm: TGlowFrm
   Top = 160
   BorderStyle = bsDialog
   Caption = '@MB:GlowPointsExperimental'
-  ClientHeight = 442
+  ClientHeight = 484
   ClientWidth = 1012
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -222,7 +222,7 @@ object GlowFrm: TGlowFrm
   end
   object PresetNote: TLabel
     Left = 12
-    Top = 272
+    Top = 304
     Width = 496
     Height = 32
     AutoSize = False
@@ -251,18 +251,54 @@ object GlowFrm: TGlowFrm
       '@MB:SoftDepthRecommended'
       '@MB:OpaqueDepth')
   end
+  object ColorPreserveLabel: TLabel
+    Left = 12
+    Top = 278
+    Width = 150
+    Height = 13
+    Caption = '@MB:ColourPreservation'
+  end
+  object ColorPreserveEdit: TEdit
+    Left = 170
+    Top = 274
+    Width = 64
+    Height = 21
+    Hint = '@MB:ColourPreservationHint'
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 10
+    Text = '0.7'
+  end
+  object RearVisibilityLabel: TLabel
+    Left = 260
+    Top = 278
+    Width = 104
+    Height = 13
+    Caption = '@MB:RearVisibility'
+  end
+  object RearVisibilityEdit: TEdit
+    Left = 370
+    Top = 274
+    Width = 44
+    Height = 21
+    Hint = '@MB:RearVisibilityHint'
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 11
+    Text = '0.24'
+  end
   object ProgressBar: TProgressBar
     Left = 12
-    Top = 312
+    Top = 344
     Width = 496
     Height = 17
     Max = 1000
     Smooth = True
-    TabOrder = 10
+    TabOrder = 12
   end
   object StatusLabel: TLabel
     Left = 12
-    Top = 335
+    Top = 367
     Width = 496
     Height = 42
     AutoSize = False
@@ -270,36 +306,36 @@ object GlowFrm: TGlowFrm
   end
   object PreviewBtn: TButton
     Left = 12
-    Top = 400
+    Top = 442
     Width = 110
     Height = 26
     Caption = '@MB:Render'
-    TabOrder = 11
+    TabOrder = 13
     OnClick = PreviewBtnClick
   end
   object SaveBtn: TButton
     Left = 128
-    Top = 400
+    Top = 442
     Width = 120
     Height = 26
     Caption = '@MB:SavePicture2'
-    TabOrder = 12
+    TabOrder = 14
     OnClick = SaveBtnClick
   end
   object CloseBtn: TButton
     Left = 418
-    Top = 400
+    Top = 442
     Width = 90
     Height = 26
     Caption = '@MB:Close'
-    TabOrder = 13
+    TabOrder = 15
     OnClick = CloseBtnClick
   end
   object Image1: TImage
     Left = 520
     Top = 10
     Width = 480
-    Height = 416
+    Height = 458
     Center = True
     Proportional = True
   end

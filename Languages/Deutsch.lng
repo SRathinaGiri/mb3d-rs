@@ -2831,6 +2831,10 @@ OrMousewheel=(oder Mausrad)
 OrNegativeWhichIsSpecifiedIn=// oder negativ sein, was im höchstwertigen Bit, dem Vorzeichenbit, festgelegt ist.
 ;// or negative, which is specified in the high-order, sign bit.
 OrbitTrails=Orbit-Spuren
+ColourPreservation=Colour preservation
+ColourPreservationHint=0 keeps mixed layer colours; 1 keeps the exact front-surface hue and prevents grey colour washout
+RearVisibility=Rear visibility
+RearVisibilityHint=Part of hidden layers retained by Soft depth: 0 is solid, 1 is fully transparent
 ;Orbit trails
 OrbitTrapMindistTo0=Orbit-Trap (Mindestabst. zu 0)
 ;Orbit trap (mindist. to 0)

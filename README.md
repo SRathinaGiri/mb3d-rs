@@ -135,7 +135,10 @@ you check further on your own:
   *dIFS glow shell* draws a glowing shell of points around a dIFS shape,
   see-through, with soft depth or opaque. Both are random sampling: more
   *Samples* give more detail and less noise, *Filter* sets how sharp the
-  points are and *Glow* the light around them. These are not fractal flames
+  points are and *Glow* the light around them. *Colour preservation* keeps
+  overlapping transparent layers from washing into grey, while *Rear
+  visibility* controls how much hidden structure remains in Soft depth.
+  These are not fractal flames
   (Apophysis, JWildFire): no chaos game, no variations. The same renderers
   are available as `mb3d orbit-trails` and `mb3d glow-shell`. Contributed by
   SRathinaGiri.

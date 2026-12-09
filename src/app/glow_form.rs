@@ -119,6 +119,8 @@ fn enable(app: &Mb3d, ui: &mut Ui) {
         "GlowEdit",
         "ShiftEdit",
         "DepthColorEdit",
+        "ColorPreserveEdit",
+        "RearVisibilityEdit",
         "ThicknessEdit",
         "OcclusionCmb",
     ] {
@@ -166,6 +168,8 @@ fn start(app: &mut Mb3d, ui: &mut Ui) {
     let glow = number(ui, "GlowEdit", 1.0, 0.0, 5.0) as f32;
     let color_shift = number(ui, "ShiftEdit", 0.0, -3600.0, 3600.0) as f32 / 360.0;
     let depth_color = number(ui, "DepthColorEdit", if difs { 0.16 } else { 0.08 }, -4.0, 4.0) as f32;
+    let color_preserve = number(ui, "ColorPreserveEdit", 0.7, 0.0, 1.0) as f32;
+    let rear_visibility = number(ui, "RearVisibilityEdit", 0.24, 0.0, 1.0) as f32;
     let thickness = ui
         .text(F, "ThicknessEdit")
         .trim()
@@ -233,8 +237,10 @@ fn start(app: &mut Mb3d, ui: &mut Ui) {
                         color_shift,
                         depth_color,
                         saturation,
+                        color_preserve,
                         filter,
                         occlusion,
+                        rear_visibility,
                         cancel,
                         ..Default::default()
                     };

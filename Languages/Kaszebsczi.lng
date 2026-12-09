@@ -2831,6 +2831,10 @@ OrMousewheel=(abò kółkò mëszë)
 OrNegativeWhichIsSpecifiedIn=// abò ùjemnô, co òznôczô nôwëższi bit, bit znakù.
 ;// or negative, which is specified in the high-order, sign bit.
 OrbitTrails=Stegnë òrbitów
+ColourPreservation=Colour preservation
+ColourPreservationHint=0 keeps mixed layer colours; 1 keeps the exact front-surface hue and prevents grey colour washout
+RearVisibility=Rear visibility
+RearVisibilityHint=Part of hidden layers retained by Soft depth: 0 is solid, 1 is fully transparent
 ;Orbit trails
 OrbitTrapMindistTo0=Orbit trap (min. òdl. do 0)
 ;Orbit trap (mindist. to 0)

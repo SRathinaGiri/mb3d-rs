@@ -2396,6 +2396,8 @@ OPTIONS:
         --color-shift <DEG>  Rotate the palette
         --depth-color <F>    Palette change through the volume (default 0.16)
         --saturation <F>     Palette saturation (default 1; 0 = grey)
+        --color-preserve <F> Keep front hue when layers overlap (default 0.7; 0..1)
+        --rear-visibility <F> Rear glow kept by soft depth (default 0.24; 0..1)
         --uniform            Disable adaptive near-surface sampling
     -t, --threads <N>        CPU workers (default: all cores)
     -s, --set <KEY=VALUE>    Change a scene key (may be repeated)
@@ -2451,6 +2453,12 @@ fn glow_shell_cmd(argv: &[String]) -> Result<(), String> {
             "--color-shift" => opt.color_shift = (number(val()?, "color shift")? / 360.0) as f32,
             "--depth-color" => opt.depth_color = number(val()?, "depth color")?.clamp(-2.0, 2.0) as f32,
             "--saturation" => opt.saturation = number(val()?, "saturation")?.clamp(0.0, 3.0) as f32,
+            "--color-preserve" => {
+                opt.color_preserve = number(val()?, "colour preservation")?.clamp(0.0, 1.0) as f32
+            }
+            "--rear-visibility" => {
+                opt.rear_visibility = number(val()?, "rear visibility")?.clamp(0.0, 1.0) as f32
+            }
             "--uniform" => opt.adaptive = false,
             "-t" | "--threads" => opt.threads = integer(val()?, "thread count")?.clamp(1, 128),
             "-s" | "--set" => overrides.push(val()?),
