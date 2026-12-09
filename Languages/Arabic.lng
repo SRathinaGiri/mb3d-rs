@@ -2832,6 +2832,7 @@ OrMousewheel=(أو عجلة الفأرة)
 OrNegativeWhichIsSpecifiedIn=// أو سالبة، ويحدد ذلك بت الإشارة ذو الرتبة العليا.
 ;// or negative, which is specified in the high-order, sign bit.
 OrbitTrails=آثار المدار
+InverseMengerPoints=Inverse Menger points (experimental)
 ;Orbit trails
 OrbitTrapMindistTo0=مصيدة المدار (أدنى مسافة إلى 0)
 ;Orbit trap (mindist. to 0)

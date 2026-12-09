@@ -2831,6 +2831,7 @@ OrMousewheel=(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// or negative, which is specified in the high-order, sign bit.
 ;JITFormulaEditorForm.SupportedFunctionsEdit.Lines
 OrbitTrails=Orbit trails
+InverseMengerPoints=Inverse Menger points (experimental)
 ;GlowFrm.ModeCmb.Items; the program
 OrbitTrapMindistTo0=Orbit trap (mindist. to 0)
 ;Mand3DForm.RadioGroup1.Items

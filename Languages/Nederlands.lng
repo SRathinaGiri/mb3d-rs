@@ -2831,6 +2831,7 @@ OrMousewheel=(of muiswiel)
 OrNegativeWhichIsSpecifiedIn=// of negatief zijn, wat in het hoogste bit, het tekenbit, is vastgelegd.
 ;// or negative, which is specified in the high-order, sign bit.
 OrbitTrails=Baansporen
+InverseMengerPoints=Inverse Menger points (experimental)
 ;Orbit trails
 OrbitTrapMindistTo0=Orbit trap (min.afst. tot 0)
 ;Orbit trap (mindist. to 0)

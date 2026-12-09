@@ -2831,6 +2831,7 @@ OrMousewheel=(ou molette)
 OrNegativeWhichIsSpecifiedIn=// ou négatif, ce qu'indique le bit de signe, de poids fort.
 ;// or negative, which is specified in the high-order, sign bit.
 OrbitTrails=Traces d'orbite
+InverseMengerPoints=Inverse Menger points (experimental)
 ;Orbit trails
 OrbitTrapMindistTo0=Piège d'orbite (dist. min. à 0)
 ;Orbit trap (mindist. to 0)

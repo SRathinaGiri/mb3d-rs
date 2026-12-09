@@ -2831,6 +2831,7 @@ OrMousewheel=(lub kółko myszy)
 OrNegativeWhichIsSpecifiedIn=// lub ujemna, co określa najstarszy bit, czyli bit znaku.
 ;// or negative, which is specified in the high-order, sign bit.
 OrbitTrails=Ślady orbit
+InverseMengerPoints=Inverse Menger points (experimental)
 ;Orbit trails
 OrbitTrapMindistTo0=Orbit trap (min. odl. do 0)
 ;Orbit trap (mindist. to 0)

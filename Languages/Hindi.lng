@@ -2832,6 +2832,7 @@ OrMousewheel=(या माउस व्हील)
 OrNegativeWhichIsSpecifiedIn=// या ऋणात्मक हो सकते हैं, जो उच्चतम चिह्न बिट में निर्धारित होता है।
 ;// or negative, which is specified in the high-order, sign bit.
 OrbitTrails=ऑर्बिट पथ
+InverseMengerPoints=Inverse Menger points (experimental)
 ;Orbit trails
 OrbitTrapMindistTo0=ऑर्बिट ट्रैप (0 से न्यूनतम दूरी)
 ;Orbit trap (mindist. to 0)

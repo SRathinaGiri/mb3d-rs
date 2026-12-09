@@ -2831,6 +2831,7 @@ OrMousewheel=(o rueda del ratón)
 OrNegativeWhichIsSpecifiedIn=// o negativos, lo que indica el bit de signo de orden superior.
 ;// or negative, which is specified in the high-order, sign bit.
 OrbitTrails=Rastros de órbita
+InverseMengerPoints=Inverse Menger points (experimental)
 ;Orbit trails
 OrbitTrapMindistTo0=Orbit trap (dist. mín. a 0)
 ;Orbit trap (mindist. to 0)

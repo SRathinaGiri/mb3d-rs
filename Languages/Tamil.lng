@@ -2832,6 +2832,7 @@ OrMousewheel=(அல்லது சுட்டிச் சக்கரம்)
 OrNegativeWhichIsSpecifiedIn=// அல்லது எதிர்மறை, இது உயர்வரிசைக் குறி பிட்டில் குறிப்பிடப்படுகிறது.
 ;// or negative, which is specified in the high-order, sign bit.
 OrbitTrails=சுற்றுப்பாதைத் தடங்கள்
+InverseMengerPoints=Inverse Menger points (experimental)
 ;Orbit trails
 OrbitTrapMindistTo0=சுற்றுப்பாதைப் பொறி (0 க்கு குறைந்த தூரம்)
 ;Orbit trap (mindist. to 0)

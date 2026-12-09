@@ -44,7 +44,7 @@ object GlowFrm: TGlowFrm
       '@MB:AutoRecommended'
       '@MB:OrbitTrails'
       '@MB:DIFSGlowShell'
-      'Inverse Menger points (experimental)')
+      '@MB:InverseMengerPoints')
   end
   object SamplesLabel: TLabel
     Left = 12

@@ -2831,6 +2831,7 @@ OrMousewheel=(o rotellina)
 OrNegativeWhichIsSpecifiedIn=// o negativi, come indicato dal bit di segno, il più significativo.
 ;// or negative, which is specified in the high-order, sign bit.
 OrbitTrails=Scie orbitali
+InverseMengerPoints=Inverse Menger points (experimental)
 ;Orbit trails
 OrbitTrapMindistTo0=Orbit trap (dist. min. da 0)
 ;Orbit trap (mindist. to 0)

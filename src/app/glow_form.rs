@@ -32,7 +32,7 @@ impl Mode {
         tr(match self {
             Mode::Orbit => "@MB:OrbitTrails",
             Mode::Density => "@MB:DIFSGlowShell",
-            Mode::Inverse => return "Inverse Menger points".into(),
+            Mode::Inverse => "@MB:InverseMengerPoints",
         })
     }
 }

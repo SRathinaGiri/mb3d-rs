@@ -2831,6 +2831,7 @@ OrMousewheel=(oder Mausrad)
 OrNegativeWhichIsSpecifiedIn=// oder negativ sein, was im höchstwertigen Bit, dem Vorzeichenbit, festgelegt ist.
 ;// or negative, which is specified in the high-order, sign bit.
 OrbitTrails=Orbit-Spuren
+InverseMengerPoints=Inverse Menger points (experimental)
 ;Orbit trails
 OrbitTrapMindistTo0=Orbit-Trap (Mindestabst. zu 0)
 ;Orbit trap (mindist. to 0)

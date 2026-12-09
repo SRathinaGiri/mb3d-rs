@@ -2832,6 +2832,7 @@ OrMousewheel=(またはマウスホイール)
 OrNegativeWhichIsSpecifiedIn=// それは最上位の符号ビットで指定されます。
 ;// or negative, which is specified in the high-order, sign bit.
 OrbitTrails=軌道の軌跡
+InverseMengerPoints=Inverse Menger points (experimental)
 ;Orbit trails
 OrbitTrapMindistTo0=オービットトラップ (0 への最小距離)
 ;Orbit trap (mindist. to 0)

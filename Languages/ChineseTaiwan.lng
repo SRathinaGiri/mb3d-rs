@@ -2832,6 +2832,7 @@ OrMousewheel=（或滑鼠滾輪）
 OrNegativeWhichIsSpecifiedIn=// 或負，由最高位的符號位元決定。
 ;// or negative, which is specified in the high-order, sign bit.
 OrbitTrails=軌道軌跡
+InverseMengerPoints=Inverse Menger points (experimental)
 ;Orbit trails
 OrbitTrapMindistTo0=軌道陷阱（到 0 的最小距離）
 ;Orbit trap (mindist. to 0)

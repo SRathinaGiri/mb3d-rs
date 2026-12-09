@@ -2831,6 +2831,7 @@ OrMousewheel=(abò kółkò mëszë)
 OrNegativeWhichIsSpecifiedIn=// abò ùjemnô, co òznôczô nôwëższi bit, bit znakù.
 ;// or negative, which is specified in the high-order, sign bit.
 OrbitTrails=Stegnë òrbitów
+InverseMengerPoints=Inverse Menger points (experimental)
 ;Orbit trails
 OrbitTrapMindistTo0=Orbit trap (min. òdl. do 0)
 ;Orbit trap (mindist. to 0)

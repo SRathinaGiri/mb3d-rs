@@ -2831,6 +2831,7 @@ OrMousewheel=(atau roda mouse)
 OrNegativeWhichIsSpecifiedIn=// atau negatif, yang ditentukan oleh bit tanda tingkat tinggi.
 ;// or negative, which is specified in the high-order, sign bit.
 OrbitTrails=Jejak orbit
+InverseMengerPoints=Inverse Menger points (experimental)
 ;Orbit trails
 OrbitTrapMindistTo0=Orbit trap (jarak min. ke 0)
 ;Orbit trap (mindist. to 0)

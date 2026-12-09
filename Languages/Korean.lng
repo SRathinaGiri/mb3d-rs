@@ -2832,6 +2832,7 @@ OrMousewheel=(또는 마우스 휠)
 OrNegativeWhichIsSpecifiedIn=// 이는 최상위 부호 비트로 지정됩니다.
 ;// or negative, which is specified in the high-order, sign bit.
 OrbitTrails=궤도 자취
+InverseMengerPoints=Inverse Menger points (experimental)
 ;Orbit trails
 OrbitTrapMindistTo0=궤도 트랩 (0까지 최소 거리)
 ;Orbit trap (mindist. to 0)
