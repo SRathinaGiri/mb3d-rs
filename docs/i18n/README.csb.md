@@ -132,6 +132,7 @@ sprawdzëc sóm:
   | ![Témë przë 100 %](../img/themes_100.png) | ![Témë przë 150 %](../img/themes_150.png) |
 
   </details>
+* **Swiécący pùnktë (eksperimentalno):** *Swiécący pùnktë…* na karcie Internal rësëje terôczny widok jakno milionë swiécącëch pùnktów swiatła place stałi pòwierzchnie, téż jakno stereo-parã, we włôsnym òknie (przédny òbrôz òstôwô bez zmianów). *Stegnë òrbitów* rësëją pùnktë, chtërne òdwiedzô kòżdô òrbita wzoru abò hibridë, 3D Buddhabrot; *swiécącô skòrãpa dIFS* rësëje skòrãpã ze swiécącëch pùnktów òkòlo dIFS-formë. To nie są fractal flames (Apophysis, JWildFire). W pòlecenkòwi réżce: `mb3d orbit-trails` ë `mb3d glow-shell`. Wkłôd SRathinaGiri.
 * **Òsmë wëzdrzatków** òknów, wszëtczé jakno lopczi témów, jaczé mòżesz
   skòpiérowac ë zmienic: dwa òddôwają wëzdrzatczi MB3D, szesc je nowëch.
 
@@ -186,11 +187,16 @@ sprawdzëc sóm:
   `data.bin` z rëchlészi wersje jakno `.m3i`), ë òtemkni gò tuwò abò w
   Mandelbulb3D, bez kònwersji. (Renderë Monte Carlo trzimają swòje
   gwôsné zôpisczi, `.m3c` przebiegù je zapisywóny z `--m3c`.)
+* **Pòzycjô ë òbrôcanié we swòjich lopkach**: *Zapiszë* ë *Wczëtôj* w panelach Pòzycjô ë Òbrôcanié przédnégò òkna trzëmają pòzycjã (`.m3xyz`) abò òbrôcanié (`.m3r`) wëzdrzatkù w môłim tekstowim lopkù, żebë przeniesc je do jinszi scenë; reszta ti scenë òstôwô bez zmianów. Ùdba: Geoffrey N. Barnes.
+* **Jinszé programë mògą brëkòwac mòtór** (`mb3d serve`, eksperimentalné): program w dowòlnym jãzëkù zrëszô mb3d ë prosy gò ò òbrôzë réżkama JSON: òtemkniãcé lopka parametrów abò fòrmùłë, zmiana ùstôwów ë swòjich wôrtnotów fòrmùłë, òbrechòwanié òbrôzu razã z głãbią, z pòkrokã ë zatrzëmanim. mb3d dzejô dali midzë òbrôzama, tak że pòstãpny zaczinô sã òd razu, ë òstôwô offline. [docs/API.md](../API.md) òpisëje żądania ë to samò jakno bibloteka Rust. Mòdułë dlô Pythona ë JavaScriptu ë bibloteka C są w [mb3d-bindings](https://github.com/thr32423/mb3d-bindings); w [nótatnikù](https://mybinder.org/v2/gh/thr32423/mb3d-bindings/main?urlpath=lab%2Ftree%2Fnotebook%2Fmb3d.ipynb) jidze je wëpróbòwac online, bez instalowaniô.
+
+  <a href="../img/api_explorer.png"><img src="../img/api_explorer_small.png" width="300" alt="Starna w przezérnikù òbrôcô fraktal, jaczi w spódkù òbrechòwùje mb3d"></a>
+
 * **Skrótë klawiszowé dlô òknów**: kòmbinacjô klawiszów wëcygô na wiéch
   przédné òkno, Nawigatór, òkno Animacje, Fòrmùłë, Òswiecenié,
   Pòstprodukcja abò Monte Carlo z kòżdégò òkna (Ctrl+1 do Ctrl+7), a
   Ctrl+W zamikô òkno, w jakim jes (na macOS Cmd). Nastôw swòje w *Nastawë > Skrótë*: klikni pòle ë
-  naceskni klawisze, Backspace rëmô skrót.
+  naceskni klawisze, Backspace rëmô skrót. W przédnym òknie Ctrl+O òtmikô parametrë, Ctrl+S je zapisëje, Ctrl+Shift+S zapisëje òbrôzk, F5 rechùje abò zatrzëmiwô, a Ctrl+Z / Ctrl+Y jidą w tił ë w przód pò rechòwónëch parametrach.
 * **Interfejs w twòjim jãzëkù**: kòżdi tekst w òknach pòchòdzy z lopka
   jãzëka; programa mô dwanôsce jãzëków, a lopk nowégò jãzëka napisze
   dlô ce sama, żebë të gò przełożił.
@@ -512,6 +518,7 @@ sprawdzëc sóm:
   render, òbrôzk Monte Carlo abò animacjã. Òbaczë
   [Renderowanié na wielu kòmpùtrach](#rendering-on-several-computers-the-swarm).
 * **Fòrmùłë ë mapë spòlëznë**: 129 fòrmùłów ë 154 map, chtërnëch felëje w òficjalnym repòzytorium, z paczétu Mandelbulb3D 1.99.37, jaczi Machina Infinitum dôwô do darmòwégò sćągniãcô. Fòrmùłë ùsôdzëlë Edgar Malinovsky, gnj, DarkBeam (Luca GN), bugman, Aexion, Buddhi, pupukuusikko, Jos Leys, Knighty, trafassel, Nrx, Eiffie, Quasihedron, Inigo Quilez, Yannis Picart, Jotero ë jinszi, chtërnëch lopczi nie mienią ùsôdzcë; `M3Formulas/CREDITS-community.md` mieni ùsôdzcã kòżdi fòrmùłë (`teapot.m3f` òd DarkBeama je pòd licencją CC BY-SA 3.0). Mapë są z kòlekcji DarkBeama, na jegò warënkach (wòlné ùżëcé, bez przedôwaniô bez zmianë), z òbrazama, jaczé na DeviantArt ùdostãpnilë CmdrChaos, Fractales75, Nic022 ë UndeadAcademy; mapë 3046–3048 są òd Kronpano (`M3Maps/CREDITS-community.md`). 608 nastôwów swiatła w `M3Lights` je z tegò samégò paketu; jich lopczi nie miono ùtwórcë (`M3Lights/CREDITS-community.md`).
+* **Mapë Geoffreya N. Barnesa**: 61 map (numrë 10001–13015), jaczé òn zrobił dlô mb3d-rs: farwné tekstërë bez szwów, mùstrë, labirintë, pierscenie ë òbwòdë (`M3Maps/CREDITS-barnes.md`).
 * **Ùdbë z Mandelbulb3D SE**: Mandelbulb3D SE (ùtwórca: Glenn Olander), aplikacjô dlô macOS zbùdowónô na mb3d-rs, dało dwie ùdbë: sprôwdzanié w testach kòżdégò shadera grafikòwi kartë bez grafikòwi kartë ë stop, chtëren zarô kùńczi malowanié òbrôzka.
 * **Nowô fòrmùła, PseudoKleinian:** „kleinowskô architektura” halów,
   łãków ë kùl jakno jedna fòrmùła z gwôsną dokładną òdległoscą.
@@ -564,10 +571,11 @@ sprawdzëc sóm:
   **Stereo ▸ Renderuj stereo pôrã** renderëje nôpierwi lewi, a pòtemù
   prawi òbrôzk òka z nastawama stereo z ti karte ë pòkazëje je kòl se
   w przédnym òknie. Są ùłożoné do równoległégò pòzéraniô (lewi òbrôzk z
-  lewa); **Pòdzérk na krziż** zamieniwô je do pòzéraniô na krziż. To je
-  pòdzérk: òswieceniô ë farwów
-  nie da sã pózni zmienic bez nowégò renderowaniô, ë nie dzejô to z
-  kachlama. Knąpë dlô pòjedinczëch òbrôzków òczów są dali na swòjim
+  lewa); **Pòdzérk na krziż** zamieniwô je do pòzéraniô na krziż. Zmiana w òknie
+  òswieceniô zarô malëje òbëdwa òczë na nowò, bez nowégò renderowaniô
+  (òdbicô ë głãbiô òstroscë brëkùją nowégò renderowaniô, baro wiôlgô pôra
+  téż); nie dzejô to z kachlama. **Zapiszë nastôwë stereo** zachòwiwô
+  Pòdzérk na krziż ë trzë òdległoscë na pòstãpny start programë. Knąpë dlô pòjedinczëch òbrôzków òczów są dali na swòjim
   placu.
   
   <a href="../img/stereo_pair.jpg"><img src="../img/stereo_pair.jpg" width="760" alt="Stereo pôra Hydrë Dainbramage'a, kòl se do równoległégò pòzéraniô"></a>
@@ -827,6 +835,34 @@ sprawdzëc sóm:
   `glow = strength, radius, threshold`, `finish_contrast`,
   `finish_saturation`, `finish_warmth`, `vignette`, `chromatic`. We
   wiôldżim renderze z òsóbnëch òbrôzków kafelków kòżdi kafel swiécy sóm.
+
+  </details>
+* **Efekt Droste**: òbrôz pòwtórzony w se samim, jak w *Galerii grafików* Eschera, wedle spiralë Eschera abò jakno wespółstrzódkòwé kòpie, ë nieskùńczoné przëbliżanié, czej animùje sã fazã.
+
+  <a href="../img/droste.jpg"><img src="../img/droste.jpg" width="760" alt="Przikłôd Dodeca Torus mix tak, jak gò wërechòwóno, ë z efektã Droste: fraktal zwijô sã spiralno w se kù westrzódkòwi"></a>
+
+  <details><summary>Czëtôj wicy</summary>
+
+  Òkno Post processing, dzél *Finishing*, knąpa *Efekt Droste...*: òkno
+  pòkazywô wërechòwóny òbrôz w pòmniészenim z efektã, na żiwò. Zaznaczë
+  *Pòwtórzë òbrôz w nim samim*, klikni abò przecygni na pòdzérkù, bë
+  ùstawic westrzódk, pòkrãcë kółkã mëszë nad nim dlô bùtnowégò promienia (ze
+  Shift bënowégò), a *Malëj terô* malëje gò w fùl wiôlgòscë. Pierscéń midzë
+  dwùma promieniama to jedurny zachòwóny dzél òbrazu: pòwtôrzô sã kù
+  westrzódkòwi ë na bùten, corôz mniészi ë corôz wikszi. *Skrãt* 1 łączi
+  kòpie wedle spiralë Eschera, 0 dôwô wespółstrzódkòwé kòpie; *przenikanié*
+  miészô sąsedné kòpie tam, dze bënowô kanta pierscenia pòtikô bùtnową;
+  *faza* przëbliżô ò jeden krok, a òbrôz w fazie 1 je tim z fazë 0, tej
+  animacjô fazë òd 0 do 1 to nieskùńczoné, bezszwòwé przëbliżanié z jednégò
+  wërechòwónégò òbrazu. Nôlepi dzejô z òbiektã westrzódkù òbrazu abò wezdrzenim
+  w głąb dzurë; hòrizont przez pierscéń pòkazywô kantë kòpiów. Klucze scenë
+  `droste = westrzódk x, westrzódk y, bënowi promiéń, bùtnowi promiéń`
+  (dzéle wiôlgòscë òbrazu, abò `off`), `droste_twist`, `droste_phase`,
+  `droste_blend`; są zapisywóné z paramétrama ë przenikóné midzë kluczowima
+  klatkama. Efekt brëkùje całégò òbrazu, tej kafelczi Big Render ë widoczi
+  Bulb Tracera gò nie dostôwają; panorama 360 gò ni mô. Matematika je òd
+  Barta de Smita ë Hendrika Lenstrë (2003), regùlatorë filtra jidą za Joshã
+  Sommersã ë Tomã Beddardã.
 
   </details>
 * **Drobnô rzezba na pòwierzchni**: chropawô, kamień (grzbietë ë pãkniãcô)
@@ -1401,7 +1437,7 @@ animacjô jidze dali, a czile kòmpùtrów mòże sã nią pòdzelëc.
   swòje wôrtnotë w registrach procesora.
   Razã z chùtszą pãtlą pò fòrmùłach (na kòżdim systemie) renderë CPU
   80 przëkładowëch lopków trwają ò 20 % krócy jak w v0.2.74 (w niejednëch
-  do 60 %), a òbrôzczi są te same do bita. Scena trzimô skòmpilowóny hibrid leno, czej
+  do 60 %), a òbrôzczi są te same do bita. Òba dzéle kòmbinacji DE są skòmpilowóné, kòżdi jakno swòja fùnkcjô (rëchli leno pierszi: dwa òbiektë kòl se renderëją sã òd v0.3.3 do 27 % chùtczi). Scena trzimô skòmpilowóny hibrid leno, czej
   wëchôdô chùtszi; `MB3D_NO_JIT=1` gò wëłącziwô. Na macOS je téż
   włączony, ale tam jesz je testowóny: `./jit_check.sh` w rozpakòwónym
   katalogù gò sprawdzô (zestôwiô

@@ -72,7 +72,7 @@ object Mand3DForm: TMand3DForm
       Left = 1
       Top = 22
       Width = 151
-      Height = 150
+      Height = 172
       Align = alTop
       BevelOuter = bvNone
       UseDockManager = False
@@ -265,12 +265,36 @@ object Mand3DForm: TMand3DForm
         TabOrder = 5
         Text = '1.0'
       end
+      object SavePositionBtn: TButton
+        Left = 3
+        Top = 151
+        Width = 71
+        Height = 20
+        Hint = '@MB:SaveXYAndZMid'
+        Caption = '@MB:Save'
+        ParentShowHint = False
+        ShowHint = True
+        TabOrder = 6
+        OnClick = SavePositionClick
+      end
+      object LoadPositionBtn: TButton
+        Left = 76
+        Top = 151
+        Width = 71
+        Height = 20
+        Hint = '@MB:LoadXYAndZMid'
+        Caption = '@MB:Load'
+        ParentShowHint = False
+        ShowHint = True
+        TabOrder = 7
+        OnClick = LoadPositionClick
+      end
     end
     object RotationPnl: TPanel
       Left = 1
       Top = 193
       Width = 151
-      Height = 158
+      Height = 187
       Align = alTop
       BevelOuter = bvNone
       UseDockManager = False
@@ -397,6 +421,30 @@ object Mand3DForm: TMand3DForm
         TabOrder = 4
         Text = '0.0'
         OnChange = SpinEdit2Change
+      end
+      object SaveRotationBtn: TButton
+        Left = 3
+        Top = 165
+        Width = 71
+        Height = 20
+        Hint = '@MB:SaveTheViewSRotationIn'
+        Caption = '@MB:Save'
+        ParentShowHint = False
+        ShowHint = True
+        TabOrder = 5
+        OnClick = SaveRotationClick
+      end
+      object LoadRotationBtn: TButton
+        Left = 76
+        Top = 165
+        Width = 71
+        Height = 20
+        Hint = '@MB:LoadTheViewSRotationFrom'
+        Caption = '@MB:Load'
+        ParentShowHint = False
+        ShowHint = True
+        TabOrder = 6
+        OnClick = LoadRotationClick
       end
     end
     object Memo1: TMemo
@@ -837,6 +885,45 @@ object Mand3DForm: TMand3DForm
           Position = 1
           TabOrder = 5
           OnChangingEx = SpinEdit2ChangingEx
+        end
+        object StepsBtn: TButton
+          Left = 8
+          Top = 204
+          Width = 130
+          Height = 22
+          Caption = '@MB:StepsAndNoise2'
+          TabOrder = 20
+          OnClick = StepsBtnClick
+        end
+        object BenchBtn: TButton
+          Left = 8
+          Top = 228
+          Width = 130
+          Height = 22
+          Caption = '@MB:Benchmark'
+          TabOrder = 21
+          OnClick = BenchBtnClick
+        end
+        object TexBtn: TButton
+          Left = 8
+          Top = 252
+          Width = 130
+          Height = 22
+          Caption = '@MB:TextureExport'
+          TabOrder = 22
+          OnClick = TexBtnClick
+        end
+        object GlowBtn: TButton
+          Left = 8
+          Top = 276
+          Width = 130
+          Height = 22
+          Hint = '@MB:DrawsTheSceneAsGlowingLight'
+          Caption = '@MB:GlowPoints'
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 24
+          OnClick = GlowBtnClick
         end
         object ExpBtn: TButton
           Left = 8
@@ -3436,6 +3523,34 @@ object Mand3DForm: TMand3DForm
         end
       end
     end
+    object ToastPanel: TPanel
+      Left = 99
+      Top = 84
+      Width = 420
+      Height = 44
+      BevelOuter = bvRaised
+      TabOrder = 3
+      Visible = False
+      object ToastLabel: TLabel
+        Left = 10
+        Top = 5
+        Width = 400
+        Height = 34
+        Alignment = taCenter
+        AutoSize = False
+        Font.Style = [fsBold]
+        Layout = tlCenter
+        ParentFont = False
+        WordWrap = True
+      end
+    end
+  end
+  object ToastTimer: TTimer
+    Enabled = False
+    Interval = 4000
+    OnTimer = ToastTimer
+    Left = 400
+    Top = 136
   end
   object Timer1: TTimer
     Enabled = False

@@ -75,9 +75,55 @@ pub struct Material {
     pub irid_shift: f32,
     /// glow (0..): the surface shines in its own (diffuse) colour
     pub glow: f32,
+    /// emission (0..) of each of the palette's ten colours, on top of the
+    /// glow: where the surface has that colour it shines in it, between
+    /// two colours as the colours blend.  The parts that shine are light
+    /// sources: they light what is around them (Monte Carlo's bounces, and
+    /// the emission pass of the painting).  The idea of light from chosen
+    /// colours is Mandelbulb3D SE's (its emissive dIFS with an opacity per
+    /// colour, Glenn Olander); here any surface can shine, in its own colour.
+    pub emission: [f32; 10],
+    /// the rays each pixel sends to the shining parts in the painting, for
+    /// the light they cast on what is around them (`emission`; 0: none,
+    /// the parts only shine themselves)
+    pub cast_rays: u8,
+    /// subsurface scattering (0..1) of each of the palette's ten colours:
+    /// where the surface has that colour, light goes into it, spreads and
+    /// comes out softened and tinted by the colour, and thin parts shine
+    /// when lit from behind (wax, jade, marble; the painting's subsurface
+    /// pass).  Not in MB3D; Mandelbulb3D SE has a subsurface switch for
+    /// its transparent parts.
+    pub subsurface: [f32; 10],
+    /// how far light goes into the material before half of it is lost, as
+    /// a part of the picture's width (so a zoom keeps the look); 0: the
+    /// default [`Material::SUBSURFACE_DEPTH`]
+    pub subsurface_depth: f32,
 }
 
 impl Material {
+    /// [`Material::subsurface_depth`] when none is given.
+    pub const SUBSURFACE_DEPTH: f32 = 0.03;
+
+    /// Some of the palette's colours let light in (`subsurface`).
+    pub fn scatters(&self) -> bool {
+        self.subsurface.iter().any(|v| *v > 0.0)
+    }
+
+    /// [`Material::subsurface_depth`], the default for 0.
+    pub fn depth(&self) -> f32 {
+        if self.subsurface_depth > 0.0 { self.subsurface_depth } else { Self::SUBSURFACE_DEPTH }
+    }
+
+    /// Some of the palette's colours shine (`emission`).
+    pub fn emits_by_colour(&self) -> bool {
+        self.emission.iter().any(|v| *v > 0.0)
+    }
+
+    /// The surface shines somewhere (the glow or a colour's emission).
+    pub fn emits(&self) -> bool {
+        self.glow > 0.0 || self.emits_by_colour()
+    }
+
     /// The diffuse colour `dif` with the thin film's sheen (half the
     /// iridescence) where the view meets the surface at `cos`.
     pub fn diffuse(&self, dif: [f32; 3], cos: f32) -> [f32; 3] {
@@ -437,11 +483,18 @@ pub struct Scene {
     /// the finishing of the picture: exposure, glow, tone mapping, colour
     /// grading, vignette, colour fringes (not in MB3D)
     pub finish: Option<crate::finish::Finish>,
+    /// the Droste effect: the picture repeated in itself (not in MB3D)
+    pub droste: Option<crate::droste::Droste>,
     /// a fine relief and colour variation on the surface (not in MB3D)
     pub detail: Option<crate::detail::Detail>,
     /// experimental speed-ups that change the picture a little (not in
     /// MB3D), see `crate::experimental`
     pub experimental: crate::experimental::Experimental,
+    /// the step settings of the passes after the main one (shadows,
+    /// occlusion, volumetric light, reflections), when they differ from
+    /// the main pass's (not in MB3D): the group's trick of a very fine
+    /// ray step for the main pass alone, the other passes at normal cost
+    pub post_steps: Option<PostSteps>,
     /// The surface material (not in MB3D): None = MB3D's
     pub material: Option<Material>,
     /// The place of the DE combination's second part (not in MB3D)
@@ -627,8 +680,10 @@ impl Default for Scene {
             ground: None,
             clouds: None,
             finish: None,
+            droste: None,
             detail: None,
             experimental: Default::default(),
+            post_steps: None,
             material: None,
             part2_place: None,
             deao: None,
@@ -688,6 +743,13 @@ impl Scene {
             f.chromatic = 0.0;
         }
         Some(f)
+    }
+
+    /// The Droste effect as the camera takes it: none on a 360 degree
+    /// panorama (its picture is a map of the sphere, without a middle to
+    /// spiral into).
+    pub fn droste_for_camera(&self) -> Option<crate::droste::Droste> {
+        self.droste.filter(|_| self.optic != CameraOptic::Panorama)
     }
 
     /// The eye's shift from the middle to the right in steps (0 without
@@ -1025,6 +1087,9 @@ impl Scene {
             let _ = writeln!(t, "background_rotation = {}, {}, {}", l.bg_rot[0], l.bg_rot[1], l.bg_rot[2]);
             let _ = writeln!(t, "background_direct = {}\nbackground_brightness = {}", l.bg_direct, l.bg_brightness);
             let _ = writeln!(t, "background_add_light = {}", l.bg_add_light);
+            if l.bg_smooth || l.bg_geographic || l.bg_fit_borders {
+                let _ = writeln!(t, "background_smooth = {}\nbackground_geographic = {}\nbackground_fit_borders = {}", l.bg_smooth, l.bg_geographic, l.bg_fit_borders);
+            }
         }
         for f in &self.formulas {
             let _ = writeln!(t, "\n[formula]\nname = {}\niterations = {}", f.formula.name(), f.iterations);
@@ -1101,6 +1166,19 @@ impl Scene {
         }
         if let Some(m) = &self.material {
             let _ = writeln!(t, "material_fresnel = {}\nmaterial_iridescence = {}, {}\nmaterial_glow = {}", m.fresnel, m.iridescence, m.irid_shift, m.glow);
+            // (only when a colour shines: older versions stop at a key they do not know)
+            if m.emits_by_colour() {
+                let _ = writeln!(t, "material_emission = {}", m.emission.map(|v| v.to_string()).join(", "));
+            }
+            if m.cast_rays > 0 {
+                let _ = writeln!(t, "material_light_rays = {}", m.cast_rays);
+            }
+            if m.scatters() {
+                let _ = writeln!(t, "material_subsurface = {}", m.subsurface.map(|v| v.to_string()).join(", "));
+                if m.subsurface_depth > 0.0 {
+                    let _ = writeln!(t, "material_subsurface_depth = {}", m.subsurface_depth);
+                }
+            }
         }
         if let Some(c) = &self.clouds {
             let k = c.color;
@@ -1114,10 +1192,16 @@ impl Scene {
         if let Some(f) = self.finish.filter(|f| !f.is_neutral()) {
             t.push_str(&f.to_text());
         }
+        if let Some(d) = &self.droste {
+            t.push_str(&d.to_text());
+        }
         if let Some(d) = &self.detail {
             t.push_str(&d.to_text());
         }
         t.push_str(&self.experimental.to_text());
+        if let Some(ps) = &self.post_steps {
+            let _ = writeln!(t, "post_raystep = {}\npost_de_stop = {}", ps.raystep, ps.de_stop);
+        }
         if let Some(g) = &self.ground {
             let c = g.color;
             let _ = writeln!(t, "ground = {}, {}", ["x", "y", "z"][g.axis as usize % 3], g.pos);
@@ -1159,6 +1243,8 @@ impl Scene {
         }
         let mut section = String::new();
         let mut light_idx: Option<usize> = None;
+        // `[formula N]`: that formula changed in place (else the last one)
+        let mut formula_at: Option<usize> = None;
         let mut rot_deg: Option<[f64; 3]> = None;
         for (lnr, raw) in text.lines().enumerate() {
             let line = raw.split(';').next().unwrap_or("").trim();
@@ -1168,6 +1254,32 @@ impl Scene {
             let err = |m: String| format!("line {}: {m}", lnr + 1);
             if line.starts_with('[') && line.ends_with(']') {
                 section = line[1..line.len() - 1].trim().to_ascii_lowercase();
+                // `[light N]` and `[formula N]`: an existing light (1..6) or
+                // formula changed in place; the others stay as they are
+                if let Some((what, n)) = section.clone().split_once(' ') {
+                    let n: usize = n.trim().parse().map_err(|_| err(format!("unknown section [{section}]")))?;
+                    match what {
+                        "light" if (1..=6).contains(&n) => {
+                            light_idx = Some(n - 1);
+                            formula_at = None;
+                            section = "light@".into();
+                        }
+                        "formula" if (1..=s.formulas.len()).contains(&n) => {
+                            formula_at = Some(n - 1);
+                            section = "formula".into();
+                        }
+                        // one past the last: a formula added there
+                        "formula" if n == s.formulas.len() + 1 && n <= 6 => {
+                            s.formulas.push(FormulaEntry { formula: Formula::default_for("Integer Power").unwrap(), iterations: 1 });
+                            formula_at = Some(n - 1);
+                            section = "formula".into();
+                        }
+                        "formula" => return Err(err(format!("there is no formula {n} (the scene has {})", s.formulas.len()))),
+                        _ => return Err(err(format!("unknown section [{section}]"))),
+                    }
+                    continue;
+                }
+                formula_at = None;
                 match section.as_str() {
                     "formula" => {
                         if s.formulas.len() >= 6 {
@@ -1221,7 +1333,10 @@ impl Scene {
 
             match section.as_str() {
                 "formula" => {
-                    let e = s.formulas.last_mut().unwrap();
+                    let e = match formula_at {
+                        Some(i) => &mut s.formulas[i],
+                        None => s.formulas.last_mut().unwrap(),
+                    };
                     match key.as_str() {
                         "name" => {
                             e.formula = crate::formulas::lookup(val).map_err(err)?
@@ -1230,7 +1345,10 @@ impl Scene {
                         _ => e.formula.set_option(&key, num()?).map_err(err)?,
                     }
                 }
-                "light" => {
+                "light" | "light@" => {
+                    if key == "slot" && section == "light@" {
+                        return Err(err("[light N] names its light already: no slot".into()));
+                    }
                     if key == "slot" {
                         let n = int()?;
                         if !(1..=6).contains(&n) {
@@ -1336,6 +1454,9 @@ impl Scene {
                     "background_direct" => s.lighting.bg_direct = boolean()?,
                     "background_brightness" => s.lighting.bg_brightness = int()?.clamp(0, 255) as u8,
                     "background_add_light" => s.lighting.bg_add_light = boolean()?,
+                    "background_smooth" => s.lighting.bg_smooth = boolean()?,
+                    "background_geographic" => s.lighting.bg_geographic = boolean()?,
+                    "background_fit_borders" => s.lighting.bg_fit_borders = boolean()?,
                     "iterations" | "max_iterations" => s.iterations = int()?.max(1),
                     "min_iterations" => s.min_iterations = int()?.max(0),
                     // MB3D's "color on it" field: -1 = off, 0 = the start vector
@@ -1427,6 +1548,17 @@ impl Scene {
                         }
                     }
                     "de_stop" | "destop" => s.de_stop = num()?,
+                    // a formula taken out of the hybrid (1-based; one stays)
+                    "remove_formula" => {
+                        let n = int()?;
+                        if n < 1 || n as usize > s.formulas.len() {
+                            return Err(err(format!("there is no formula {n} (the scene has {})", s.formulas.len())));
+                        }
+                        if s.formulas.len() == 1 {
+                            return Err(err("the last formula cannot be removed".into()));
+                        }
+                        s.formulas.remove(n as usize - 1);
+                    }
                     "raystep" | "z_step_div" | "raystep_multiplier" => {
                         s.z_step_div = num()?.clamp(0.001, 1.0)
                     }
@@ -1580,6 +1712,22 @@ impl Scene {
                         m.irid_shift = p.get(1).copied().unwrap_or(0.0) as f32;
                     }
                     "material_glow" => s.material.get_or_insert_with(Default::default).glow = num()?.max(0.0) as f32,
+                    "material_light_rays" => s.material.get_or_insert_with(Default::default).cast_rays = int()?.clamp(0, 64) as u8,
+                    "material_emission" => {
+                        let p: Vec<f64> = val.split(',').map(|v| v.trim().parse::<f64>()).collect::<Result<_, _>>().map_err(|_| err(format!("bad material_emission '{val}' (ten numbers, one per palette colour)")))?;
+                        if p.len() != 10 {
+                            return Err(err(format!("bad material_emission '{val}' (ten numbers, one per palette colour)")));
+                        }
+                        s.material.get_or_insert_with(Default::default).emission = std::array::from_fn(|i| p[i].max(0.0) as f32);
+                    }
+                    "material_subsurface" => {
+                        let p: Vec<f64> = val.split(',').map(|v| v.trim().parse::<f64>()).collect::<Result<_, _>>().map_err(|_| err(format!("bad material_subsurface '{val}' (ten numbers, one per palette colour)")))?;
+                        if p.len() != 10 {
+                            return Err(err(format!("bad material_subsurface '{val}' (ten numbers, one per palette colour)")));
+                        }
+                        s.material.get_or_insert_with(Default::default).subsurface = std::array::from_fn(|i| p[i].clamp(0.0, 1.0) as f32);
+                    }
+                    "material_subsurface_depth" => s.material.get_or_insert_with(Default::default).subsurface_depth = num()?.max(0.0) as f32,
                     "material" if matches!(val.to_ascii_lowercase().as_str(), "off" | "none" | "no") => s.material = None,
                     "cloud_density" => s.clouds.get_or_insert_with(Default::default).density = num()?.max(0.0) as f32,
                     "cloud_coverage" => s.clouds.get_or_insert_with(Default::default).coverage = num()?.clamp(0.0, 1.0) as f32,
@@ -1616,6 +1764,14 @@ impl Scene {
                     "free_steps" => s.experimental.free_steps = boolean()?,
                     "occlusion_half" => s.experimental.ao_half = boolean()?,
                     "cone_march" => s.experimental.cone = boolean()?,
+                    "post_raystep" => {
+                        let d = PostSteps::of(&s);
+                        s.post_steps.get_or_insert(d).raystep = num()?.clamp(0.0001, 100.0);
+                    }
+                    "post_de_stop" => {
+                        let d = PostSteps::of(&s);
+                        s.post_steps.get_or_insert(d).de_stop = num()?.clamp(0.001, 1000.0);
+                    }
                     "detail_color" => s.detail.get_or_insert_with(Default::default).color = (num()? as f32).clamp(0.0, 1.0),
                     "finish" if matches!(val.trim().to_ascii_lowercase().as_str(), "off" | "none" | "no") => s.finish = None,
                     "finish_exposure" | "finish_tonemap" | "glow" | "finish_contrast" | "finish_saturation" | "finish_warmth" | "vignette" | "chromatic" => {
@@ -1648,6 +1804,25 @@ impl Scene {
                             "vignette" => f.vignette = (num()? as f32).clamp(0.0, 1.0),
                             _ => f.chromatic = (num()? as f32).clamp(0.0, 1.0),
                         }
+                    }
+                    "droste" if matches!(val.trim().to_ascii_lowercase().as_str(), "off" | "none" | "no") => s.droste = None,
+                    "droste" => {
+                        let p = vec_n(4).map_err(|_| err(format!("bad droste '{val}' (centre x, centre y, inner radius, outer radius: 0.5, 0.5, 0.12, 0.45, or off)")))?;
+                        let d = s.droste.get_or_insert_with(Default::default);
+                        d.center = [p[0] as f32, p[1] as f32];
+                        d.inner = p[2] as f32;
+                        d.outer = p[3] as f32;
+                        *d = d.clamped();
+                    }
+                    "droste_twist" | "droste_phase" | "droste_blend" => {
+                        let v = num()? as f32;
+                        let d = s.droste.get_or_insert_with(Default::default);
+                        match key.as_str() {
+                            "droste_twist" => d.twist = v,
+                            "droste_phase" => d.phase = v,
+                            _ => d.blend = v,
+                        }
+                        *d = d.clamped();
                     }
                     "cloud_offset" => {
                         let p = vec_n(3)?;
@@ -1963,6 +2138,24 @@ mod tests {
         assert_eq!(s.finish_for_camera().unwrap().vignette, 0.5);
     }
 
+    /// The Droste effect's keys read back as written, `off` removes it,
+    /// and a panorama has none.
+    #[test]
+    fn droste_keys_round_trip() {
+        let mut s = Scene::parse("droste = 0.4, 0.6, 0.1, 0.5\ndroste_twist = 2\ndroste_phase = 0.25\ndroste_blend = 0.2\n").unwrap();
+        let d = s.droste.unwrap();
+        assert_eq!((d.center, d.inner, d.outer, d.twist, d.phase, d.blend), ([0.4, 0.6], 0.1, 0.5, 2.0, 0.25, 0.2));
+        let again = Scene::parse(&d.to_text()).unwrap();
+        assert_eq!(again.droste, Some(d));
+        assert!(s.extra_text().contains("droste = 0.4, 0.6, 0.1, 0.5"));
+        assert!(s.droste_for_camera().is_some());
+        s.optic = CameraOptic::Panorama;
+        assert!(s.droste_for_camera().is_none());
+        let off = Scene::parse("droste_twist = 1\ndroste = off\n").unwrap();
+        assert!(off.droste.is_none());
+        assert!(Scene::parse("droste = 1, 2\n").is_err());
+    }
+
     #[test]
     fn parse_basic_scene() {
         let s = Scene::parse(
@@ -2048,6 +2241,39 @@ pub struct DeCombParams {
 impl DeCombParams {
     pub fn new(iterations: i32) -> Self {
         DeCombParams { kind: 1, end1: 0, start2: 1, end2: 5, repeat2: 1, iterations2: iterations, smooth: 0.5, mix_pow: 2.0, mix_color: 0 }
+    }
+}
+
+/// The step settings of the passes after the main one (see
+/// `Scene::post_steps`): MB3D's "Raystep multiplier" and "DEstop" for the
+/// shadows, the occlusion, the volumetric light and the reflections.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PostSteps {
+    pub raystep: f64,
+    pub de_stop: f64,
+}
+
+impl PostSteps {
+    /// The main pass's values, as a start.
+    pub fn of(sc: &Scene) -> PostSteps {
+        PostSteps { raystep: sc.z_step_div, de_stop: sc.de_stop }
+    }
+}
+
+impl Scene {
+    /// The scene as the passes after the main one see it: with the post
+    /// step settings in place of the main pass's; None when they are the
+    /// same.
+    pub fn post_scene(&self) -> Option<Scene> {
+        let ps = self.post_steps?;
+        if ps.raystep == self.z_step_div && ps.de_stop == self.de_stop {
+            return None;
+        }
+        let mut s = self.clone();
+        s.z_step_div = ps.raystep;
+        s.de_stop = ps.de_stop;
+        s.post_steps = None;
+        Some(s)
     }
 }
 

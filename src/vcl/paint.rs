@@ -187,6 +187,17 @@ pub fn combo_rows(f: &Form, id: Id) -> i32 {
     (combo_list_rect(f, id).h - 2) / (line_height(&f.font(id)) + 2)
 }
 
+/// The vertical scroll bar of a combo box's drop-down list: its rectangle,
+/// the rows shown at once and the largest top row. None when all items
+/// fit. Painting and the mouse both use it, so a click lands on the bar
+/// that is drawn.
+pub fn combo_scrollbar(f: &Form, id: Id) -> Option<(Rect, i32, i32)> {
+    let lr = combo_list_rect(f, id);
+    let vis = combo_rows(f, id).max(1);
+    let max = (f.ctl[id].items.len() as i32 - vis).max(0);
+    (max > 0).then(|| (Rect::new(lr.right() - 1 - SB, lr.y + 1, SB, lr.h - 2), vis, max))
+}
+
 pub const MENU_ITEM_H: i32 = 22;
 pub const MENU_SEP_H: i32 = 9;
 
@@ -313,6 +324,16 @@ impl Form {
                 if r.x > tx + 60 {
                     draw_log_icon(cv, r, th.caption_text(active), self.nc_hot == NC_LOG);
                     self.log_rect.set(r);
+                    right = r.x - 10;
+                }
+            }
+            // the share icon left of it
+            self.share_rect.set(Rect::default());
+            if !self.share_hint.is_empty() {
+                let r = Rect::new(right - 16, b + (ch - 16) / 2, 16, 16);
+                if r.x > tx + 60 {
+                    draw_share_icon(cv, r, th.caption_text(active), self.nc_hot == NC_SHARE);
+                    self.share_rect.set(r);
                     right = r.x - 10;
                 }
             }
@@ -542,9 +563,7 @@ impl Form {
                     let st = BtnState { hot: hot && self.hot_part == PART_THUMB, pressed: self.capture == Some(id) && self.cap_part == PART_THUMB, enabled: en, ..Default::default() };
                     th.track_thumb(cv, thumb.offset(r.x, r.y), st);
                 }
-                if focused && !th.glossy() {
-                    // the native control shows no focus rectangle in MB3D's style
-                }
+                // (the native control shows no focus rectangle in MB3D's style)
             }
             Kind::UpDown => {
                 let (a, b) = updown_rects(c, r);
@@ -554,7 +573,8 @@ impl Form {
                     enabled: en,
                     ..Default::default()
                 };
-                let (d1, d2) = if c.vertical { (Dir::Left, Dir::Right) } else { (Dir::Up, Dir::Down) };
+                // (udHorizontal: the right arrow counts up, as in the VCL)
+                let (d1, d2) = if c.vertical { (Dir::Up, Dir::Down) } else { (Dir::Right, Dir::Left) };
                 th.small_button(cv, a, Some(d1), st(PART_UP));
                 th.small_button(cv, b, Some(d2), st(PART_DOWN));
             }
@@ -814,7 +834,6 @@ impl Form {
             cv.fill(r, c.color.unwrap_or(th.window()));
             r
         };
-        let tc = if c.read_only && !c.font.as_ref().map(|f| f.custom_color).unwrap_or(false) { tc } else { tc };
         self.paint_edit_text(cv, th, id, Rect::new(inner.x + 1, inner.y, inner.w - 2, inner.h), focused, font, tc);
     }
 
@@ -918,7 +937,7 @@ impl Form {
             r
         };
         let ih = c.item_height.max(8);
-        let vis = (inner.h / ih).max(1);
+        let vis = self.listbox_rows(id);
         let need_sb = c.items.len() as i32 > vis;
         let lr = Rect::new(inner.x, inner.y, inner.w - if need_sb { SB } else { 0 }, inner.h);
         let old = cv.clip_to(lr);
@@ -986,7 +1005,6 @@ impl Form {
         let pp = if self.capture == Some(id) { self.cap_part } else { PART_NONE };
         if vs {
             let sr = Rect::new(r.right() - b - SB, r.y + b, SB, ch);
-            let (hp, pp) = if self.cap_value == 1 || self.hot_part_v() { (hp, pp) } else { (PART_NONE, PART_NONE) };
             paint_scrollbar(cv, th, sr, true, 0, (ey - ch).max(0) as i64, ch as i64, c.scroll_y as i64, hp, pp, true);
         }
         if hs {
@@ -996,10 +1014,6 @@ impl Form {
         if vs && hs {
             cv.fill(Rect::new(r.right() - b - SB, r.bottom() - b - SB, SB, SB), th.face());
         }
-    }
-
-    fn hot_part_v(&self) -> bool {
-        true
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1042,21 +1056,89 @@ impl Form {
         cv.set_clip(old);
     }
 
-    #[allow(clippy::too_many_arguments)]
-    /// A list view's rows: (header height, row height, rows shown, the
-    /// largest first row, the first row shown).
+    /// A list view shown as tiles (`Control::tile`): the tiles in a line,
+    /// a tile's width and height (the picture box and the caption).
+    pub(crate) fn listview_tiles(&self, id: Id) -> Option<(i32, i32, i32)> {
+        let (tw, th) = self.ctl[id].tile?;
+        let (cw, ch) = (tw + 12, th + line_height(&self.font(id)) + 12);
+        let r = self.abs_rect(id);
+        Some((((r.w - 4 - SB) / cw).max(1), cw, ch))
+    }
+
+    /// The lines a list view scrolls by: its rows, or its lines of tiles.
+    pub(crate) fn listview_lines(&self, id: Id) -> i32 {
+        let n = self.ctl[id].row_count() as i32;
+        match self.listview_tiles(id) {
+            Some((cols, ..)) => (n + cols - 1) / cols,
+            None => n,
+        }
+    }
+
+    /// The header's and a line's height, the lines in sight, the furthest
+    /// scroll position and the current one (tiles: no header, a line of
+    /// tiles).
     pub(crate) fn listview_rows(&self, id: Id) -> (i32, i32, i32, i32, i32) {
+        let r = self.abs_rect(id);
+        let c = &self.ctl[id];
+        if let Some((_, _, ch)) = self.listview_tiles(id) {
+            let vis = ((r.h - 4) / ch).max(1);
+            let max = (self.listview_lines(id) - vis).max(0);
+            return (0, ch, vis, max, c.scroll_y.clamp(0, max));
+        }
         let font = self.font(id);
         let hh = line_height(&font) + 8;
         let rh = line_height(&font) + 6;
-        let r = self.abs_rect(id);
         let vis = ((r.h - 4 - hh) / rh).max(1);
-        let c = &self.ctl[id];
         let max = (c.row_count() as i32 - vis).max(0);
         (hh, rh, vis, max, c.scroll_y.clamp(0, max))
     }
 
+    /// The list view as tiles: each item its picture (fitted into the box,
+    /// a frame while there is none) over its caption.
+    fn paint_listview_tiles(&self, cv: &mut Canvas, th: &Theme, id: Id, r: Rect, en: bool, focused: bool, font: &Font, tc: u32) {
+        let c = &self.ctl[id];
+        let inner = th.edit_frame(cv, r, en, focused, c.color);
+        let Some((cols, cw, ch)) = self.listview_tiles(id) else { return };
+        let (tw, tih) = c.tile.unwrap_or((64, 48));
+        let (_, _, vis, max, top) = self.listview_rows(id);
+        let need_sb = self.listview_lines(id) > vis;
+        let old = cv.clip_to(Rect::new(inner.x, inner.y, inner.w - if need_sb { SB } else { 0 }, inner.h));
+        let lh = line_height(font);
+        for i in (top * cols) as usize..c.row_count() {
+            let (line, col) = (i as i32 / cols - top, i as i32 % cols);
+            let cell = Rect::new(inner.x + col * cw, inner.y + line * ch, cw, ch);
+            if cell.y > inner.bottom() {
+                break;
+            }
+            let sel = c.item_index == i as i32 || (c.multi_select && c.selected.get(i).copied().unwrap_or(false));
+            if sel {
+                th.selection(cv, cell.inset(1), focused);
+            }
+            let bx = Rect::new(cell.x + 6, cell.y + 5, tw, tih);
+            match c.item_images.get(i).filter(|b| !b.is_empty()) {
+                Some(b) => {
+                    // fitted into the box, its proportions kept
+                    let k = (tw as f64 / b.w as f64).min(tih as f64 / b.h as f64);
+                    let (w, h) = (((b.w as f64 * k).round() as i32).max(1), ((b.h as f64 * k).round() as i32).max(1));
+                    cv.image_stretch(Rect::new(bx.x + (tw - w) / 2, bx.y + (tih - h) / 2, w, h), b, true);
+                }
+                None => cv.frame(bx, th.menu_border()),
+            }
+            let txt = c.cell_row(i).and_then(|r| r.first()).map(String::as_str).unwrap_or("");
+            cv.text_in(Rect::new(cell.x + 2, bx.bottom() + 2, cw - 4, lh + 2), txt, font, if sel { th.selection_text(focused) } else { tc }, HAlign::Center, VAlign::Center, false);
+        }
+        cv.set_clip(old);
+        if need_sb {
+            let sr = Rect::new(inner.right() - SB, inner.y, SB, inner.h);
+            let hp = if self.hot == Some(id) { self.hot_part } else { PART_NONE };
+            paint_scrollbar(cv, th, sr, true, 0, max as i64, vis as i64, top as i64, hp, if self.capture == Some(id) { self.cap_part } else { PART_NONE }, en);
+        }
+    }
+
     fn paint_listview(&self, cv: &mut Canvas, th: &Theme, id: Id, r: Rect, en: bool, focused: bool, font: &Font, tc: u32) {
+        if self.ctl[id].tile.is_some() {
+            return self.paint_listview_tiles(cv, th, id, r, en, focused, font, tc);
+        }
         let c = &self.ctl[id];
         let inner = th.edit_frame(cv, r, en, focused, c.color);
         let (hh, rh, vis, max, top) = self.listview_rows(id);
@@ -1123,9 +1205,8 @@ impl Form {
         cv.fill(lr, th.window());
         cv.frame(lr, th.menu_border());
         let ih = line_height(&font) + 2;
-        let vis = (lr.h - 2) / ih;
-        let need_sb = c.items.len() as i32 > vis;
-        let ir0 = Rect::new(lr.x + 1, lr.y + 1, lr.w - 2 - if need_sb { SB } else { 0 }, lr.h - 2);
+        let sb = combo_scrollbar(self, id);
+        let ir0 = Rect::new(lr.x + 1, lr.y + 1, lr.w - 2 - if sb.is_some() { SB } else { 0 }, lr.h - 2);
         let old = cv.clip_to(ir0);
         for (i, it) in c.items.iter().enumerate().skip(top.max(0) as usize) {
             let y = ir0.y + (i as i32 - top) * ih;
@@ -1142,9 +1223,10 @@ impl Form {
             }
         }
         cv.set_clip(old);
-        if need_sb {
-            let sr = Rect::new(lr.right() - 1 - SB, lr.y + 1, SB, lr.h - 2);
-            paint_scrollbar(cv, th, sr, true, 0, c.items.len() as i64 - vis as i64, vis as i64, top as i64, PART_NONE, PART_NONE, true);
+        if let Some((sr, vis, max)) = sb {
+            let hp = if self.hot == Some(id) { self.hot_part } else { PART_NONE };
+            let pressed = if self.capture == Some(id) { self.cap_part } else { PART_NONE };
+            paint_scrollbar(cv, th, sr, true, 0, max as i64, vis as i64, top as i64, hp, pressed, true);
         }
     }
 
@@ -1182,11 +1264,12 @@ impl Form {
 
     fn paint_hint(&self, cv: &mut Canvas, th: &Theme, text: &str, x: i32, y: i32) {
         let font = Font::default();
-        let lines = cv.layout_lines(text, &font, 400, true);
+        let (cw, ch) = self.client_size();
+        // (in a window narrower than a hint, it wraps at the window's width)
+        let lines = cv.layout_lines(text, &font, 400.min((cw - 10).max(120)), true);
         let lh = line_height(&font);
         let w = lines.iter().map(|l| cv.text_width(&font, l)).max().unwrap_or(0) + 8;
         let h = lh * lines.len() as i32 + 4;
-        let (cw, ch) = self.client_size();
         let x = x.min(cw - w - 1).max(0);
         let y = if y + h > ch { (y - h - 24).max(0) } else { y };
         let r = Rect::new(x, y, w, h);
@@ -1201,13 +1284,15 @@ impl Form {
 }
 
 /// The two button rectangles of an up-down (up/left first).
+/// The up and the down button of an UpDown: stacked (up on top) or, for
+/// udHorizontal, side by side (up on the right, as in the VCL).
 pub fn updown_rects(c: &Control, r: Rect) -> (Rect, Rect) {
     if c.vertical {
-        let w = r.w / 2;
-        (Rect::new(r.x, r.y, w, r.h), Rect::new(r.x + w, r.y, r.w - w, r.h))
-    } else {
         let h = r.h / 2;
         (Rect::new(r.x, r.y, r.w, h), Rect::new(r.x, r.y + h, r.w, r.h - h))
+    } else {
+        let w = r.w / 2;
+        (Rect::new(r.x + w, r.y, r.w - w, r.h), Rect::new(r.x, r.y, w, r.h))
     }
 }
 
@@ -1357,7 +1442,7 @@ fn muted_flag(b: &super::bitmap::Bitmap, bg: u32) -> super::bitmap::Bitmap {
 /// text colour; a lighter box behind it while the mouse is on it.
 fn draw_log_icon(cv: &mut Canvas, r: Rect, col: u32, hot: bool) {
     if hot {
-        cv.round_rect(r.inset(-3), 3.0, (col & 0xFF_FFFF) | 0x3000_0000, (col & 0xFF_FFFF) | 0x3000_0000, None);
+        cv.round_fill_alpha(r.inset(-3), 3.0, (col & 0xFF_FFFF) | 0x3000_0000);
     }
     let c = col | 0xFF00_0000;
     let (x0, y0, x1, y1) = (r.x as f32 + 3.0, r.y as f32 + 1.5, r.x as f32 + 13.0, r.y as f32 + 14.5);
@@ -1374,9 +1459,31 @@ fn draw_log_icon(cv: &mut Canvas, r: Rect, col: u32, hot: bool) {
     }
 }
 
+/// The title bar's share icon: three dots joined by two lines (the usual
+/// share sign), in the title's text colour; a lighter box behind it while
+/// the mouse is on it.
+fn draw_share_icon(cv: &mut Canvas, r: Rect, col: u32, hot: bool) {
+    if hot {
+        cv.round_fill_alpha(r.inset(-3), 3.0, (col & 0xFF_FFFF) | 0x3000_0000);
+    }
+    let c = col | 0xFF00_0000;
+    let (x0, y0) = (r.x as f32, r.y as f32);
+    let (a, b, d) = ((x0 + 4.0, y0 + 8.5), (x0 + 12.0, y0 + 3.5), (x0 + 12.0, y0 + 13.5));
+    cv.line_aa(a.0, a.1, b.0, b.1, 1.3, c);
+    cv.line_aa(a.0, a.1, d.0, d.1, 1.3, c);
+    for (px, py) in [a, b, d] {
+        let n = 10;
+        let pts: Vec<(f32, f32)> = (0..n).map(|k| {
+            let t = k as f32 / n as f32 * std::f32::consts::TAU;
+            (px + 2.4 * t.cos(), py + 2.4 * t.sin())
+        }).collect();
+        cv.polygon(&pts, c);
+    }
+}
+
 fn draw_history_icon(cv: &mut Canvas, r: Rect, col: u32, hot: bool) {
     if hot {
-        cv.round_rect(r.inset(-3), 3.0, (col & 0xFF_FFFF) | 0x3000_0000, (col & 0xFF_FFFF) | 0x3000_0000, None);
+        cv.round_fill_alpha(r.inset(-3), 3.0, (col & 0xFF_FFFF) | 0x3000_0000);
     }
     let c = col | 0xFF00_0000;
     let (cx, cy, rad) = (r.x as f32 + 8.0, r.y as f32 + 8.5, 6.0);

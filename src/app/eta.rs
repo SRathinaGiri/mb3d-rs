@@ -15,6 +15,7 @@
 //! come are the priors scaled by how much slower this run goes.
 
 use super::engine::Inner;
+pub use crate::items_left::{blend, ItemsLeft, BLEND_HALF};
 use crate::scene::Scene;
 use std::sync::atomic::Ordering;
 
@@ -48,24 +49,6 @@ impl RateEma {
     /// Progress per second (None before progress was made).
     pub fn rate(&self) -> Option<f64> {
         (self.df > 0.0 && self.dt > 0.0).then(|| self.df / self.dt)
-    }
-}
-
-/// The progress within a stage at which its measurement and its prior
-/// count the same (see [`blend`]).
-pub const BLEND_HALF: f64 = 0.08;
-
-/// A stage's whole time: its measured one and its prior (what it took
-/// last time, or the model's) blended by the progress `g` (0..1) it made,
-/// half and half at [`BLEND_HALF`]; the one of them that exists when the
-/// other is missing (None without both).
-pub fn blend(measured: Option<f64>, prior: Option<f64>, g: f64) -> Option<f64> {
-    match (measured, prior) {
-        (Some(m), Some(p)) => {
-            let a = g.clamp(0.0, 1.0) / (g.clamp(0.0, 1.0) + BLEND_HALF);
-            Some(a * m + (1.0 - a) * p)
-        }
-        (m, p) => m.or(p),
     }
 }
 
@@ -128,38 +111,6 @@ impl Calib {
         let w = (1.0 / (*n as f64 + 1.0)).max(0.3);
         *c = (1.0 - w) * *c + w * l;
         *n += 1;
-    }
-}
-
-/// Items of about the same cost one after another (Monte Carlo passes,
-/// animation frames, tiles): the time each takes from those finished, and
-/// the time left with the running item's own estimate.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct ItemsLeft {
-    per: Option<f64>,
-    n: u32,
-}
-
-impl ItemsLeft {
-    /// An item finished after `secs`: averaged with the last few.
-    pub fn done(&mut self, secs: f64) {
-        self.n += 1;
-        let w = 1.0 / self.n.min(4) as f64;
-        self.per = Some(self.per.map_or(secs, |p| p + (secs - p) * w));
-    }
-
-    /// The time an item takes (None before one finished).
-    pub fn per_item(&self) -> Option<f64> {
-        self.per
-    }
-
-    /// The time left: the running item's (its progress `g`, its time so far
-    /// `secs` and its measured whole time `measured`, None without one,
-    /// blended with the finished items' time) and `after` items more (None
-    /// while nothing says how long an item takes).
-    pub fn left(&self, g: f64, secs: f64, measured: Option<f64>, after: usize) -> Option<f64> {
-        let total = blend(measured, self.per, g)?;
-        Some((total - secs).max(0.0) + after as f64 * self.per.unwrap_or(total))
     }
 }
 
@@ -336,6 +287,12 @@ pub fn compile_left(since: std::time::Instant) -> Option<f64> {
             if pred > ran { pred - ran } else { 0.3 * ran }
         })
         .reduce(f64::max)
+}
+
+/// A GUI-only build has no GPU shader compiler running.
+#[cfg(not(feature = "gpu"))]
+pub fn compile_left(_since: std::time::Instant) -> Option<f64> {
+    None
 }
 
 /// A finished calculation for `MB3D_ETA_LOG`: its features, the main

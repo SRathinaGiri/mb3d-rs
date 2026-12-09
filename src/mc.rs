@@ -14,6 +14,7 @@
 //! The image is refined in passes: the first pass shoots 4 rays per pixel,
 //! every further pass adds rays where the noise estimate asks for them.
 
+use crate::sync::Locked;
 use crate::calc::{CalcParams, Marcher};
 use crate::gbuffer::SiLight;
 use crate::lighting::{pos_light_shape, LightVals, PaintCamera};
@@ -27,7 +28,7 @@ use std::rc::Rc;
 use std::sync::OnceLock;
 use std::task::{Context, Poll};
 
-type S3 = [f32; 3];
+use crate::svec::*;
 type S4 = [f32; 4];
 
 const SEED_MUL: f64 = 1.0 / 0x7FFF_FFFF as f64;
@@ -39,63 +40,14 @@ const MC_MAX: f64 = 1096.6331584284585 - std::f64::consts::E + 2.0;
 // small vector helpers (TSVec = 4 singles, TVec3D = 3 doubles)
 
 #[inline]
-fn s3(v: &Vec3) -> S3 {
-    [v[0] as f32, v[1] as f32, v[2] as f32]
-}
-#[inline]
-fn d3(v: S3) -> Vec3 {
-    [v[0] as f64, v[1] as f64, v[2] as f64]
-}
-#[inline]
-fn add3(a: S3, b: S3) -> S3 {
-    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
-}
-#[inline]
-fn sub3(a: S3, b: S3) -> S3 {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
-#[inline]
-fn mul3(a: S3, b: S3) -> S3 {
-    [a[0] * b[0], a[1] * b[1], a[2] * b[2]]
-}
-#[inline]
-fn sc3(a: S3, s: f32) -> S3 {
-    [a[0] * s, a[1] * s, a[2] * s]
-}
-#[inline]
 fn addw3(a: &mut S3, b: S3, w: f32) {
     a[0] += b[0] * w;
     a[1] += b[1] * w;
     a[2] += b[2] * w;
 }
 #[inline]
-fn dot3(a: S3, b: S3) -> f32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-#[inline]
 fn first3(a: S4) -> S3 {
     [a[0], a[1], a[2]]
-}
-/// `YofSVec` (negative results are 0)
-#[inline]
-fn luma(v: S3) -> f32 {
-    (v[0] * 0.3 + v[1] * 0.59 + v[2] * 0.11).max(0.0)
-}
-/// `SVecPow`
-#[inline]
-fn spow(v: S3, e: f32) -> S3 {
-    [v[0].powf(e), v[1].powf(e), v[2].powf(e)]
-}
-/// `LinInterpolate2SVecs(sv1, sv2, w1)` = sv1 * w1 + sv2 * (1 - w1)
-#[inline]
-fn lin2(sv1: S3, sv2: S3, w1: f32) -> S3 {
-    [sv2[0] + w1 * (sv1[0] - sv2[0]), sv2[1] + w1 * (sv1[1] - sv2[1]), sv2[2] + w1 * (sv1[2] - sv2[2])]
-}
-/// `NormaliseVectorTo`
-#[inline]
-fn norm_to(n: f64, v: Vec3) -> Vec3 {
-    let d = n / (v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1e-100).sqrt();
-    [v[0] * d, v[1] * d, v[2] * d]
 }
 #[inline]
 fn not_zero(d: f64) -> f64 {
@@ -1672,9 +1624,79 @@ impl<'a, 'c> Tracer<'a, 'c> {
         self.pos = ic;
     }
 
+    /// Subsurface scattering (`subsurface` of the painting, here per hit):
+    /// the material on the line from just under the surface at `cc` (unit
+    /// normal `n`) along `v` (a step long), up to `reach` steps; the
+    /// thickness in steps (`reach` when the line does not come out).
+    async fn sss_thickness(&mut self, cc: Vec3, n: Vec3, v: Vec3, reach: f64, ms_de_stop: f32) -> f64 {
+        let sw = self.sw();
+        let start = add(cc, scale(n, -2.0 * sw));
+        let t = self.march(McReq { kind: 2, pos: start, dir: v, len: reach, seed: self.seed, inside: !self.inside, ms_de_stop, ..Default::default() }).await;
+        self.seed = t.seed;
+        t.len.clamp(0.0, reach)
+    }
+
+    /// The lamps' light that comes through the material to the hit at `cc`
+    /// (unit normal `n`, the ray along `dir`): through the thickness towards
+    /// each lamp, then in the lamp's shadow beyond; as the painting's pass
+    /// (`subsurface::light`), per lamp `col * T * back * phase * amount`
+    /// with the diffuse light's scale, times the surface colour `dif`.
+    #[allow(clippy::too_many_arguments)]
+    async fn sss_direct(&mut self, cc: Vec3, n: Vec3, dir: &Vec3, amount: f32, dif: S3, depth: f64, ms_de_stop: f32) -> S3 {
+        let c = self.c;
+        let p = c.p;
+        let lv = c.lv;
+        let sw = p.step_width;
+        let reach = crate::subsurface::REACH * depth / sw;
+        let tint = crate::subsurface::tint(dif);
+        let view = normalize(*dir);
+        let zz = self.mzz.abs() as f32;
+        let max_lhs = (c.hs_max_lmul * (1.0 + 0.5 * zz.min(p.zend as f32 * 0.4) * (p.fov_y as f32).max(0.0) / c.height as f32)) as f64;
+        let mut sum = [0f32; 3];
+        for (i, l) in lv.lights.iter().enumerate() {
+            if !l.on || l.col.iter().all(|v| *v <= 0.0) {
+                continue;
+            }
+            let (to, att) = if l.positional {
+                let d = sub(c.hs_vecs[i], cc);
+                (normalize(d), (1.0 / (sqr_len(&d) + 1e-26)) as f32)
+            } else {
+                (normalize(scale(c.hs_vecs[i], -1.0)), 1.0)
+            };
+            let back = 0.5 - 0.5 * dot(&n, &to) as f32;
+            if back <= 0.01 {
+                continue;
+            }
+            let fwd = (dot(&to, &view) as f32).max(0.0);
+            let phase = 0.5 + 1.5 * fwd * fwd * fwd * fwd;
+            let v = scale(to, sw);
+            let thick = self.sss_thickness(cc, n, v, reach, ms_de_stop).await;
+            if thick >= reach {
+                continue;
+            }
+            // beyond the part: the lamp's shadow
+            let exit = add(add(cc, scale(n, -2.0 * sw)), scale(v, thick + 2.0));
+            let h = self
+                .march(McReq { kind: 1, pos: exit, dir: v, zz: zz as f64, zz2: self.mzz, zzplus: dot(&to, &view), len: max_lhs, seed: self.seed, inside: self.inside, ..Default::default() })
+                .await;
+            self.seed = h.seed;
+            if h.len > 0.01 {
+                continue;
+            }
+            let k = back * phase * att * amount * lv.s_diff / 255.0;
+            for ch in 0..3 {
+                let tr = (-(thick * sw / (depth * tint[ch] as f64)) as f32).exp();
+                sum[ch] += l.col[ch] * tr * k * dif[ch];
+            }
+        }
+        sum
+    }
+
     /// `CalcPhongLight`: direct light with soft shadows from lights with a
     /// size (`MCSoftShadowRadius`): [specular, diffuse]
-    async fn calc_phong_light(&mut self, reflect: &Vec3) -> [S3; 2] {
+    /// `wrap` (0..): subsurface scattering's light around the side turned
+    /// away (as `LightVals::shade`'s, where the shadow lets it).
+    async fn calc_phong_light(&mut self, reflect: &Vec3, wrap: f32) -> [S3; 2] {
         let c = self.c;
         let lv = c.lv;
         let sw = self.sw();
@@ -1733,7 +1755,11 @@ impl<'a, 'c> Tracer<'a, 'c> {
                 }
                 let sp = fast_int_pow((dot(reflect, &t) * hs[3] as f64 / -(sw * sw)) as f32, l.pow_func) * lv.s_spec / 255.0;
                 addw3(&mut res[0], l0, sp);
-                let df = ((dot(&self.normals, &t) / -sw).max(0.0) as f32).powi(2) * lv.s_diff / 255.0;
+                let mut cos = (dot(&self.normals, &t) / -sw) as f32;
+                if wrap > 0.0 {
+                    cos = (cos + wrap) / (1.0 + wrap);
+                }
+                let df = cos.max(0.0).powi(2) * lv.s_diff / 255.0;
                 addw3(&mut res[1], l0, df);
             }
             self.hs_vecs[i] = saved[i];
@@ -2026,9 +2052,10 @@ impl<'a, 'c> Tracer<'a, 'c> {
                 let (sp, df) = (m.specular(first3(o[0]), cosv), m.diffuse(first3(o[1]), cosv));
                 o[0] = [sp[0], sp[1], sp[2], o[0][3]];
                 o[1] = [df[0], df[1], df[2], o[1][3]];
-                if m.glow > 0.0 {
+                let shine = lv.emission_at(&cr, lv.s_col_zmul * (self.mzz * sw + p.zz_stmit_dif) as f32);
+                if shine > 0.0 {
                     // the surface's own light
-                    self.total_light = add3(self.total_light, mul3(sc3(df, m.glow), t_absorb));
+                    self.total_light = add3(self.total_light, mul3(sc3(df, shine), t_absorb));
                 }
             }
             obj = o;
@@ -2115,7 +2142,10 @@ impl<'a, 'c> Tracer<'a, 'c> {
         } else {
             self.last_difs
         };
-        let light_sd = self.calc_phong_light(&reflect).await;
+        // subsurface scattering (0..1) of the surface
+        let sss = if cr.is_ground() { 0.0 } else { lv.subsurface_at(&cr, lv.s_col_zmul * (self.mzz * sw + p.zz_stmit_dif) as f32) };
+        let sss_depth = lv.material.map_or(0.0, |m| m.depth() as f64 * p.width as f64 * sw);
+        let light_sd = self.calc_phong_light(&reflect, 0.5 * sss).await;
         let mut d2 = 1f32;
         let d3v;
         let mut d4 = 0f32;
@@ -2208,6 +2238,13 @@ impl<'a, 'c> Tracer<'a, 'c> {
         let spec = mul3(sc3(spe_col, (0.25 + d3v) * 0.8), light_sd[0]);
         let diff = mul3(sc3(first3(obj[1]), d2), light_sd[1]);
         self.total_light = add3(self.total_light, mul3(add3(spec, diff), t_absorb));
+        // subsurface scattering: the lamps' light through the material
+        if sss > 0.0 {
+            let n = normalize(self.normals);
+            let l = self.sss_direct(cc, n, &dir, sss, first3(obj[1]), sss_depth, h.ms_de_stop).await;
+            self.total_light = add3(self.total_light, mul3(l, t_absorb));
+            self.pos = cc;
+        }
         if d1 > 1.0 {
             t_absorb = sc3(t_absorb, 1.0 / d1);
         }
@@ -2286,6 +2323,26 @@ impl<'a, 'c> Tracer<'a, 'c> {
             self.calc_amb_shadow = true;
             let w = sc3(first3(obj[1]), d2);
             self.calc_ray(zz, nv, mul3(t_absorb, w), rit, false).await;
+            // subsurface scattering: a second bounce, into the material
+            // (mirrored to the inside), out on the far side weakened and
+            // tinted, and on from there; on top of the bounce off the
+            // surface, as in the painting, with half the amount of its
+            // light at most (drawn with the chance q, weighted by 1/q)
+            let q = (0.5 * sss) as f64;
+            if q > 0.0 && self.rand() < q {
+                let n = normalize(nvec);
+                let into = sub(nv, scale(n, 2.0 * dot(&nv, &n)));
+                let reach = crate::subsurface::REACH * sss_depth / sw;
+                let thick = self.sss_thickness(cc, n, into, reach, h.ms_de_stop).await;
+                if thick < reach {
+                    let tint = crate::subsurface::tint(first3(obj[1]));
+                    let tr: S3 = std::array::from_fn(|ch| (-(thick * sw / (sss_depth * tint[ch] as f64)) as f32).exp());
+                    self.pos = add(add(cc, scale(n, -2.0 * sw)), scale(into, thick + 2.0));
+                    let w = sc3(mul3(tr, w), sss / q as f32 * 0.5);
+                    self.calc_amb_shadow = true;
+                    self.calc_ray(zz, into, mul3(t_absorb, w), rit, false).await;
+                }
+            }
         }
         None
     }
@@ -2944,7 +3001,7 @@ impl McCheckpoint {
         img.passes = p;
         img.seconds = self.store.value("seconds").and_then(|v| v.parse().ok()).unwrap_or(0.0);
         img.seed_salt = self.store.value("seed_salt").and_then(|v| v.parse().ok()).unwrap_or(0);
-        *self.partial.lock().unwrap() = (!rows.is_empty()).then_some((done, rows));
+        *self.partial.locked() = (!rows.is_empty()).then_some((done, rows));
         true
     }
 
@@ -2953,7 +3010,7 @@ impl McCheckpoint {
     /// show while the pass goes on.
     pub fn with_partial(&self, img: &McImage) -> McImage {
         let mut out = img.clone();
-        if let Some((_, rows)) = self.partial.lock().unwrap().as_ref() {
+        if let Some((_, rows)) = self.partial.locked().as_ref() {
             for (y, recs) in rows {
                 out.recs[y * img.width..(y + 1) * img.width].copy_from_slice(recs);
             }
@@ -2963,7 +3020,7 @@ impl McCheckpoint {
 
     /// The rows of the pass under way it had (see [`McCheckpoint::restore`]).
     pub fn partial_rows(&self) -> usize {
-        self.partial.lock().unwrap().as_ref().map_or(0, |(_, r)| r.len())
+        self.partial.locked().as_ref().map_or(0, |(_, r)| r.len())
     }
 
     fn put_row(&self, gen: u32, y: usize, recs: &[McRecord]) {
@@ -3002,7 +3059,7 @@ pub fn pass_with(
     let Some(ck) = ck.filter(|c| (c.width, c.height) == (img.width, img.height)) else {
         return pass_inner(sc, img, threads, progress, cancel, rows, None, start);
     };
-    let partial = ck.partial.lock().unwrap().take();
+    let partial = ck.partial.locked().take();
     let gen = img.passes + 1;
     let sink = |y: usize, recs: &[McRecord]| {
         ck.put_row(gen, y, recs);
@@ -3084,13 +3141,13 @@ fn pass_inner(
                 format!("{sc:?}").hash(&mut h);
                 h.finish()
             };
-            let last = LAST.lock().unwrap().as_ref().filter(|(k, _)| *k == key).map(|(_, m)| m.clone());
+            let last = LAST.locked().as_ref().filter(|(k, _)| *k == key).map(|(_, m)| m.clone());
             p.vol = Some(match last {
                 Some(m) => m,
                 None => {
                     let hs_len = sc.shadows.map(|h| h.max_len_mul).unwrap_or(1.0);
                     let m = std::sync::Arc::new(crate::vollight::build(&p, sc.stereo_mid(), ln, positional, l.lights[vp.light].amplitude, vp, hs_len, threads));
-                    *LAST.lock().unwrap() = Some((key, m.clone()));
+                    *LAST.locked() = Some((key, m.clone()));
                     m
                 }
             });
@@ -3199,7 +3256,7 @@ fn pass_inner(
         let pa = PassArgs { snap, skip_nonzero, avrg_vari, avrg_rcount, max_new, pass_nr: pass_nr as u32 };
         match pass_gpu(ctx, img, threads, &pa, progress, wt, cancel, rows, &skipped, done.load(std::sync::atomic::Ordering::Relaxed)) {
             Ok(status) => {
-                *MC_STATUS.lock().unwrap() = status;
+                *MC_STATUS.locked() = status;
                 img.seconds += t0.elapsed().as_secs_f64();
                 if cancel() {
                     return Err("cancelled".into());
@@ -3212,7 +3269,7 @@ fn pass_inner(
             Err(e) => crate::elog!("Monte Carlo on the GPU failed, calculated on the CPU: {e}"),
         }
     }
-    *MC_STATUS.lock().unwrap() = "CPU".into();
+    *MC_STATUS.locked() = "CPU".into();
     std::thread::scope(|s| {
         let mut per: Vec<Vec<(usize, &mut [McRecord])>> = (0..threads).map(|_| Vec::new()).collect();
         for (y, row) in img.recs.chunks_mut(w).enumerate().filter(|(y, _)| !skipped(*y)) {
@@ -3265,7 +3322,7 @@ static MC_STATUS: std::sync::Mutex<String> = std::sync::Mutex::new(String::new()
 
 /// Where the last pass was calculated.
 pub fn last_status() -> String {
-    MC_STATUS.lock().unwrap().clone()
+    MC_STATUS.locked().clone()
 }
 
 /// The per-pass values of [`Tracer::pixel`].
@@ -3311,7 +3368,7 @@ impl SharedRound {
         use std::sync::atomic::Ordering;
         const PIECE: usize = 16;
         let piece = {
-            let mut st = self.share.state.lock().unwrap();
+            let mut st = self.share.state.locked();
             let lo = st.1.saturating_sub(PIECE).max(st.0);
             let r = lo..st.1;
             st.1 = lo;
@@ -3326,7 +3383,7 @@ impl SharedRound {
             return true;
         }
         if self.published.load(Ordering::SeqCst) {
-            let i = self.left.lock().unwrap().pop();
+            let i = self.left.locked().pop();
             if let Some(i) = i {
                 let _ = self.cpu_res[i].set(m.run(&self.reqs[i]));
                 return true;
@@ -3338,8 +3395,8 @@ impl SharedRound {
     /// There may be something to take
     fn open(&self) -> bool {
         use std::sync::atomic::Ordering;
-        let st = self.share.state.lock().unwrap();
-        st.0 < st.1 || !self.published.load(Ordering::SeqCst) || !self.left.lock().unwrap().is_empty()
+        let st = self.share.state.locked();
+        st.0 < st.1 || !self.published.load(Ordering::SeqCst) || !self.left.locked().is_empty()
     }
 }
 
@@ -3719,7 +3776,7 @@ fn pass_gpu(
                                     for r in &replies {
                                         let _ = r.send(ToWorker::Quit);
                                     }
-                                    *failed.lock().unwrap() = Some("cancelled".into());
+                                    *failed.locked() = Some("cancelled".into());
                                     break 'pass;
                                 }
                                 if debug && tw.elapsed().as_secs() >= 5 && !stalled {
@@ -3771,7 +3828,7 @@ fn pass_gpu(
                     // the rest of the pass on the CPU (this batch: the
                     // threads march what the card did not)
                     if e == "cancelled" {
-                        *failed.lock().unwrap() = Some(e);
+                        *failed.locked() = Some(e);
                     } else {
                         crate::elog!("Monte Carlo on the GPU failed, calculated on the CPU: {e}");
                     }
@@ -3782,7 +3839,7 @@ fn pass_gpu(
             // what the card did not finish: its own part it gave up, or
             // all of it when it failed; nothing more for the helpers
             let meet = {
-                let mut st = sr.share.state.lock().unwrap();
+                let mut st = sr.share.state.locked();
                 st.0 = st.1;
                 st.1
             };
@@ -3790,7 +3847,7 @@ fn pass_gpu(
             if !on_card {
                 mine.extend(0..meet.min(total));
             }
-            *sr.left.lock().unwrap() = mine.clone();
+            *sr.left.locked() = mine.clone();
             sr.published.store(true, Ordering::SeqCst);
             while sr.help_piece(&mut main_march) {}
             // the pieces the threads took
@@ -3892,6 +3949,7 @@ pub fn paint(img: &McImage, mc: &McSettings, gamma: f32) -> Vec<u8> {
 pub fn paint_finished(img: &McImage, sc: &Scene) -> Vec<u8> {
     let mut rgb = paint(img, &sc.mc, sc.lighting.gamma);
     crate::finish::apply_rgb8(&mut rgb, img.width, img.height, sc.finish_for_camera().as_ref());
+    crate::droste::apply_rgb8(&mut rgb, img.width, img.height, sc.droste_for_camera().as_ref());
     rgb
 }
 
@@ -4036,7 +4094,7 @@ fn hdr_sun(lv: &mut LightVals, m1: &Mat3, soft_radius: f64) {
     };
     let key = std::sync::Arc::as_ptr(&bg.map) as usize;
     let split = {
-        let mut last = LAST.lock().unwrap();
+        let mut last = LAST.locked();
         match last.as_ref().filter(|(k, _)| *k == key) {
             Some((_, s)) => s.clone(),
             None => {

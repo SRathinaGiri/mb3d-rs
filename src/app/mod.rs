@@ -5,6 +5,7 @@
 //! module has the equivalents of MB3D's `SetEditsFromHeader` (scene ->
 //! controls) and `MakeHeader` (controls -> scene).
 
+use crate::sync::Locked;
 pub mod ai_form;
 pub mod anim_form;
 pub mod anim_templates_form;
@@ -13,11 +14,13 @@ pub mod curves_form;
 pub mod engine;
 pub mod experimental_form;
 pub mod event_log;
+pub mod explain;
 pub mod eta;
 mod eta_model;
 pub mod file_preview;
 pub mod forms;
 pub mod formula_form;
+pub mod glow_form;
 pub mod hotkeys;
 pub mod ini;
 pub mod jit_form;
@@ -37,6 +40,14 @@ pub mod tools_forms;
 pub mod unfinished_form;
 pub mod history_form;
 pub mod log_form;
+pub mod share_form;
+pub mod formula_book_form;
+pub mod steps_form;
+pub mod bench_form;
+pub mod texture_form;
+pub mod droste_form;
+pub mod remote;
+pub mod scene_log;
 pub mod util;
 pub mod voxel_form;
 
@@ -48,7 +59,7 @@ use std::path::PathBuf;
 pub const FORMS: &[&str] = &[
     "Mand", "FormulaGUI", "LightAdjust", "PostProcessForm", "Navigator", "Animation", "AniPreviewWindow", "AniProcess",
     "BatchForm", "BRInfoWindow", "ColorOptionForm", "ColorPick", "FormulaParser", "IniDirsForm", "MapSequencesGUI",
-    "MonteCarloForm", "MutaGenGUI", "ParamValueEditGUI", "Swarm", "TextBox", "Tiling", "Unfinished", "History", "Log", "AiConnect", "Experimental", "AnimTemplates", "Splat", "uMapCalcWindow", "VisualThemesGUI",
+    "MonteCarloForm", "MutaGenGUI", "ParamValueEditGUI", "Swarm", "TextBox", "Tiling", "Unfinished", "History", "Log", "Share", "FormulaBook", "Steps", "Benchmark", "TextureExport", "Droste", "AiConnect", "Experimental", "GlowPoints", "AnimTemplates", "Splat", "uMapCalcWindow", "VisualThemesGUI",
     "VoxelExport", "ZBuf16BitGenUI", "Curves", "BulbTracer2UI", "HeightMapGenUI", "JITFormulaEditGUI", "MeshPreviewUI", "LanguageGUI", "HotkeysGUI",
 ];
 
@@ -57,12 +68,16 @@ pub const MAIN: &str = "Mand3DForm";
 pub struct Mb3d {
     /// the current parameters (`MHeader`)
     pub scene: Scene,
+    /// the windows of the program (not the dialogs made later): the
+    /// first ones of `Ui::forms`
+    pub program_forms: usize,
     /// the parameter name shown in the main window's caption
     pub title: String,
     pub eng: engine::Engine,
     pub ini: ini::Ini,
     pub main: main_form::State,
     pub formula: formula_form::State,
+    pub glow: glow_form::State,
     pub light: light_form::State,
     pub post: postpro_form::State,
     pub mapseq: small_forms::MapSeqState,
@@ -78,6 +93,14 @@ pub struct Mb3d {
     pub history: history_form::State,
     pub curves: curves_form::State,
     pub logview: log_form::State,
+    pub share: share_form::State,
+    pub book: formula_book_form::State,
+    pub steps: steps_form::State,
+    pub bench: bench_form::State,
+    pub texture: texture_form::State,
+    pub droste: droste_form::State,
+    pub remote: remote::State,
+    pub scene_log: scene_log::State,
     pub voxel: voxel_form::State,
     pub btracer: bulbtracer_form::State,
     pub splat: splat_form::State,
@@ -92,6 +115,17 @@ pub struct Mb3d {
 }
 
 impl Mb3d {
+    /// A line worth noticing: a warning, an error, or the end of a long job
+    /// (an animation, a big render's tile, a mesh, slices, splats) or a stop
+    /// (also of the picture's calculation): a line in the message memo ([`Mb3d::message`]) that also shows
+    /// a few seconds over the picture (the memo is small and far from where
+    /// the user clicked).  Routine lines (saved, done, loaded, copied) stay
+    /// in the memo only.
+    pub fn notify(&self, ui: &mut Ui, s: &str) {
+        self.message(ui, s);
+        main_form::toast(ui, s);
+    }
+
     /// MB3D's `OutMessage`: a line in the message memo of the main window.
     pub fn message(&self, ui: &mut Ui, s: &str) {
         if !s.trim().is_empty() {
@@ -145,7 +179,11 @@ impl Mb3d {
         let lower = name.to_ascii_lowercase();
         let is_m3i = lower.ends_with(".m3i");
         let text = String::from_utf8_lossy(&data);
-        let (sc, notes) = if lower.ends_with(".m3p") || is_m3i || text.contains("Mandelbulb3Dv") {
+        let (sc, notes) = if crate::mandelbulber::is_fract(&lower, &text) {
+            // a Mandelbulber settings file: what it shares with MB3D
+            let im = crate::mandelbulber::import(&text)?;
+            (im.scene, im.notes)
+        } else if lower.ends_with(".m3p") || is_m3i || text.contains("Mandelbulb3Dv") {
             let (raw, _) = crate::m3p::raw_from_bytes(data.clone(), is_m3i)?;
             let m = crate::m3p::parse(&raw)?;
             (m.scene, m.warnings)
@@ -160,6 +198,7 @@ impl Mb3d {
         self.eng.clear();
         main_form::history_kept(self);
         self.scene_to_forms(ui);
+        scene_log::opened(self, path);
         main_form::set_caption(self, ui);
         for n in self.notes.clone() {
             self.message(ui, &n);
@@ -167,16 +206,22 @@ impl Mb3d {
         if is_m3i {
             if let Some((w, h, g)) = crate::m3p::gbuffer_from_m3i(&data) {
                 if w == self.scene.width as usize && h == self.scene.height as usize {
-                    self.eng.set_gbuffer(&self.scene, g)?;
+                    let unfinished = self.eng.set_gbuffer(&self.scene, g)?;
                     // the finished picture kept with it ("Save image in
                     // m3i") is shown as it was, not painted again
                     // (FileHandling.pas:2309); a lighting change repaints
-                    if let Some((iw, ih, rgb)) = crate::m3p::image_from_m3i(&data) {
-                        if (iw, ih) == (w, h) {
-                            let mut o = self.eng.0.out.lock().unwrap();
+                    let kept = crate::m3p::image_from_m3i(&data).filter(|(iw, ih, _)| (*iw, *ih) == (w, h));
+                    match kept {
+                        Some((_, _, rgb)) => {
+                            let mut o = self.eng.0.out.locked();
                             o.rgb = Some(std::sync::Arc::new(rgb));
                             o.ver += 1;
                         }
+                        // without it the reflections, clouds and depth of
+                        // field follow in the background (the window does
+                        // not freeze for them, issue 32)
+                        None if unfinished => self.eng.start(engine::Job::Finish),
+                        None => {}
                     }
                 }
             }
@@ -192,6 +237,18 @@ pub fn forms_jit_open(app: &mut Mb3d, ui: &mut Ui, name: Option<String>) {
 
 impl App for Mb3d {
     fn event(&mut self, ui: &mut Ui, e: &Event) {
+        if let Ev::DialogResult(DialogResult::Color(Some(_))) = &e.ev {
+            let list: Vec<String> = ui.recent_colors.iter().map(|c| crate::vcl::dialogs::hex_color(*c)).collect();
+            self.ini.set_extra("RecentColors", &list.join(","));
+        }
+        if let Ev::DialogResult(DialogResult::File(Some(_)) | DialogResult::Files(_)) = &e.ev {
+            if let Some(d) = ui.dialog_dirs.get(&e.sender) {
+                let d = d.display().to_string();
+                if self.ini.get_extra(&format!("{}{}", ini::LAST_DIR, e.sender)) != Some(d.as_str()) {
+                    self.ini.set_extra(&format!("{}{}", ini::LAST_DIR, e.sender), &d);
+                }
+            }
+        }
         if let Ev::DialogResult(r) = &e.ev {
             // files dropped on the batch window go into its list
             // (BatchForm.pas WMDROPFILES), also while it calculates
@@ -205,6 +262,10 @@ impl App for Mb3d {
             }
         }
         if let Ev::Move = e.ev {
+            if ui.form_index(&e.form).is_some_and(|i| i < self.program_forms) && ini::remembers_position(&e.form) {
+                let f = ui.f(&e.form);
+                self.ini.set_extra(&format!("{}{}", ini::POS, e.form), &format!("{} {}", f.left, f.top));
+            }
             // (the windows sticking to the main window follow it; the
             // Animation window sticks when moved under it)
             match e.form.as_str() {
@@ -220,9 +281,17 @@ impl App for Mb3d {
             event_log::event(ui, &u);
         }
         event_log::event(ui, e);
+        // (the scene log compares the forms' scene once the user stops)
+        if matches!(
+            e.ev,
+            Ev::Click | Ev::DblClick | Ev::Change | Ev::Select | Ev::UpDown { .. } | Ev::Scroll | Ev::ColorChange | Ev::KeyUp { .. } | Ev::MouseUp { .. } | Ev::Wheel { .. } | Ev::DialogResult(_)
+        ) {
+            scene_log::touched(self);
+        }
         match e.form.as_str() {
             MAIN => main_form::event(self, ui, e),
             "FormulaGUIForm" => formula_form::event(self, ui, e),
+            "GlowFrm" => glow_form::event(self, ui, e),
             "LightAdjustForm" => light_form::event(self, ui, e),
             "PostProForm" => postpro_form::event(self, ui, e),
             "VisualThemesFrm" => small_forms::themes_event(self, ui, e),
@@ -232,6 +301,12 @@ impl App for Mb3d {
             "UnfinishedFrm" => unfinished_form::event(self, ui, e),
             "HistoryFrm" => history_form::event(self, ui, e),
             "LogFrm" => log_form::event(self, ui, e),
+            "ShareFrm" => share_form::event(self, ui, e),
+            "FormulaBookFrm" => formula_book_form::event(self, ui, e),
+            "StepsFrm" => steps_form::event(self, ui, e),
+            "BenchFrm" => bench_form::event(self, ui, e),
+            "TextureFrm" => texture_form::event(self, ui, e),
+            "DrosteFrm" => droste_form::event(self, ui, e),
             "AiConnectFrm" => ai_form::event(self, ui, e),
             "ExperimentalFrm" => experimental_form::event(self, ui, e),
             "AnimTemplatesFrm" => anim_templates_form::event(self, ui, e),
@@ -286,9 +361,15 @@ impl App for Mb3d {
         voxel_form::idle(self, ui);
         bulbtracer_form::idle(self, ui);
         splat_form::idle(self, ui);
+        glow_form::idle(self, ui);
         mutagen_form::idle(self, ui);
         meshview::idle(self, ui);
         file_preview::idle(self, ui);
+        steps_form::idle(self, ui);
+        bench_form::idle(self, ui);
+        droste_form::idle(self, ui);
+        remote::idle(self, ui);
+        scene_log::idle(self, ui);
         history_form::idle(self, ui);
         log_form::idle(self, ui);
     }
@@ -328,12 +409,15 @@ impl Mb3d {
             "voxel" => voxel_form::dialog(self, ui, what, r),
             "btracer" => bulbtracer_form::dialog(self, ui, what, r),
             "splat" => splat_form::dialog(self, ui, what, r),
+            "glow" => glow_form::dialog(self, ui, what, r),
             "mutagen" => mutagen_form::dialog(self, ui, what, r),
             "heightmap" => meshview::heightmap_dialog(self, ui, what, r),
             "jit" => jit_form::dialog(self, ui, what, r),
             "swarm" => swarm_form::dialog(self, ui, what, r),
             "unfinished" => unfinished_form::dialog(self, ui, what, r),
             "history" => history_form::dialog(self, ui, what, r),
+            "share" => share_form::dialog(self, ui, what, r),
+            "texture" => texture_form::dialog(self, ui, what, r),
             _ => {}
         }
     }
@@ -370,6 +454,8 @@ pub fn build(args: &[String]) -> Result<Option<(Ui, Mb3d)>, String> {
     // MB3D's folders: formulas and maps of the ini (next to the program)
     crate::formulas::add_formula_dir(ini.dir(ini::DIR_FORMULAS));
     crate::maps::add_map_dir(ini.dir(ini::DIR_MAPS));
+    // 360 pictures with the camera of a 360 camera (Facebook), unless off
+    crate::vr::set_camera_tag(ini.get_extra("Pano360CameraTag") != Some("0"));
     // the themes of the `Themes` folder next to the program
     crate::vcl::theme::check()?;
     let style = Style::from_name(ini.get("VisualTheme")).unwrap_or_default();
@@ -380,6 +466,16 @@ pub fn build(args: &[String]) -> Result<Option<(Ui, Mb3d)>, String> {
         }
     }
     let mut ui = Ui::new(style);
+    // the colour dialog's recent colours (RecentColors: hexadecimal, the newest first)
+    ui.recent_colors = ini
+        .get_extra("RecentColors")
+        .unwrap_or("")
+        .split(',')
+        .filter_map(crate::vcl::dialogs::parse_hex_color)
+        .take(crate::vcl::dialogs::RECENT_COLORS)
+        .collect();
+    // the folders the file dialogs were last left in (LastDir.<dialog>)
+    ui.dialog_dirs = ini::last_dirs(&ini);
     ui.set_ui_scale(scale_pct.clamp(50, 400) as f64 / 100.0);
     for f in FORMS {
         if let Err(e) = ui.add_form(forms::get(f)) {
@@ -387,14 +483,27 @@ pub fn build(args: &[String]) -> Result<Option<(Ui, Mb3d)>, String> {
         }
     }
     ui.main_form = ui.form_index(MAIN).ok_or("no main form")?;
+    // the windows open where the user left them (Pos.<window>, not in MB3D)
+    for f in ui.forms.iter_mut() {
+        if !ini::remembers_position(&f.name) {
+            continue;
+        }
+        if let Some((l, t)) = ini.get_extra(&format!("{}{}", ini::POS, f.name)).and_then(ini::position) {
+            (f.left, f.top) = (l, t);
+            f.position = "poDesigned".into();
+        }
+    }
+    let program_forms = ui.forms.len();
     let swarm = swarm_form::State::from_ini(&ini);
     let mut app = Mb3d {
+        program_forms,
         scene: Scene::preset("Integer Power")?,
         title: String::new(),
         eng: engine::Engine::new(),
         ini,
         main: main_form::State::default(),
         formula: formula_form::State::default(),
+        glow: glow_form::State::default(),
         light: light_form::State::default(),
         post: postpro_form::State::default(),
         mapseq: small_forms::MapSeqState::default(),
@@ -410,6 +519,14 @@ pub fn build(args: &[String]) -> Result<Option<(Ui, Mb3d)>, String> {
         history: Default::default(),
         curves: Default::default(),
         logview: Default::default(),
+        share: Default::default(),
+        book: Default::default(),
+        steps: Default::default(),
+        bench: Default::default(),
+        texture: Default::default(),
+        droste: Default::default(),
+        remote: Default::default(),
+        scene_log: Default::default(),
         voxel: voxel_form::State::default(),
         btracer: bulbtracer_form::State::default(),
         splat: splat_form::State::default(),

@@ -133,6 +133,7 @@ jaminan. Hal-hal berikut memungkinkan Anda memeriksa lebih jauh sendiri:
   | ![Tema visual pada 100 %](../img/themes_100.png) | ![Tema visual pada 150 %](../img/themes_150.png) |
 
   </details>
+* **Titik berpendar (eksperimental):** *Titik berpendar…* di tab Internal menggambar tampilan saat ini sebagai jutaan titik cahaya berpendar, bukan permukaan padat, juga sebagai pasangan stereo, di jendelanya sendiri (gambar utama tetap seperti semula). *Jejak orbit* menggambar titik-titik yang dikunjungi setiap orbit formula atau hibrida, sebuah Buddhabrot 3D; *cangkang berpendar dIFS* menggambar cangkang titik berpendar di sekitar bentuk dIFS. Ini bukan fractal flame (Apophysis, JWildFire). Di baris perintah: `mb3d orbit-trails` dan `mb3d glow-shell`. Kontribusi dari SRathinaGiri.
 * **Delapan tampilan** untuk jendela, semuanya file tema yang bisa Anda
   salin dan ubah: dua meniru tampilan MB3D, enam lainnya baru.
 
@@ -187,12 +188,17 @@ jaminan. Hal-hal berikut memungkinkan Anda memeriksa lebih jauh sendiri:
   sini atau di Mandelbulb3D, tanpa perlu konversi. (Render Monte Carlo
   menyimpan catatannya sendiri, `.m3c` dari sebuah pass ditulis dengan
   `--m3c`.)
+* **Posisi dan rotasi dalam berkas tersendiri**: *Simpan* dan *Muat* di panel Posisi dan Rotasi jendela utama menyimpan posisi (`.m3xyz`) atau rotasi (`.m3r`) tampilan dalam berkas teks kecil, untuk dibawa ke adegan lain; bagian lain adegan itu tidak berubah. Ide dari Geoffrey N. Barnes.
+* **Program lain dapat memakai mesinnya** (`mb3d serve`, eksperimental): program dalam bahasa apa pun menjalankan mb3d dan meminta gambar sebagai baris JSON: membuka berkas parameter atau formula, mengubah pengaturannya dan nilai milik formula, menghitung gambar beserta kedalamannya, dengan kemajuan dan penghentian. mb3d tetap berjalan di antara gambar, sehingga gambar berikutnya langsung dimulai, dan tetap luring. [docs/API.md](../API.md) menjelaskan permintaannya dan hal yang sama sebagai pustaka Rust. Modul untuk Python dan JavaScript serta pustaka C ada di [mb3d-bindings](https://github.com/thr32423/mb3d-bindings); semuanya dapat dicoba secara daring di sebuah [notebook](https://mybinder.org/v2/gh/thr32423/mb3d-bindings/main?urlpath=lab%2Ftree%2Fnotebook%2Fmb3d.ipynb), tanpa memasang apa pun.
+
+  <a href="../img/api_explorer.png"><img src="../img/api_explorer_small.png" width="300" alt="Halaman di peramban memutar fraktal yang dihitung mb3d di belakangnya"></a>
+
 * **Tombol pintas untuk jendela**: sebuah kombinasi tombol membawa jendela
   utama, Navigator, Animasi, Formula, Pencahayaan, Pascaproses, atau jendela
   Monte Carlo ke depan dari jendela mana pun (Ctrl+1 hingga Ctrl+7), dan
   Ctrl+W menutup jendela tempat Anda berada (di macOS Cmd). Atur sendiri di
   *Prefs > Tombol pintas*: klik sebuah kolom lalu tekan tombolnya, Backspace
-  menghapus tombol pintas.
+  menghapus tombol pintas. Di jendela utama Ctrl+O membuka parameter, Ctrl+S menyimpannya, Ctrl+Shift+S menyimpan gambar, F5 menghitung atau berhenti, dan Ctrl+Z / Ctrl+Y mundur dan maju melalui parameter yang telah dihitung.
 * **Antarmuka dalam bahasa Anda**: setiap teks jendela berasal dari file
   bahasa; dua belas bahasa disertakan, dan program menulis file untuk bahasa
   baru agar Anda terjemahkan.
@@ -524,6 +530,7 @@ jaminan. Hal-hal berikut memungkinkan Anda memeriksa lebih jauh sendiri:
   besar, gambar Monte Carlo, atau animasi bersama-sama. Lihat
   [Merender di beberapa komputer](#rendering-on-several-computers-the-swarm).
 * **Rumus dan peta komunitas**: 129 rumus dan 154 peta yang tidak ada di repositori resmi, dari paket Mandelbulb3D 1.99.37 yang ditawarkan Machina Infinitum sebagai unduhan gratis. Rumusnya dibuat oleh Edgar Malinovsky, gnj, DarkBeam (Luca GN), bugman, Aexion, Buddhi, pupukuusikko, Jos Leys, Knighty, trafassel, Nrx, Eiffie, Quasihedron, Inigo Quilez, Yannis Picart, Jotero dan lainnya yang berkasnya tidak menyebut pembuat; `M3Formulas/CREDITS-community.md` menyebut pembuat setiap rumus (`teapot.m3f` karya DarkBeam berlisensi CC BY-SA 3.0). Petanya dari koleksi DarkBeam, dengan ketentuannya (bebas dipakai, tidak boleh dijual tanpa diubah), dengan gambar yang dibagikan di DeviantArt oleh CmdrChaos, Fractales75, Nic022, dan UndeadAcademy; peta 3046–3048 karya Kronpano (`M3Maps/CREDITS-community.md`). 608 preset cahaya di `M3Lights` berasal dari paket yang sama; berkasnya tidak menyebut pembuat (`M3Lights/CREDITS-community.md`).
+* **Peta dari Geoffrey N. Barnes**: 61 peta (nomor 10001–13015) yang ia buat untuk mb3d-rs: tekstur warna tanpa sambungan, pola, labirin, cincin, dan sirkuit (`M3Maps/CREDITS-barnes.md`).
 * **Ide dari Mandelbulb3D SE**: Mandelbulb3D SE karya Glenn Olander, aplikasi macOS yang dibangun di atas mb3d-rs, memberi dua ide: memeriksa setiap shader kartu grafis dalam pengujian tanpa kartu grafis, dan tombol Berhenti yang langsung menghentikan pewarnaan gambar.
 * **Formula baru, PseudoKleinian:** "arsitektur Kleinian" berupa aula,
   lengkungan, dan bola sebagai satu formula dengan jarak tepatnya sendiri.
@@ -580,9 +587,11 @@ jaminan. Hal-hal berikut memungkinkan Anda memeriksa lebih jauh sendiri:
   dengan pengaturan stereo di tab itu dan menampilkannya berdampingan di
   jendela utama. Keduanya ditata untuk melihat secara paralel (gambar kiri
   di kiri); **Pratinjau cross-eyed** menukarnya untuk melihat secara
-  bersilang. Ini adalah pratinjau: pencahayaan dan warna
-  tidak bisa diubah setelahnya tanpa merender ulang, dan fitur ini tidak
-  bekerja dengan tile. Tombol untuk gambar satu mata tetap ada.
+  bersilang. Perubahan di jendela pencahayaan langsung
+  mengecat ulang kedua mata, tanpa merender ulang (pantulan dan kedalaman
+  bidang perlu render baru, begitu juga pasangan yang sangat besar); fitur
+  ini tidak bekerja dengan tile. **Simpan setelan stereo** menyimpan
+  Pratinjau cross-eyed dan ketiga jarak untuk awal program berikutnya. Tombol untuk gambar satu mata tetap ada.
   
   <a href="../img/stereo_pair.jpg"><img src="../img/stereo_pair.jpg" width="760" alt="Pasangan stereo Hydra karya Dainbramage, berdampingan untuk melihat secara paralel"></a>
 
@@ -863,6 +872,35 @@ jaminan. Hal-hal berikut memungkinkan Anda memeriksa lebih jauh sendiri:
   `glow = strength, radius, threshold`, `finish_contrast`,
   `finish_saturation`, `finish_warmth`, `vignette`, `chromatic`. Dalam render
   besar yang terdiri dari gambar tile terpisah, setiap tile berpendar sendiri.
+
+  </details>
+* **Efek Droste**: gambar diulang di dalam dirinya sendiri, seperti *Print Gallery* karya Escher, dengan spiral Escher atau sebagai salinan sepusat, dan zoom tanpa akhir bila fasenya dianimasikan.
+
+  <a href="../img/droste.jpg"><img src="../img/droste.jpg" width="760" alt="Contoh Dodeca Torus mix seperti dihitung, dan dengan efek Droste: fraktal berpilin ke dalam dirinya sendiri menuju tengah"></a>
+
+  <details><summary>Selengkapnya</summary>
+
+  Jendela Post processing, bagian *Finishing*, tombol *Efek Droste...*:
+  jendela menampilkan gambar yang dihitung dalam ukuran kecil dengan efeknya,
+  langsung. Centang *Ulangi gambar di dalam dirinya sendiri*, klik atau
+  seret pada pratinjau untuk menetapkan pusat, putar roda tetikus di atasnya
+  untuk jari-jari luar (dengan Shift jari-jari dalam), lalu *Lukis sekarang*
+  melukisnya dalam ukuran penuh. Cincin di antara kedua jari-jari adalah
+  satu-satunya bagian gambar yang dipertahankan: diulang ke arah pusat dan
+  ke luar, semakin kecil dan semakin besar. *Puntiran* 1 menyambung salinan
+  sepanjang spiral Escher, 0 memberi salinan sepusat; *pembauran* membaurkan
+  salinan bertetangga di tempat tepi dalam cincin bertemu tepi luarnya;
+  *fase* memperbesar satu langkah, dan gambar pada fase 1 sama dengan fase
+  0, sehingga animasi fase dari 0 ke 1 adalah zoom tanpa akhir yang mulus
+  dari satu gambar yang dihitung. Paling baik dengan objek di tengah gambar
+  atau pandangan ke dalam lubang; cakrawala yang melintasi cincin
+  memperlihatkan tepi salinan. Kunci adegan `droste = pusat x, pusat y,
+  jari-jari dalam, jari-jari luar` (bagian dari ukuran gambar, atau `off`),
+  `droste_twist`, `droste_phase`, `droste_blend`; disimpan bersama parameter
+  dan dibaurkan di antara bingkai kunci. Efek ini memerlukan seluruh gambar,
+  sehingga ubin Big Render dan tampilan Bulb Tracer tidak mendapatkannya;
+  panorama 360 tidak memilikinya. Matematikanya dari Bart de Smit dan Hendrik
+  Lenstra (2003), kendali filternya mengikuti Josh Sommers dan Tom Beddard.
 
   </details>
 * **Relief halus di permukaan**: kasar, batu (punggungan dan retakan), atau
@@ -1446,7 +1484,7 @@ animasi.
   perulangan yang lebih cepat atas formula-formula (di setiap sistem),
   render CPU dari 80 contoh file memakan waktu 20 % lebih sedikit daripada
   di v0.2.74 (hingga 60 % pada beberapa file), dengan gambar yang sama
-  hingga ke bit. Sebuah adegan hanya mempertahankan hybrid yang dikompilasi
+  hingga ke bit. Kedua bagian dari kombinasi DE dikompilasi, masing-masing sebagai fungsi sendiri (sebelumnya hanya yang pertama: dua objek berdampingan dirender hingga 27 % lebih cepat sejak v0.3.3). Sebuah adegan hanya mempertahankan hybrid yang dikompilasi
   jika hasil pengukurannya lebih cepat; `MB3D_NO_JIT=1` mematikannya. Di
   macOS fitur ini juga aktif, tetapi masih diuji di sana: `./jit_check.sh`
   di folder hasil ekstrak memeriksanya (skrip ini membandingkan

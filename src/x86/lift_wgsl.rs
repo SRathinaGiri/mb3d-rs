@@ -14,13 +14,12 @@
 //! the GPU); the x87 registers are an `f32` array.
 
 use super::lift::Analysis;
-use super::lift_emit::{dispatch_wgsl, structure_wgsl, Block, Jump, NO_FLAG};
+use super::lift::STACK_LOW;
+use super::lift_emit::{dispatch_wgsl, fop, region, structure_wgsl, Block, Jump, NO_FLAG};
 use super::*;
-use crate::custom::STACK_TOP;
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write;
 
-const STACK_LOW: u32 = BASE + 0x4000;
 
 /// How a cell is represented on the GPU.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -569,18 +568,6 @@ fn fist16(v: R) -> u32 {
 }
 "#;
 
-/// Region and byte offset as in `lift_emit` ('r' record from IT_BASE, 'v'
-/// variable buffer from its start, 's' stack from STACK_LOW).
-fn region(loc: super::lift::Loc) -> Option<(char, u32)> {
-    use super::lift::Loc;
-    match loc {
-        Loc::Field(o) => Some(('r', o)),
-        Loc::Var(o) => Some(('v', (o + crate::m3f::CONST_OFFSET as i32) as u32)),
-        Loc::Stack(o) => Some(('s', (STACK_TOP as i32 + o) as u32 - STACK_LOW)),
-        _ => None,
-    }
-}
-
 fn wmask(n: u32) -> String {
     if n >= 4 {
         "0xFFFFFFFFu".into()
@@ -602,6 +589,10 @@ struct Typed<'a> {
     written_vars: bool,
     /// the copy of the variable buffer in the constants (WgslFormula::dyn_var)
     dyn_var: Option<u32>,
+    /// the formula loads an x87 control word (fldcw): its rounding mode is
+    /// followed in a local `fcw` (Machine::round_int); without, the default
+    /// round to nearest even as before
+    cw: bool,
 }
 
 impl Typed<'_> {
@@ -708,6 +699,8 @@ impl Typed<'_> {
         Some(match kind {
             FKind::F64 => self.wr_f(r, v)?,
             FKind::F32 => self.wr_u(r, 4, &format!("bitcast<u32>(f32({v}))"))?,
+            FKind::I32 if self.cw => self.wr_u(r, 4, &format!("fist32({})", round_cw(v)))?,
+            FKind::I16 if self.cw => self.wr_u(r, 2, &format!("fist16({})", round_cw(v)))?,
             FKind::I32 => self.wr_u(r, 4, &format!("fist32({v})"))?,
             FKind::I16 => self.wr_u(r, 2, &format!("fist16({v})"))?,
             _ => return None,
@@ -715,15 +708,10 @@ impl Typed<'_> {
     }
 }
 
-fn fop(op: &FOp, a: &str, b: &str) -> String {
-    match op {
-        FOp::Add => format!("{a} + {b}"),
-        FOp::Mul => format!("{a} * {b}"),
-        FOp::Sub => format!("{a} - {b}"),
-        FOp::SubR => format!("{b} - {a}"),
-        FOp::Div => format!("{a} / {b}"),
-        FOp::DivR => format!("{b} / {a}"),
-    }
+/// `x` rounded by the rounding mode of the local control word `fcw`
+/// (`Machine::round_int`: nearest even, down, up, toward zero).
+fn round_cw(x: &str) -> String {
+    format!("select(select(select(round({x}), floor({x}), ((fcw >> 10u) & 3u) == 1u), ceil({x}), ((fcw >> 10u) & 3u) == 2u), trunc({x}), ((fcw >> 10u) & 3u) == 3u)")
 }
 
 fn rot(n: u8) -> String {
@@ -803,22 +791,10 @@ impl Prog {
         } else {
             None
         };
-        let tz = Typed { ty: &ty, cidx: &cidx, written_vars, dyn_var };
+        let cw = self.ops.iter().any(|o| matches!(o, Op::Gen(i, _, _) if matches!(**i, Ins::FldcwMem(_))));
+        let tz = Typed { ty: &ty, cidx: &cidx, written_vars, dyn_var, cw };
         let n = self.ops.len();
-        let mut start = vec![false; n + 1];
-        start[0] = true;
-        for (k, op) in self.ops.iter().enumerate() {
-            match op {
-                Op::Jcc { target, .. } | Op::Jmp(target) | Op::Call { target, .. } | Op::JccRot { target, .. } | Op::JmpRot { target, .. } | Op::CallRot { target, .. } => {
-                    start[*target as usize] = true;
-                    start[k + 1] = true;
-                }
-                Op::Ret(_) => start[k + 1] = true,
-                _ => {}
-            }
-        }
-        let mut keys: Vec<(usize, Vec<usize>)> = an.states.keys().filter(|(k, _)| start[*k]).cloned().collect();
-        keys.sort();
+        let (start, keys) = self.block_keys(&an);
         let ids: HashMap<(usize, Vec<usize>), usize> = keys.iter().enumerate().map(|(i, k)| (k.clone(), i)).collect();
         let id = |k: usize, cs: &[usize]| ids.get(&(k, cs.to_vec())).copied();
         // the blocks with their jumps as placeholders, then laid out as
@@ -859,6 +835,10 @@ impl Prog {
         let mut o = String::new();
         let _ = writeln!(o, "fn {name}(cb: u32) {{");
         let _ = writeln!(o, "    var f: array<R, 8>;");
+        if cw {
+            // the x87 control word (Machine::fcw at its reset value)
+            let _ = writeln!(o, "    var fcw = 0x037Fu;");
+        }
         for ((p, c), t) in &ty {
             let local = *p == 's' || (*p == 'v' && written_vars);
             if !local {
@@ -866,16 +846,10 @@ impl Prog {
             }
             // the stack cells xof the call (return address, PIteration3D, @w;
             // dIFS: the return address) start with the values the call pushes
-            let call_cells: Vec<(u32, u32)> = if difs {
-                vec![(STACK_TOP - 4, RETURN_SENTINEL)]
-            } else {
-                let x = crate::custom::IT_C1 - 32;
-                vec![(STACK_TOP - 12, RETURN_SENTINEL), (STACK_TOP - 8, crate::custom::IT_C1), (STACK_TOP - 4, x + 24)]
-            };
             let init = |part: char| -> String {
                 if *p == 's' && part != 'f' {
                     let a = STACK_LOW + c * 8 + if part == 'h' { 4 } else { 0 };
-                    if let Some((_, v)) = call_cells.iter().find(|(ca, _)| *ca == a) {
+                    if let Some(v) = super::lift::call_cell(a, difs) {
                         return format!("{v:#x}u");
                     }
                 }
@@ -925,7 +899,6 @@ impl Prog {
         cells.written_cells().any(|(p, _)| p == 'v')
     }
 
-    #[allow(clippy::too_many_arguments)]
     /// An x87 double access to a record field chosen by a small index
     /// (`Loc::FieldIdx`): a select chain / switch over the possible cells.
     fn wgsl_idx_op(&self, k: usize, cs: &[usize], an: &Analysis, t: &Typed) -> Option<String> {
@@ -1051,6 +1024,7 @@ impl Prog {
             Op::FSqrt(i) => format!("f[{0}] = sqrt(f[{0}]);", i & 7),
             Op::FSin(i) => format!("f[{0}] = r_sin(f[{0}]); fsw = fsw & ~0x0400u;", i & 7),
             Op::FCos(i) => format!("f[{0}] = r_cos(f[{0}]); fsw = fsw & ~0x0400u;", i & 7),
+            Op::FRndint(i) if t.cw => format!("f[{0}] = {1};", i & 7, round_cw(&format!("f[{}]", i & 7))),
             Op::FRndint(i) => format!("f[{0}] = round(f[{0}]);", i & 7),
             Op::FPrem { a, b, ieee } => format!(
                 "{{ let x = f[{0}]; let y = f[{1}]; let q = {2}; f[{0}] = x - q * y; let qi = u32(min(abs(q), 4294967000.0)); \
@@ -1066,6 +1040,12 @@ impl Prog {
             Op::FYl2x { x, y } => format!("f[{0}] = f[{0}] * r_log2(f[{1}]);", y & 7, x & 7),
             Op::FScale { a, s } => format!("f[{0}] = f[{0}] * r_exp2(trunc(f[{1}]));", a & 7, s & 7),
             Op::FCom { a, b } => format!("fsw = fcompare_cc(f[{}], f[{}]);", a & 7, b & 7),
+            Op::FCmov { cc, dst, src } => format!("if (cond({cc}u)) {{ f[{}] = f[{}]; }}", dst & 7, src & 7),
+            Op::FComi { a, b } => format!(
+                "{{ let x = f[{}]; let y = f[{}]; xof = false; xsf = false; xaf = false; if (x_isnan(x) || x_isnan(y)) {{ xzf = true; xpf = true; xcf = true; }} else {{ xzf = x == y; xpf = false; xcf = x < y; }} }}",
+                a & 7,
+                b & 7
+            ),
             Op::FComM { a, kind, mem } => format!("fsw = fcompare_cc(f[{}], {});", a & 7, t.fload(loc(mem)?, *kind)?),
             Op::FTst(a) => format!("fsw = fcompare_cc(f[{}], 0.0);", a & 7),
             Op::Fnstsw { mem: None, depth } => {
@@ -1293,6 +1273,14 @@ impl Prog {
                 let v = src(s, *size)?;
                 format!("{{ let v = {v}; {} }}", wr(dst, *size, "v")?)
             }
+            Ins::Movzx { reg, src: s, size } => format!("{{ rg[{reg}] = {}; }}", rd(s, *size)?),
+            Ins::Cmovcc { cc, reg, src: s } => format!("{{ let v = {}; if (cond({cc}u)) {{ rg[{reg}] = v; }} }}", rd(s, 4)?),
+            Ins::Setcc { cc, dst } => format!("{{ let v = select(0u, 1u, cond({cc}u)); {} }}", wr(dst, 1, "v")?),
+            // the x87 control word saved and loaded (the rounding mode of
+            // Delphi's Trunc / Floor)
+            Ins::FnstcwMem(mm) => t.wr_u(loc(mm)?, 2, if t.cw { "fcw" } else { "0x037Fu" })?,
+            Ins::FldcwMem(mm) => format!("fcw = {};", t.rd_u(loc(mm)?, 2)?),
+            Ins::Movsx { reg, src: s, size } => format!("{{ rg[{reg}] = bitcast<u32>(sign_ext({}, {size}u)); }}", rd(s, *size)?),
             Ins::Shift { op: Shift::Rcl, dst: Rm::Reg(r), cnt: Some(1), size: 4 } => {
                 format!("{{ let x = rg[{r}]; let out = ((x >> 31u) & 1u) == 1u; rg[{r}] = (x << 1u) | select(0u, 1u, xcf); xcf = out; }}")
             }

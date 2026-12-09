@@ -75,6 +75,13 @@ pub fn inidirs_event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
                 let d = app.ini.dirs[i].display().to_string();
                 ui.set_text(ID, &format!("Edit{}", i + 1), &d);
             }
+            // (a copy that keeps its files in its own folder)
+            ui.set_visible(ID, "Button15", crate::earlier::applies());
+        }
+        // the settings and files of an earlier copy (crate::earlier)
+        "Button15Click" => {
+            ui.hide(ID);
+            super::main_form::choose_earlier(app, ui);
         }
         "Button3Click" => {
             let t = ui.tag(ID, &e.sender).clamp(0, 12) as usize;
@@ -83,9 +90,17 @@ pub fn inidirs_event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
         }
         "Button1Click" => {
             let old_formulas = app.ini.dirs[super::ini::DIR_FORMULAS].clone();
+            let old_dirs = app.ini.dirs.clone();
             let old_lights = app.ini.dirs[super::ini::DIR_LIGHTS].clone();
             for i in 0..13 {
                 app.ini.dirs[i] = ui.text(ID, &format!("Edit{}", i + 1)).trim().into();
+            }
+            // the file dialogs open in the folders set here again (not in
+            // the folders they were left in)
+            if (0..13).any(|i| app.ini.dirs[i] != old_dirs[i]) {
+                app.ini.remove_extras(super::ini::LAST_DIR);
+                ui.dialog_dirs.clear();
+                app.main.last_dirs.clear();
             }
             let _ = app.ini.save();
             crate::formulas::add_formula_dir(app.ini.dir(super::ini::DIR_FORMULAS));
@@ -414,7 +429,7 @@ pub fn zbuf_dialog(app: &mut Mb3d, ui: &mut Ui, what: &str, r: &DialogResult) {
         };
         match res {
             Ok(()) => app.message(ui, &trf("@MB:Saved2", &[&p.display()])),
-            Err(e) => app.message(ui, &format!("{}: {e}", p.display())),
+            Err(e) => app.notify(ui, &format!("{}: {e}", p.display())),
         }
     }
 }

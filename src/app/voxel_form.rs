@@ -1,5 +1,6 @@
 //! The voxel export window (VoxelExport.pas): PNG slices of the object.
 
+use crate::sync::Locked;
 use crate::vcl::lang::{tr, trf};
 use super::eta::ItemsLeft;
 use super::util::{fts, fts_single, left_str, parse_float, pti, smooth_shown, Shown};
@@ -278,25 +279,21 @@ fn start_preview(app: &mut Mb3d, ui: &mut Ui) {
                         }
                     }
                 }
-                let mut sh = shared.lock().unwrap();
+                let mut sh = shared.locked();
                 sh.preview = Some(bmp.clone());
                 sh.preview_changed = true;
                 drop(sh);
-                if let Some(w) = &waker {
-                    w.wake();
-                }
+                super::util::wake(&waker);
             }
             Ok(())
         })();
-        let mut sh = shared.lock().unwrap();
+        let mut sh = shared.locked();
         if let Err(e) = r {
             sh.error = e;
         }
         sh.done = true;
         drop(sh);
-        if let Some(w) = &waker {
-            w.wake();
-        }
+        super::util::wake(&waker);
     });
 }
 
@@ -326,10 +323,8 @@ fn start_slices(app: &mut Mb3d, ui: &mut Ui) {
             // (a stopped export continues with the slices it has not written)
             let slice = |nr: u32, n: u32, on: Option<&[bool]>| {
                 if let Some(on) = on {
-                    shared.lock().unwrap().slice = Some((nr, n, on.to_vec()));
-                    if let Some(w) = &waker {
-                        w.wake();
-                    }
+                    shared.locked().slice = Some((nr, n, on.to_vec()));
+                    super::util::wake(&waker);
                 }
             };
             match crate::voxel::export_with(&sc, &vp, &dir, &name, threads, &slice, &|| stop.load(Ordering::Relaxed), crate::checkpoint::Policy::Continue) {
@@ -338,15 +333,13 @@ fn start_slices(app: &mut Mb3d, ui: &mut Ui) {
                 Err(e) => Err(e),
             }
         })();
-        let mut sh = shared.lock().unwrap();
+        let mut sh = shared.locked();
         if let Err(e) = r {
             sh.error = e;
         }
         sh.done = true;
         drop(sh);
-        if let Some(w) = &waker {
-            w.wake();
-        }
+        super::util::wake(&waker);
     });
 }
 
@@ -355,7 +348,7 @@ pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
         return;
     }
     let (slice, preview, done, err) = {
-        let mut sh = app.voxel.shared.lock().unwrap();
+        let mut sh = app.voxel.shared.locked();
         let pv = if sh.preview_changed {
             sh.preview_changed = false;
             sh.preview.clone()
@@ -385,7 +378,7 @@ pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
         ui.set_caption(F, "Label13", &slice_caption(nr, n, v.left_shown.map(|s| s.0)));
     }
     if !err.is_empty() {
-        app.message(ui, &err);
+        app.notify(ui, &err);
     }
     if done {
         let was = app.voxel.running;
@@ -394,7 +387,7 @@ pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
             super::main_form::enable_buttons(app, ui);
             ui.set_caption(F, "Label13", "");
             if err.is_empty() && !app.voxel.stop.load(Ordering::SeqCst) {
-                app.message(ui, &tr("@MB:FinishedRenderingSlices"));
+                app.notify(ui, &tr("@MB:FinishedRenderingSlices"));
             }
         } else {
             ui.set_caption(F, "Button5", &tr("@MB:CalculatePreview"));

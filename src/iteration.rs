@@ -26,6 +26,19 @@ pub struct HybridSlot {
     pub uncounted: bool,
     /// Use the analytic-DE variant of the formula (derivative in `w`).
     pub ade: bool,
+    /// Add `j` (the Julia constant in Julia mode) to x, y, z after each
+    /// step: the Menger formulas in Julia mode (not in MB3D, where Julia
+    /// mode leaves them alone), see [`HybridSlot::julia_adds`].
+    pub julia_add: bool,
+}
+
+impl HybridSlot {
+    /// Whether formula `f` gets the Julia constant added after its steps in
+    /// Julia mode: every Menger formula but the dIFS ones (shapes, not
+    /// iterations).
+    pub fn julia_adds(f: &Formula) -> bool {
+        f.name().to_ascii_lowercase().contains("menger") && f.de_option() < 20
+    }
 }
 
 /// How the iteration loop is evaluated (`mMandFunction`).
@@ -122,6 +135,134 @@ pub struct DirectSlots {
 }
 
 impl Iteration {
+    /// Follow the vectors visited by a normal formula iteration.
+    ///
+    /// This is the non-distance-estimator counterpart of [`Self::mand_function`]
+    /// for renderers which draw the orbit itself. `visit` is called after every
+    /// counted iteration with the new vector and its one-based iteration number.
+    /// The regular formula implementations and hybrid scheduling are used, so
+    /// custom formulas see the same iteration record as the surface renderer.
+    pub fn orbit(&mut self, mode: HybridMode, slots: &[HybridSlot], mut visit: impl FnMut([f64; 4], i32)) {
+        match mode {
+            HybridMode::Alt3D => {
+                let c = self.c;
+                self.j = if self.do_julia { self.ju } else { [c[0], c[1], c[2], self.j[3]] };
+                self.v = [c[0], c[1], c[2], 0.0];
+                self.rout = c[0] * c[0] + c[1] * c[1] + c[2] * c[2];
+                self.otrap = self.rout;
+                self.run_orbit(slots, false, &mut visit);
+            }
+            HybridMode::Alt4D => {
+                self.start_4d();
+                self.run_orbit(slots, true, &mut visit);
+            }
+            HybridMode::Ipol3D => {
+                self.ipol_start_3d();
+                self.v[3] = 0.0;
+                self.run_ipol_orbit(slots, false, &mut visit);
+            }
+            HybridMode::Ipol4D => {
+                self.start_4d();
+                self.run_ipol_orbit(slots, true, &mut visit);
+            }
+        }
+    }
+
+    /// Alternating-hybrid loop with an orbit observer. This deliberately uses
+    /// the ordinary formula calls rather than the whole-loop JIT: a compiled
+    /// loop has no point at which Rust can observe each intermediate vector.
+    fn run_orbit(&mut self, slots: &[HybridSlot], four_d: bool, visit: &mut impl FnMut([f64; 4], i32)) {
+        let mut n = self.start_from;
+        let mut left = slots[n].iterations.max(0);
+        self.it_result = 0;
+        self.first_it = 0;
+        let mut uncounted_guard = 0u32;
+        loop {
+            self.rold = self.rout;
+            let mut guard = 0;
+            while left <= 0 {
+                n += 1;
+                if n > self.end_to {
+                    n = self.repeat_from;
+                }
+                left = slots[n].iterations.max(0);
+                guard += 1;
+                if guard > 64 {
+                    return;
+                }
+            }
+            let slot = &slots[n];
+            self.call_slot(slots, n);
+            if slot.julia_add {
+                self.add_j();
+            }
+            left -= 1;
+            if slot.uncounted {
+                uncounted_guard += 1;
+                if uncounted_guard > 100_000 {
+                    return;
+                }
+                continue;
+            }
+            self.it_result += 1;
+            let [x, y, z, w] = if four_d { self.v } else { scalar_loads(&self.v) };
+            self.rout = if four_d { x * x + y * y + z * z + w * w } else { x * x + y * y + z * z };
+            self.otrap = self.otrap.min(self.rout);
+            visit(self.v, self.it_result);
+            if self.it_result >= self.max_it || self.rout > self.rstop {
+                return;
+            }
+        }
+    }
+
+    /// Interpolation-hybrid loop for [`Self::orbit`]. Derivatives are not
+    /// needed because the orbit renderer draws positions, not distances.
+    fn run_ipol_orbit(&mut self, slots: &[HybridSlot], four_d: bool, visit: &mut impl FnMut([f64; 4], i32)) {
+        let (s1, s2) = (self.ipol[0] as f64, self.ipol[1] as f64);
+        self.first_it = 0;
+        self.it_result = 0;
+        loop {
+            self.rold = self.rout;
+            let first_in = self.v;
+            self.call_slot(slots, 0);
+            if slots[0].julia_add {
+                self.add_j();
+            }
+            let first = scalar_loads(&self.v);
+            self.v = first_in;
+            self.call_slot(slots, 1);
+            if slots[1].julia_add {
+                self.add_j();
+            }
+            let second = scalar_loads(&self.v);
+            let len = |v: [f64; 4]| {
+                let mut q = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+                if four_d { q += v[3] * v[3]; }
+                q.sqrt()
+            };
+            let wanted = len(first) * s1 + len(second) * s2;
+            let mut v = [
+                first[0] * s1 + second[0] * s2,
+                first[1] * s1 + second[1] * s2,
+                first[2] * s1 + second[2] * s2,
+                first[3] * s1 + second[3] * s2,
+            ];
+            let got = len(v);
+            let scale = wanted / (got + 1e-40);
+            for x in v.iter_mut().take(if four_d { 4 } else { 3 }) {
+                *x *= scale;
+            }
+            self.v = v;
+            self.it_result += 1;
+            self.rout = wanted * wanted;
+            self.otrap = self.otrap.min(self.rout);
+            visit(self.v, self.it_result);
+            if self.it_result >= self.max_it || self.rout > self.rstop {
+                return;
+            }
+        }
+    }
+
     /// `CalcSmoothIterations`
     #[inline]
     fn calc_smooth_iterations(&mut self, n: usize) {
@@ -224,10 +365,14 @@ impl Iteration {
         if self.jit_off {
             return None;
         }
-        let h = self.emu.as_deref()?.jit.as_deref()?;
-        if h.four_d != four_d || h.start != self.start_from || h.end != self.end_to || h.repeat != self.repeat_from || h.slots != slots.len() || !crate::x86::NATIVE_ENABLED.load(Ordering::Relaxed) {
+        if !crate::x86::NATIVE_ENABLED.load(Ordering::Relaxed) {
             return None;
         }
+        // the loop of this slot range (the whole hybrid, or the part of a
+        // DE combination the iteration is switched to)
+        let h = self.emu.as_deref()?.jits.iter().find(|h| {
+            h.four_d == four_d && h.start == self.start_from && h.end == self.end_to && h.repeat == self.repeat_from && h.slots == slots.len()
+        })?;
         let f = h.f;
         let mut m = self.emu.take()?;
         let mut errs = 0u64;
@@ -271,6 +416,9 @@ impl Iteration {
             }
             let slot = &slots[n];
             call(self, n);
+            if slot.julia_add {
+                self.add_j();
+            }
             btmp -= 1;
             if slot.uncounted {
                 uncounted_guard += 1;
@@ -289,6 +437,14 @@ impl Iteration {
             if self.it_result >= self.max_it || self.rout > self.rstop {
                 return n;
             }
+        }
+    }
+
+    /// After a slot with `julia_add`: x, y, z += j (as `_addC`).
+    #[inline(always)]
+    fn add_j(&mut self) {
+        for k in 0..3 {
+            self.v[k] += self.j[k];
         }
     }
 
@@ -325,6 +481,9 @@ impl Iteration {
             let y1 = self.v;
             let dt = self.deriv1;
             self.call_slot(slots, 0);
+            if slots[0].julia_add {
+                self.add_j();
+            }
             let x1 = scalar_loads(&self.v);
             self.v = y1;
             let dd = self.deriv1;
@@ -332,6 +491,9 @@ impl Iteration {
                 self.deriv1 = dt;
             }
             self.call_slot(slots, 1);
+            if slots[1].julia_add {
+                self.add_j();
+            }
             let [x, y, z, w] = scalar_loads(&self.v);
             let (xx, yy) = if four_d {
                 ((x1[0] * x1[0] + x1[1] * x1[1] + x1[2] * x1[2] + x1[3] * x1[3]).sqrt(), (x * x + y * y + z * z + w * w).sqrt())
@@ -598,8 +760,14 @@ impl Iteration {
         // below (having changed nothing) when a formula sends it where the
         // compiled code does not go
         #[cfg(jit)]
-        let done = match m.difs_jit.as_deref() {
-            Some(h) if !self.jit_off && h.start == self.start_from && h.end == self.end_to && h.repeat == self.repeat_from && h.slots == slots.len() && crate::x86::NATIVE_ENABLED.load(Ordering::Relaxed) => {
+        let difs_jit = if self.jit_off || !crate::x86::NATIVE_ENABLED.load(Ordering::Relaxed) {
+            None
+        } else {
+            m.difs_jits.iter().find(|h| h.start == self.start_from && h.end == self.end_to && h.repeat == self.repeat_from && h.slots == slots.len()).cloned()
+        };
+        #[cfg(jit)]
+        let done = match difs_jit {
+            Some(h) => {
                 let f = h.f;
                 let mut out = crate::x86::clif_jit::DifsOut::default();
                 let cap = m.step_cap;

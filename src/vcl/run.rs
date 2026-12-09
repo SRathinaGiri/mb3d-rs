@@ -52,6 +52,8 @@ enum Nc {
     History,
     /// the log icon of the title bar
     Log,
+    /// the share icon of the title bar
+    Share,
     Button(i32),
     Border(ResizeDirection),
 }
@@ -74,6 +76,9 @@ struct Runner<A: App> {
     buttons: u8,
     /// wheel delta short of a notch (120), for the next event
     wheel_rest: i32,
+    /// the release of the click that the colour dialog's eyedropper took
+    /// goes to no control
+    eat_release: bool,
     /// the forms in the order they were last activated (the last on top)
     #[cfg(target_os = "windows")]
     activated: Vec<usize>,
@@ -132,6 +137,7 @@ pub fn run<A: App + 'static>(mut ui: Ui, app: A) -> Result<(), String> {
         look: None,
         buttons: 0,
         wheel_rest: 0,
+            eat_release: false,
         #[cfg(target_os = "windows")]
         activated: Vec::new(),
         #[cfg(target_os = "windows")]
@@ -313,6 +319,11 @@ impl<A: App> Runner<A> {
     /// Creates / closes windows for the forms' visibility and applies the
     /// size changes made by the program.
     fn sync(&mut self, el: &ActiveEventLoop) {
+        // (after the windows went below: none may be created again)
+        if self.ui.quit && self.wins.is_empty() {
+            el.exit();
+            return;
+        }
         if self.ctx.is_none() {
             self.ctx = softbuffer::Context::new(el.owned_display_handle()).ok();
         }
@@ -395,6 +406,10 @@ impl<A: App> Runner<A> {
             self.update_cursor(id);
         }
         if self.ui.quit {
+            // every window goes now: the program may wait for the graphics
+            // card after this, and must not leave windows standing
+            self.by_form.clear();
+            self.wins.clear();
             el.exit();
         }
     }
@@ -614,6 +629,9 @@ impl<A: App> Runner<A> {
             if !f.log_hint.is_empty() && f.log_rect.get().inset(-3).contains(x, y) {
                 return Nc::Log;
             }
+            if !f.share_hint.is_empty() && f.share_rect.get().inset(-3).contains(x, y) {
+                return Nc::Share;
+            }
             return Nc::Caption;
         }
         Nc::Client
@@ -634,7 +652,8 @@ impl<A: App> Runner<A> {
         let Some(w) = self.wins.get(&id) else { return };
         let f = &self.ui.forms[w.form];
         let icon = match w.nc {
-            Nc::Lang | Nc::History | Nc::Log => CursorIcon::Pointer,
+            _ if self.ui.eyedropper_active() => CursorIcon::Crosshair,
+            Nc::Lang | Nc::History | Nc::Log | Nc::Share => CursorIcon::Pointer,
             Nc::Border(d) => match d {
                 ResizeDirection::East | ResizeDirection::West => CursorIcon::EwResize,
                 ResizeDirection::North | ResizeDirection::South => CursorIcon::NsResize,
@@ -699,6 +718,7 @@ impl<A: App> Runner<A> {
             Nc::Lang => NC_LANG,
             Nc::History => NC_HISTORY,
             Nc::Log => NC_LOG,
+            Nc::Share => NC_SHARE,
             _ => -1,
         };
         if nh != f.nc_hot {
@@ -721,6 +741,8 @@ impl<A: App> Runner<A> {
                 Some(&f.history_hint)
             } else if nc == Nc::Log && !f.log_hint.is_empty() {
                 Some(&f.log_hint)
+            } else if nc == Nc::Share && !f.share_hint.is_empty() {
+                Some(&f.share_hint)
             } else if on_led {
                 Some(&f.led_hint)
             } else {
@@ -783,6 +805,20 @@ impl<A: App> Runner<A> {
         let fi = w.form;
         let (x, y) = w.cursor;
         let nc = w.nc;
+        // the colour dialog's eyedropper: a left click in any window takes
+        // the colour of its pixel (also in windows the dialog blocks)
+        if !pressed && std::mem::take(&mut self.eat_release) {
+            return;
+        }
+        if pressed && b == winit::event::MouseButton::Left && self.ui.eyedropper_active() {
+            let s = self.scale_of(w) as f32;
+            self.ui.eyedropper_pick(fi, x, y, s);
+            self.eat_release = true;
+            self.process();
+            self.redraw_dirty();
+            self.update_cursor(id);
+            return;
+        }
         if self.input_blocked(fi) {
             if pressed {
                 if let Some(m) = self.ui.modal_top() {
@@ -819,6 +855,14 @@ impl<A: App> Runner<A> {
                     // the program opens its History window
                     let name = self.ui.forms[fi].name.clone();
                     self.ui.post(&name, &name, "HistoryIconClick", Ev::Click);
+                    self.process();
+                    self.redraw_dirty();
+                    return;
+                }
+                Nc::Share if button == MouseButton::Left => {
+                    // the program opens its Share window
+                    let name = self.ui.forms[fi].name.clone();
+                    self.ui.post(&name, &name, "ShareIconClick", Ev::Click);
                     self.process();
                     self.redraw_dirty();
                     return;
@@ -895,6 +939,13 @@ impl<A: App> Runner<A> {
     fn key(&mut self, id: WindowId, ev: winit::event::KeyEvent) {
         let Some(w) = self.wins.get(&id) else { return };
         let fi = w.form;
+        // Esc ends the colour dialog's eyedropper (in any window)
+        if ev.state == ElementState::Pressed && self.ui.eyedropper_active() && ev.physical_key == PhysicalKey::Code(KeyCode::Escape) {
+            self.ui.eyedropper_cancel();
+            self.redraw_dirty();
+            self.update_cursor(id);
+            return;
+        }
         if self.input_blocked(fi) {
             return;
         }

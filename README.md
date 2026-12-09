@@ -7,7 +7,7 @@
 <!-- languages:end -->
 
 <!-- latest:start -->
-**Latest release: [v0.3.1](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.1)** (5 Nov 2026, 14:41 UTC) · [Download](#download) · [What's new](docs/UPDATES.md)
+**Latest release: [v0.3.26](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.26)** (9 Dec 2026, 07:36 UTC) · [Download](#download) · [What's new](docs/UPDATES.md)
 <!-- latest:end -->
 
 mb3d-rs is [Mandelbulb3D](https://github.com/thargor6/mb3d) (MB3D), the
@@ -127,6 +127,18 @@ you check further on your own:
   | ![Visual themes at 100 %](docs/img/themes_100.png) | ![Visual themes at 150 %](docs/img/themes_150.png) |
 
   </details>
+* **Glow points (experimental):** *Glow points…* on the Internal tab draws
+  the current view as millions of glowing points of light instead of a solid
+  surface, optionally as a stereo pair, in a window of its own (the main
+  picture stays as it is). *Orbit trails* draws the points that each orbit of
+  MB3D's own formula or hybrid visits while it iterates, a 3D Buddhabrot.
+  *dIFS glow shell* draws a glowing shell of points around a dIFS shape,
+  see-through, with soft depth or opaque. Both are random sampling: more
+  *Samples* give more detail and less noise, *Filter* sets how sharp the
+  points are and *Glow* the light around them. These are not fractal flames
+  (Apophysis, JWildFire): no chaos game, no variations. The same renderers
+  are available as `mb3d orbit-trails` and `mb3d glow-shell`. Contributed by
+  SRathinaGiri.
 * **Eight looks** for the windows, all of them theme files you can copy and
   change: two reproduce MB3D's looks, six are new.
 
@@ -180,11 +192,28 @@ you check further on your own:
   `data.bin` of an earlier version as a `.m3i`), and open it here or in
   Mandelbulb3D, no conversion needed. (Monte Carlo renders keep their
   own records, the `.m3c` of a pass is written with `--m3c`.)
+* **Position and rotation in files of their own**: *Save* and *Load* in the
+  main window's Position and Rotation panels keep the view's position
+  (`.m3xyz`) or rotation (`.m3r`) in a small text file, to bring it to
+  another scene; the rest of that scene stays as it is. An idea of Geoffrey N. Barnes.
+* **Other programs can use the engine** (`mb3d serve`, experimental): a
+  program in any language starts mb3d and asks it for pictures as lines of
+  JSON: open a parameter file or a formula, change its settings and a
+  formula's own values, render the picture with its depth, with progress
+  and stop. mb3d keeps running between pictures, so the next one starts at
+  once, and stays offline. [docs/API.md](docs/API.md) describes the
+  requests and the same as a Rust library. Modules for Python and
+  JavaScript and a C library are in [mb3d-bindings](https://github.com/thr32423/mb3d-bindings);
+  a [notebook](https://mybinder.org/v2/gh/thr32423/mb3d-bindings/main?urlpath=lab%2Ftree%2Fnotebook%2Fmb3d.ipynb)
+  lets you try them online, with nothing to install.
+
+  <a href="docs/img/api_explorer.png"><img src="docs/img/api_explorer_small.png" width="300" alt="A page in the browser turning a fractal that mb3d calculates behind it"></a>
+
 * **Hotkeys for the windows**: a key combination brings the main window,
   the Navigator, the Animation, Formulas, Lighting, Post processing or
   Monte Carlo window to the front from any window (Ctrl+1 to Ctrl+7), and
   Ctrl+W closes the window you are in (on macOS Cmd). Set your own under *Prefs > Hotkeys*: click a field and
-  press the keys, Backspace takes a hotkey away.
+  press the keys, Backspace takes a hotkey away. In the main window Ctrl+O opens parameters, Ctrl+S saves them, Ctrl+Shift+S saves the picture, F5 calculates or stops, and Ctrl+Z / Ctrl+Y step back and forward through the calculated parameters.
 * **The interface in your language**: every text of the windows comes
   from a language file; twelve languages ship, and the program writes the
   file of a new language for you to translate.
@@ -194,11 +223,13 @@ you check further on your own:
   The language badge at the right end of the main window's title bar
   shows the interface language (`EN`); a click opens the language window.
   A language is a text file in the `Languages` folder next to the program.
-  Shipped: English, Deutsch, Français, Italiano, Nederlands, Polski,
-  Kaszëbsczi, हिन्दी, 日本語, 한국어, 简体中文 and 繁體中文 (each with its flag; the
-  East Asian ones bring a subset of Noto Sans CJK for their characters,
-  Hindi brings Noto Sans Devanagari, whose joined letters and vowel signs
-  are set with the rustybuzz text shaper).
+  Shipped: English, Deutsch, Español, Français, Bahasa Indonesia, Italiano,
+  Nederlands, Polski, Português, Kaszëbsczi, العربية, اردو, हिन्दी, தமிழ், 日本語,
+  한국어, 简体中文 and 繁體中文 (each with its flag; the East Asian ones bring a
+  subset of Noto Sans CJK for their characters, Hindi brings Noto Sans
+  Devanagari and Tamil Noto Sans Tamil, whose joined letters and vowel
+  signs are set with the rustybuzz text shaper; Arabic and Urdu are written
+  right to left in Noto Sans Arabic).
   The translations were machine made and checked for structure, not by
   native speakers: corrections are welcome, each is one line of the file. To translate: type the name of your language and
   press *Create language file*; the program writes `Languages/<name>.lng`
@@ -515,6 +546,9 @@ you check further on your own:
   UndeadAcademy; maps 3046–3048 are by Kronpano
   (`M3Maps/CREDITS-community.md`). The 608 light presets in `M3Lights` come from the same package; their
   files name no maker (`M3Lights/CREDITS-community.md`).
+* **Maps by Geoffrey N. Barnes**: 61 maps (numbers 10001–13015) that he
+  made for mb3d-rs: seamless colour textures, patterns, mazes, rings and
+  circuits (`M3Maps/CREDITS-barnes.md`).
 * **Ideas from Mandelbulb3D SE**: Glenn Olander's Mandelbulb3D SE, a macOS
   app built on mb3d-rs, gave two ideas: checking every graphics card shader
   in the tests without a graphics card, and Stop ending the painting of a
@@ -569,10 +603,12 @@ you check further on your own:
   **Stereo ▸ Render stereo pair** renders the left and then the right eye
   image with the tab's stereo settings and shows them side by side in the
   main window. They are placed for parallel viewing (left image on the
-  left); **Cross-eyed preview** swaps them for cross-eyed viewing. It is a
-  preview: lighting and colours
-  cannot be changed afterwards without rendering again, and it does not
-  work with tiles. The buttons for the single eye images are still there.
+  left); **Cross-eyed preview** swaps them for cross-eyed viewing. A change
+  in the Lighting window repaints both eyes at once, without rendering
+  again (reflections and depth of field need a new render, and so does a
+  very big pair); it does not work with tiles. **Save stereo settings**
+  keeps Cross-eyed preview and the three distances for the next program
+  start. The buttons for the single eye images are still there.
   
   <a href="docs/img/stereo_pair.jpg"><img src="docs/img/stereo_pair.jpg" width="760" alt="A stereo pair of Dainbramage's Hydra, side by side for parallel viewing"></a>
 
@@ -612,10 +648,22 @@ you check further on your own:
   Protocol): ask Claude's desktop app or Claude Code in plain words, or by
   voice through the assistant, to describe, change and render your
   parameter files, breed variations or render what you worked on last;
-  the assistant sees the pictures and can adjust them. The **AI** button
+  the assistant sees the pictures and can adjust them. It also sees the
+  scene open in the program, with settings you changed but did not
+  calculate yet, and can change it there. Its picture in the chat has the
+  program's settings in tabs, linked both ways with the open window. Ask
+  it for a Monte Carlo render, a turntable or a flight as a GIF or video,
+  or to save a picture or scene where you want it. It can also write a
+  new formula and test it, turn a picture into a height or colour map,
+  export the object as a 3D mesh, voxel slices or a depth map, render a
+  whole folder with the same changes, and make keyframe animations that
+  open in the Animation window. A long job stops when you stop it in the
+  assistant's app. The **AI** button
   on the Prefs tab connects it with a click (or `mb3d mcp --setup`). mb3d stays offline (the assistant's app starts it on your
-  computer), writes only into the `AI` folder and never deletes anything;
-  pictures above 4K need your agreement.
+  computer) and never deletes anything. It writes into the `AI` folder;
+  only a formula or map you ask it to install, or a file you ask it to
+  save elsewhere, goes outside it. Pictures above 4K and other large jobs
+  need your agreement.
 * **A log of everything** behind the page icon of the title bar: every
   click, setting and typed value, every calculation with its stages and
   times, files opened and saved, windows, messages, warnings and errors,
@@ -807,6 +855,37 @@ you check further on your own:
   colour and reflection. Also in Monte Carlo.
 
   </details>
+* **Shining colours and light through thin parts**: any palette colour
+  can shine and light the surfaces around it, and light can pass through
+  the thin parts of the fractal, as through wax, leaves or skin.
+
+  <a href="docs/img/emission.jpg"><img src="docs/img/emission.jpg" width="300" alt="A dim bulb, then the same bulb with its first palette colour shining and lighting the parts around it"></a>
+
+  <details><summary>Read more</summary>
+
+  Post processing window, section *Material*:
+
+  **Emission** (ten numbers, one per palette colour): where the surface
+  has that colour it shines in it, and with *Light rays* above 0 it lights
+  what is around it, also in gaps and behind other parts. The idea of
+  shining palette colours comes from Glenn Olander's Mandelbulb3D SE.
+  Left without, right with the first colour at 0.5:
+
+  <a href="docs/img/emission.jpg"><img src="docs/img/emission.jpg" width="760" alt="A dim bulb, then the same bulb with its first palette colour shining and lighting the parts around it"></a>
+
+  **Subsurface** (ten numbers, one per palette colour) and **Depth**: light
+  goes into the surface and comes out on the other side of thin parts,
+  tinted by their colour; the depth says how far it gets. A bulb lit from
+  behind, left without, right with subsurface 1 and depth 0.12:
+
+  <a href="docs/img/subsurface.jpg"><img src="docs/img/subsurface.jpg" width="760" alt="A bulb lit from behind, dark, then with its thin edges glowing where the light comes through"></a>
+
+  Both work in the painting, on the graphics card and in Monte Carlo. With
+  both at 0 the pictures are exactly as before. Details:
+  [TECHNICAL.md](docs/TECHNICAL.md#emission-parts-of-the-surface-as-light-sources),
+  [subsurface](docs/TECHNICAL.md#subsurface-scattering-light-through-the-material).
+
+  </details>
 * **Two fractals in one scene** (an idea from Mandelbulber): with a DE
   combination, the second hybrid part can stand apart from the first,
   moved, turned and scaled, combined as union, intersection or cut.
@@ -860,6 +939,38 @@ you check further on your own:
   `glow = strength, radius, threshold`, `finish_contrast`,
   `finish_saturation`, `finish_warmth`, `vignette`, `chromatic`. In a big
   render made of separate tile pictures each tile glows on its own.
+
+  </details>
+* **The Droste effect**: the picture repeated in itself, as in Escher's
+  *Print Gallery*, with Escher's spiral or as concentric copies, and an
+  endless zoom when the phase is animated.
+
+  <a href="docs/img/droste.jpg"><img src="docs/img/droste.jpg" width="760" alt="The Dodeca Torus mix example as calculated, and with the Droste effect: the fractal spirals into itself towards the middle"></a>
+
+  <details><summary>Read more</summary>
+
+  Post processing window, section *Finishing*, button *Droste effect...*:
+  the window shows the calculated picture at a reduced size with the
+  effect, live. Tick *Repeat the picture in itself*, click or drag on the
+  preview to set the centre, turn the mouse wheel over it for the outer
+  radius (with Shift the inner one), then *Paint now* paints it at full
+  size. The ring between the two radii is the only part of the picture
+  kept: it is repeated towards the centre and outwards, ever smaller and
+  ever larger. A *twist* of 1 joins the copies along Escher's spiral, 0
+  gives concentric copies; the *crossfade* blends neighbouring copies
+  where the ring's inner edge meets its outer one; the *phase* zooms
+  through one step, and the picture at phase 1 is the one at phase 0, so
+  an animation of the phase from 0 to 1 is a seamless endless zoom made
+  from one calculated picture. It works best with an object in the
+  middle of the picture or a view into a hole; a horizon through the ring
+  shows the copies' edges. Scene keys `droste = centre x, centre y, inner
+  radius, outer radius` (parts of the picture's size, or `off`),
+  `droste_twist`, `droste_phase`, `droste_blend`; they are saved with the
+  parameters and blended between keyframes. The effect needs the whole
+  picture, so the tiles of a big render and the Bulb Tracer's views do not
+  get it; a 360 panorama has none. The mathematics is Bart de Smit's and
+  Hendrik Lenstra's (2003), the filter's controls follow Josh Sommers's
+  and Tom Beddard's.
 
   </details>
 * **A fine relief on the surface**: rough, stone (ridges and cracks) or
@@ -1030,6 +1141,7 @@ Step-by-step guides are in the [wiki](https://github.com/thr32423/mb3d-rs/wiki):
 * [Lighting workflow](https://github.com/thr32423/mb3d-rs/wiki/Lighting-workflow): render plainly, then try out lights, shadows and reflections
 * [Swarm setup](https://github.com/thr32423/mb3d-rs/wiki/Swarm-setup): rendering on several computers through a shared folder
 * [Troubleshooting and FAQ](https://github.com/thr32423/mb3d-rs/wiki/Troubleshooting-and-FAQ): when something does not work as expected
+* [Twelve wishes of the Mandelbulb Maniacs group](docs/COMMUNITY_WISHES.md): 360 photos Facebook recognises, maps of any name, the colour picker's hex field and eyedropper, errors in plain words, the Share window, Mandelbulber settings files opening, the Formula book, step settings for the post passes and the noise doctor, background pictures 1:1, texture export, mesh export without flying parts and decimated, and the benchmark
 
 Every release with its changes: [the whole list](docs/UPDATES.md).
 
@@ -1408,7 +1520,10 @@ interrupted animation continues and several computers can share one.
   so that they hand their values on in the processor's registers.
   Together with a faster loop over the formulas (on every system), CPU
   renders of the 80 example files take 20 % less time than in v0.2.74
-  (up to 60 % in some), the pictures the same to the bit. A scene keeps the compiled hybrid only if it
+  (up to 60 % in some), the pictures the same to the bit. Both parts of a
+  DE combination are compiled, each as its own function (before only the
+  first: two objects side by side render up to 27 % faster since v0.3.3).
+  A scene keeps a compiled hybrid only if it
   measures faster; `MB3D_NO_JIT=1` switches it off. On macOS it is on
   too, but still being tested there: `./jit_check.sh` in the unpacked
   folder checks it (it compares
@@ -1448,58 +1563,50 @@ Each commit links to its full description and code on GitHub; the downloads
 of a release are on its page. Times are in UTC.
 
 <!-- updates:start -->
-### Not released yet
+### [v0.3.26](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.26) · 9 Dec 2026, 07:36 UTC
 
 | Commit | What it does |
 |---|---|
-| [`6edc999`](https://github.com/thr32423/mb3d-rs/commit/6edc99999c8bf59c4b49fa1c11585ab3d2a542d1) | README: Updates for v0.3.1 |
+| [`a77b67f`](https://github.com/thr32423/mb3d-rs/commit/a77b67ffb5ed0d90518d296d5f1c896ac0f21376) | Version number and release notes of this release |
+| [`d806631`](https://github.com/thr32423/mb3d-rs/commit/d806631d89fcc90096aea31f93b020edf250ddee) | Claude tools use the program's Maps and Formulas folders from the ini (a map number found the shipped map, issue 40); scene guide explains DE combination and mix |
+| [`adf7613`](https://github.com/thr32423/mb3d-rs/commit/adf76137c8a5a0d8a7ee269062e30abd973cf4ce) | README: Updates for v0.3.25 |
 
-### [v0.3.1](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.1) · 5 Nov 2026, 14:41 UTC
-
-| Commit | What it does |
-|---|---|
-| [`4e6b0a1`](https://github.com/thr32423/mb3d-rs/commit/4e6b0a1b34a22a2e24572a6e2b55a3103db8e98b) | Version number and release notes of this release |
-| [`31ab9bb`](https://github.com/thr32423/mb3d-rs/commit/31ab9bb590ed0565c3a8f583e558ce3bb0ecead9) | The malware scan rates the repository safe again: two math helpers of the formula compiler renamed (scanrepo.dev took their name for running code given as text and rated 0.2.100 dangerous, 70 of 100); tests/scanner_words.rs keeps such names out |
-| [`e3e7329`](https://github.com/thr32423/mb3d-rs/commit/e3e7329a76dd256923522e2e1ea512e341a11a29) | Animation templates in the README and its 16 translations: pictures of an orbit and a fly-through, the exact orbit, Start from, the fly-through's Stop, links to the videos attached to the v0.2.100 release; Rathinagiri S (SRathinaGiri) credited for the templates, 360 photos and 360 VR videos (#30) in every language and in the contributors' list; the four new labels in all 17 languages |
-| [`c2576e6`](https://github.com/thr32423/mb3d-rs/commit/c2576e69908aa6d4afcbdfd40cae8c398c4a5b3a) | Animation templates: an orbit from the last keyframe gives that keyframe the orbit's first one (the same camera and picture, the middle on the pivot the orbit's keyframes share): its first part interpolated two middles and left the circle |
-| [`b2e5cab`](https://github.com/thr32423/mb3d-rs/commit/b2e5cab64ff1ea11089d1db1e6c3784c1f046af3) | Animation templates after PR #30 (SRathinaGiri): an exact orbit, the pivot found from far away, the fly-through on a thread |
-| [`db62c70`](https://github.com/thr32423/mb3d-rs/commit/db62c70abea3d792448336810bbc5eef666430b7) | README: Updates for v0.2.100 |
-| [`06c37c0`](https://github.com/thr32423/mb3d-rs/commit/06c37c0c23b7fa3653422c143adcc73f056916f8) | Animation templates and 360 output: the 35 labels in all 17 languages, the CJK font subsets, the README and its 16 translations, TECHNICAL.md |
-| [`ad677c9`](https://github.com/thr32423/mb3d-rs/commit/ad677c96780ed3f723288f9697d693341b5bb58b) | 360 videos: Spherical Video V1 metadata as well as V2 |
-| [`0f15c52`](https://github.com/thr32423/mb3d-rs/commit/0f15c52339e20c0c945bbe39164ebc16a2fc874d) | Animation templates (360 degree orbit around any axis, fly-through), 360 degree photos, 360 degree VR animations mono and stereo |
-
-### [v0.2.100](https://github.com/thr32423/mb3d-rs/releases/tag/v0.2.100) · 5 Nov 2026, 13:32 UTC
+### [v0.3.25](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.25) · 8 Dec 2026, 08:42 UTC
 
 | Commit | What it does |
 |---|---|
-| [`3be6271`](https://github.com/thr32423/mb3d-rs/commit/3be62714775187a31307c4822472d7d48e3aaeeb) | Version number and release notes of this release |
-| [`f92c32e`](https://github.com/thr32423/mb3d-rs/commit/f92c32e21fa7acb7ba91f9ca855aa29a1d277634) | docs/WATER_EXAMPLES.md: a fourth scene, sunset at sea: a calm mirror sea under the evening sun with clouds to the horizon, the sun's path of light on the waves and a Mandelbulb in the water lit softly from the front; picture, settings and the parameters for From Clipboard |
-| [`f208049`](https://github.com/thr32423/mb3d-rs/commit/f208049507d4f1e6a6f960cfb22ed93cd93b110d) | Doc pictures: the cloud and water scenes rendered again (water layer, waves along the wind, clouds to the horizon) |
-| [`20a540a`](https://github.com/thr32423/mb3d-rs/commit/20a540a42ea53f68daa2046ec18ece21a6ea098f) | The sea meets the sky at the horizon: water beyond the end of the march (traced to the horizon, its depth past what the G-buffer holds) has the clouds in front of it as far as the open air's (above the clouds the sea showed through them in a blue band) and its mirror rays start at the exact point (blocks); the clouds far away fade into the sky's colour evenly (a cloud far away hides as much, its light is the sky's) where they thinned out within one row of pixels over the horizon and left a dark line of the background; a reflected ray into the open air sees clouds as far beyond its point as the camera's view; a grazing mirror ray off the water that a wave tilts downwards goes up off the next wave |
-| [`abc86b7`](https://github.com/thr32423/mb3d-rs/commit/abc86b7df8e26e019597628cc275430c5c9a7ac0) | Waves along the wind, clouds to the horizon, no line at the horizon of a camera over open water: the 16 waves' directions keep within a narrow spread to both sides of the wind (8 degrees for the longest to 30 for the shortest; some crossed it at up to 90 degrees to one side and made a pattern of diamonds, waves coming from left and right), lengths, heights and phases as before; the cloud layer reaches the horizon (a view ray that hits nothing looks 20 times the old distance into it) and fades into the haze with the distance (its density over 1 + (t / the old distance)^2), where it ended a little above the horizon with a hard edge and a clear strip under it (the clouds' shadows on surfaces keep the old reach); a ray rising from the water counts as leaving it within twice the march's stop distance there too (far away the march stops that high above the waves: a black line at the horizon). CLOUDS_WATER.md |
-| [`44bb585`](https://github.com/thr32423/mb3d-rs/commit/44bb585bc4f567390b170f6de83ac23c7222022b) | The water's mirror rays on the card too, and the Monte Carlo horizon: a ray rising from the water (water_layer::leaves_water) leaves the ground plane out on the CPU and on the card (a flag per task: the reflection tasks' word 23 bit 16, the Monte Carlo tasks' flags bit 5; ground_on() is off for it), so the water pixels' reflections go to the card again; Monte Carlo puts a primary ray's water hit where the trace from the eye meets the water, with its normal there (far away its march stopped above the waves and its mirror ray ended on them: a dark line at the horizon) |
-| [`a313d5d`](https://github.com/thr32423/mb3d-rs/commit/a313d5df16bd33dac543af4ce60ba83fb7a1b4f2) | Monte Carlo: the water between the eye and the start plane: a primary ray that meets the water in front of the start plane, or starts closer to it than the march's stop distance, starts a little above it (clear by the waves' distance estimate), where its march meets it, instead of a flat cut surface (a bright band across the bottom with a camera low over the water, and a line at its edge); a primary ray that the trace from the eye finds meeting no water takes a water hit of its march (far away, above the waves) for the open air. The trace of the water for any ray of the camera is calc::water_hit_ray; it tries its limit as its last point (a step past it left the water just before it unseen) |
-| [`1015838`](https://github.com/thr32423/mb3d-rs/commit/1015838a2d233dc39f84bdab0e00fa4bea84db2c) | The water as a ray tracer sees it (water_layer): the fractal is marched as in MB3D, the water of the ground plane is traced from the eye. MB3D's rays start on the start plane, in front of the eye: with the camera low over the water, the water between the eye and that plane was a cut surface without reflections (a dark band across the bottom), the march stopped above the waves far away (its stop distance grows) and left a dark line between the water and the sky, and a seam between the two. After the march (CPU or card) each pixel's ray is followed from the eye to the analytic surface of the waves (sphere tracing, a jump to the crests' height, bisection); where that lies in front of what the march found the pixel is water (its normal and depth where the march would have stopped), where the march found water the ray does not meet it is sky. The reflection pass starts the water in front of the start plane at the exact point (with the fractal's shadows there), and a ray rising from the water is not stopped by it again (it still meets the fractal), as a ray tracer's mirror ray; the water's rays are marched on the CPU. Transparent water, absorption, scattering, light shafts, the fractal's shadows and its mirror image work as before (tests/water.rs); scenes without water are unchanged; the lagoon and golden-hour examples differ by under 1 %, the lagoon 5 % slower. MB3D_NO_WATER_LAYER=1 switches it off; test |
-| [`b0d3330`](https://github.com/thr32423/mb3d-rs/commit/b0d33305b7d8c348f4f198ef0985836532889167) | Pascal formulas: SinCos gives the same bits compiled and in the closures on macOS too: the closures called f64::sin_cos, which LLVM turns into one __sincos_stret call on macOS whose sine can differ from sin alone in the last bit, while the compiled code called sin and cos; both now call one shared function jit::sin_cos (not inlined), the compiled code through two helpers (the CI test on the Apple Silicon runner failed on JITRealPowermy's z by one bit) |
-| [`b235df5`](https://github.com/thr32423/mb3d-rs/commit/b235df5703556a615db2b089b0cd45e9f45da397) | README: Updates for v0.2.99 |
-| [`61ad74f`](https://github.com/thr32423/mb3d-rs/commit/61ad74f6bd0562b3ef0047092d4838831dd6e3c4) | The shader checks of the tests do not ask the card about doubles at all: the macOS runner has a card (Metal) without doubles, so the double precision shaders of shaders_validate_without_a_card were refused there; scene_shader keeps the check (make_scene_shader builds the shader, the test calls it) |
+| [`3c6c535`](https://github.com/thr32423/mb3d-rs/commit/3c6c53508b6b69d1bb18922c05b41d5eeee3af2a) | Version number and release notes of this release |
+| [`790897c`](https://github.com/thr32423/mb3d-rs/commit/790897cfac5d22088e64771b38d016a075b5a70a) | Flame renamed Glow points: it draws the scene as glowing points, not fractal flames (no chaos game, no variations). Modes Orbit trails (3D Buddhabrot) and dIFS glow shell, commands mb3d orbit-trails and mb3d glow-shell; labels in all 18 languages, README and its translations |
+| [`8f9e40e`](https://github.com/thr32423/mb3d-rs/commit/8f9e40e921744387343a2f769ff5c4d519ee39c0) | Internal tab: buttons 2 px apart so Flame fits where the tab names take four rows (Español, Français, Polski, Tamil...) |
+| [`c22abae`](https://github.com/thr32423/mb3d-rs/commit/c22abae2cd7e046ad414cbf8be03caa80d3a6652) | Flame window texts in all 17 languages, fonts with their new characters |
+| [`ee052c8`](https://github.com/thr32423/mb3d-rs/commit/ee052c851df284729ffffd2b49561205bb1b5a46) | Flame: own preview picture, Stop and live progress, labels, button on the Internal tab |
+| [`31499b2`](https://github.com/thr32423/mb3d-rs/commit/31499b2499ff0ddeb9e8cd07c6c6d90540af89e1) | Remove temporary flame GUI workflow |
+| [`33a0c98`](https://github.com/thr32423/mb3d-rs/commit/33a0c980217e5526448ade3aa0e7849b61827c23) | Temporarily build Windows flame GUI |
+| [`0f3201e`](https://github.com/thr32423/mb3d-rs/commit/0f3201ec6aac3a05819f13c64d5aa8809b91f957) | Expose numeric flame detail and glow controls |
+| [`d96948d`](https://github.com/thr32423/mb3d-rs/commit/d96948d50bce5e36178a2a33c46ce89f7e4520e8) | Document flame renderers as experimental |
+| [`5eec415`](https://github.com/thr32423/mb3d-rs/commit/5eec4159384f176cc28ccaa36b111ed814321194) | Use zero for automatic flame thickness |
+| [`a9f70b4`](https://github.com/thr32423/mb3d-rs/commit/a9f70b43fc83f7cb225b0a429b1726b68cd96c13) | Keep soft density flames translucent |
+| [`d287caa`](https://github.com/thr32423/mb3d-rs/commit/d287caa36308da14819d350a8abbef5015c51bdf) | Sample density flames from visible surfaces |
+| [`f0b19c0`](https://github.com/thr32423/mb3d-rs/commit/f0b19c0201baa07eade9c5d5676d247d8cae3363) | Use solid depth and colours for density flames |
+| [`dbb6245`](https://github.com/thr32423/mb3d-rs/commit/dbb62450930281111591b1bb69c07b7bd23da878) | Add depth occlusion modes to density flames |
+| [`52b76e1`](https://github.com/thr32423/mb3d-rs/commit/52b76e12a4ecbb952b1760ceea5cca3c66511508) | Give stereo flames depth-aware perspective |
+| [`6d73de4`](https://github.com/thr32423/mb3d-rs/commit/6d73de45932938893af9a75562bd7f3c455d6f07) | Add stereo flame previews and fit toolbar button |
+| [`d392490`](https://github.com/thr32423/mb3d-rs/commit/d392490b9b37d0c94afcf54c2a97a062075eda21) | Add native flame rendering dialog |
+| [`e1b5693`](https://github.com/thr32423/mb3d-rs/commit/e1b5693679e10f4d415a98817211e2a6d0d7a7a7) | Add automatic flame tuning presets |
+| [`9de851b`](https://github.com/thr32423/mb3d-rs/commit/9de851b3ba25dd73a71d159e47facf89717ba8a3) | Optimize flame sampling and filtering |
+| [`c9e5150`](https://github.com/thr32423/mb3d-rs/commit/c9e515095ed787aa3797ad0f9058f329de46bb6c) | Add dIFS density flame renderer |
+| [`4bc0b33`](https://github.com/thr32423/mb3d-rs/commit/4bc0b3388ea0c1506ee57f028b28d3efd8308ce5) | Add native orbit flame renderer |
+| [`dcbf003`](https://github.com/thr32423/mb3d-rs/commit/dcbf003370614d50350b971b7a8d9bc24ee67b7b) | README: Updates for v0.3.24 |
 
-### [v0.2.99](https://github.com/thr32423/mb3d-rs/releases/tag/v0.2.99) · 5 Nov 2026, 06:11 UTC
+### [v0.3.24](https://github.com/thr32423/mb3d-rs/releases/tag/v0.3.24) · 7 Dec 2026, 20:03 UTC
 
 | Commit | What it does |
 |---|---|
-| [`6cf16cf`](https://github.com/thr32423/mb3d-rs/commit/6cf16cfeeb8ce15a84d2d68d448ad42e919f6928) | Version number and release notes of this release |
-| [`4b743bb`](https://github.com/thr32423/mb3d-rs/commit/4b743bbb31aaa50c542540e7ad9286dc8108b1c0) | The probe keeps a scene in single precision on the card up to 1.5 % mean colour difference (was 1.3 %): formulas just above the old limit (the Pascal JIT_RealPower at 1.48 %) ran in double precision, 3 times slower (2560x1920 on an RTX 2060: 5.2 s -> 1.6 s, the CPU alone 8.0 s) |
-| [`a9c697c`](https://github.com/thr32423/mb3d-rs/commit/a9c697ccd51f9bc5c99fcf048448bd29dfee6cd9) | The shader checks without a graphics card pass again: scene_shader asked the card whether it calculates in doubles before making a scene's double precision shader, so on the CI runners (no card) shaders_validate_without_a_card failed since 0.2.97 (42a4125 added the double shaders to it); without any card the shader is made, a card without doubles still refuses it |
-| [`a088fe4`](https://github.com/thr32423/mb3d-rs/commit/a088fe457ef9f313b4aa7d13d8b8da100a343a5b) | The Pascal formulas on the graphics card and in the compiled hybrid loop: jit_wgsl translates a formula's tree to a shader function with the interface of the lifted machine-code formulas (record cells, option values in the constants buffer, file constants and untouched locals folded in), single or double precision; gpu.rs builds Pascal slots with it (also mixed with other formulas, cell types unified). examples/pascalgpu: all 72 Pascal formulas agree with the closures on the card in both precisions. clif_jit::compile_hybrid puts Pascal formulas inline (their double fields as the loop's cells, the iteration count and first-iteration flag its variables), alone or mixed with machine-code and built-in formulas; results identical to the formulas called one by one (examples/pascalfused, test). Survey of the 72 alone at 1280x960: 40 on the card (35 single, 5 single finished in double), 13 in double precision (the probe), 3 fall back on single precision overflows, 12 are transforms (rendered in hybrids); e.g. JIT_EM_N_BoxBulb 14.3 s CPU -> 2.1 s card at 2560x1920. The folding moved from jit_pascal to jit.rs (shared) |
-| [`3e107e7`](https://github.com/thr32423/mb3d-rs/commit/3e107e74696005b58ad5549c4464ca0aec696f6b) | The Pascal formulas compiled with Cranelift: jit.rs parses a formula into a typed tree (the closures are made from it, results unchanged for all 72 Pascal formulas), jit_pascal compiles the tree for a scene's option values (the options and constants become constants and what depends only on them is computed at compile time, so a branch on an option disappears; integer powers with a known exponent, square roots, rounding, Min/Max inline; the closures' f64 representation kept, so the results are the closures' bit for bit apart from NaN payloads). CalcParams compiles the Pascal slots (cached by formula and values), the iteration calls the compiled function; MB3D_NO_JIT=1 keeps the closures. CPU renders 2560x1920: JIT_RealPower 25.4 s -> 8.0 s (as fast as the built-in Real Power), JIT_EM_Fld_StandartBulb 89.5 s -> 20.4 s. examples/pascalcheck compares the compiled code with the closures (and a saved checksum file); test with the community formulas and a formula using every kind of statement |
-| [`c30be88`](https://github.com/thr32423/mb3d-rs/commit/c30be88e084e7294b4f74a1f55826fd20debdb2c) | The community formulas run as compiled code: the 58 machine-code formulas of M3Formulas-community had no translation in src/x86/native and ran in the x86 interpreter, which also kept them out of the Cranelift loop; regenerated with m3f2rs over MB3D's M3Formulas plus the community folder (without M3Formulas-rs, as before). The 450 earlier functions are unchanged byte for byte; m3fcheck --translated: all 60 community machine-code formulas agree with the interpreter bit for bit; clifcheck (CANON_NAN): 50 compiled and identical. CPU renders 480x360 with the same pictures: MandelCup 17.1 s -> 1.6 s, SurfBox 2.0 s -> 0.4 s, CosinePow7 1.65 s -> 0.09 s |
-| [`35fdc08`](https://github.com/thr32423/mb3d-rs/commit/35fdc081bb194e9430e973c539178f7f5e5fa44e) | A window pulled very small no longer crashes the program: a rounded rectangle (a button, the file list's scroll bar thumb) squeezed below twice its corner radius made f32::clamp panic with min > max (the Save As dialog with its bottom edge dragged up to the top); the radius is now cut to half the smaller side and an empty rectangle covers nothing; test paints the save dialog with a full file list at every small height and width |
-| [`38372c4`](https://github.com/thr32423/mb3d-rs/commit/38372c4e2fe5a42542df261a7a08529f15015044) | Parameters of a newer version keep what this one can read: a line of the mb3d-rs settings block that cannot be read (a newer key, a bad value) is left out with a warning instead of dropping the whole block (pasting 0.2.98's water scenes into 0.2.97 lost the clouds and the ground plane for one unknown key); test |
-| [`883e2bd`](https://github.com/thr32423/mb3d-rs/commit/883e2bd373bb45ce7db42dd03e101214ec1ff28f) | docs/WATER_EXAMPLES.md: three scenes with transparent water (turquoise lagoon, deep-water shaft, golden hour) using the irregular waves, transparency, absorption, refraction, scattering and a glow on the fractal, each with its picture, settings and the parameters for From Clipboard; linked from the README and its 16 translations and from CLOUDS_WATER.md |
-| [`587d560`](https://github.com/thr32423/mb3d-rs/commit/587d560acc248ff0dd7c90f778e684e26c9f09f6) | README: Updates for v0.2.98 |
+| [`19d643d`](https://github.com/thr32423/mb3d-rs/commit/19d643db407c09be1e5fa368bc58bb308399349b) | Version number and release notes of this release |
+| [`1151bc2`](https://github.com/thr32423/mb3d-rs/commit/1151bc263a100bc9531ac172b253e92df6ebe1cd) | picture panel keeps the picture in sight (issue 40): fixed height with the picture on top and the controls scrolling under it; 900 px and wider (Claude's expanded pane) the picture beside the fields in smaller type; Full screen button where the app offers it. Tested in Claude's desktop app on Windows (VM) |
+| [`562fb47`](https://github.com/thr32423/mb3d-rs/commit/562fb47999e0408d67961a4aedbf6c609150b4da) | README: Updates for v0.3.23 |
 
-All 112 releases, back to v0.1.0: [the whole list](docs/UPDATES.md).
+All 137 releases, back to v0.1.0: [the whole list](docs/UPDATES.md).
 <!-- updates:end -->
 
 ## For developers
@@ -1589,9 +1696,10 @@ Mandelbulb3D, which this program is a port of, was made by these people:
   [TGlad/FragmentariumExamples](https://github.com/TGlad/FragmentariumExamples);
   this program's version is written in Rust and WGSL from that
   algorithm, with a colour per dome added.
-* **The fonts of the languages** are Noto Sans CJK (subsets) and Noto
-  Sans Devanagari by the Noto Project Authors (SIL Open Font License,
-  `Languages/OFL-*.txt`); Devanagari is shaped with
+* **The fonts of the languages** are Noto Sans CJK (subsets), Noto Sans
+  Devanagari, Noto Sans Tamil and Noto Sans Arabic by the Noto Project
+  Authors (SIL Open Font License, `Languages/OFL-*.txt`); Devanagari, Tamil
+  and Arabic are shaped with
   [rustybuzz](https://github.com/harfbuzz/rustybuzz) (MIT), the Rust port
   of HarfBuzz.
 * **The icon** is Mandelbulb3D's own icon (`m3d128.ico` from

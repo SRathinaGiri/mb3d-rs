@@ -3,6 +3,7 @@
 //! (MB3D's siLight5 array) that the lighting and post processing repaint
 //! without a new ray march, 2D slices and recalculated selections.
 
+use crate::sync::Locked;
 use crate::calc::CalcParams;
 use crate::gbuffer::SiLight;
 use crate::scene::Scene;
@@ -18,8 +19,11 @@ pub enum Job {
     /// a 3D calculation keeps a checkpoint (`resume`, shown as `name`)
     Calc { scene: Scene, slice: u8, resume: crate::checkpoint::Policy, name: String },
     /// the Navigator's preview: the scene at 1/8, 1/4, 1/2 and full size
-    /// (MB3D's NaviStep 8, 4, 2, 1), each pass shown when done
-    Preview { scene: Scene },
+    /// (MB3D's NaviStep 8, 4, 2, 1), each pass shown when done; then
+    /// `rest`, when given, with everything Calculate 3D does (shadows,
+    /// ambient occlusion, reflections, depth of field): the picture the
+    /// main window would show of this view, once the camera rests
+    Preview { scene: Scene, rest: Option<Scene> },
     /// "Calc-": the rough image of 8x8 blocks (MB3D's `CalcMandBlocky`)
     Blocky { scene: Scene },
     /// Both stereo eyes, combined for viewing.  Its two G-buffers are kept
@@ -56,6 +60,11 @@ pub enum Job {
     /// Calculate 3D with the swarm: the picture in tiles rendered by the
     /// computers that watch the shared folder `dir`, put together here
     Swarm { scene: Scene, dir: std::path::PathBuf, cols: u32, rows: u32, name: String },
+    /// The kept G-buffer painted with everything ([`Engine::set_gbuffer`]
+    /// shows it at once without the reflections, clouds and depth of
+    /// field: they take minutes with a slow formula, issue 32); stopped,
+    /// the quick picture stays
+    Finish,
 }
 
 /// A step of the post calculations on the G-buffer that "Calculate now"
@@ -111,8 +120,6 @@ pub struct Stats {
     pub avg_its: f64,
     pub max_its: i32,
     pub calc_s: f64,
-    pub post_s: f64,
-    pub hits: f64,
     /// the stages after the main calculation
     pub stages: crate::render::StageTimes,
 }
@@ -132,10 +139,11 @@ pub struct Base {
 }
 
 /// The two kept eye buffers of a stereo preview. Unlike a normal
-/// [`Base`], these are only used for the Lighting window's immediate
-/// repaint: post-processing actions still require a single-camera image.
+/// [`Base`], these are used for the Lighting window's immediate repaint
+/// and for saving the composed pair in 16-bit colour; other post-processing
+/// actions still require a single-camera image.
 #[derive(Clone)]
-struct StereoBase {
+pub(crate) struct StereoBase {
     scene: Scene,
     layout: crate::render::StereoLayout,
     left: StereoEye,
@@ -150,10 +158,37 @@ struct StereoEye {
     h: usize,
 }
 
+impl StereoBase {
+    /// Paints both retained eyes with the colours before 8-bit rounding and
+    /// composes them in the same layout as the displayed stereo preview.
+    pub fn paint16(&self, current: &Scene) -> (Vec<u16>, usize, usize) {
+        let mut target = current.clone();
+        target.width = self.scene.width;
+        target.height = self.scene.height;
+        target.slice_2d = 0;
+        target.calc_rect = None;
+        let paint = |eye: &StereoEye, mode| {
+            let mut scene = target.clone();
+            scene.stereo_mode = mode;
+            crate::render::paint16(&scene, &eye.params, &eye.post)
+        };
+        let left = paint(&self.left, 4);
+        let right = paint(&self.right, 3);
+        crate::render::compose_stereo16(&left, &right, self.left.w, self.left.h, self.layout)
+    }
+
+    pub fn scene(&self) -> &Scene {
+        &self.scene
+    }
+}
+
 #[derive(Default)]
 pub struct Output {
     /// the image (full size RGB)
     pub rgb: Option<Arc<Vec<u8>>>,
+    /// the image before the Droste effect, when the scene has it (the
+    /// Droste window's preview works on this one)
+    pub plain: Option<Arc<Vec<u8>>>,
     pub w: usize,
     pub h: usize,
     /// bumped when `rgb` changes
@@ -170,7 +205,6 @@ pub struct Output {
     pub stats: Stats,
     /// the last job finished (for "Calculate 3D" -> enable buttons)
     pub finished: u64,
-    pub was_calc3d: bool,
     /// the last job was cancelled (by Stop or new parameters)
     pub cancelled: bool,
 }
@@ -221,10 +255,15 @@ pub struct Engine(pub Arc<Inner>);
 
 /// The program ends: the calculation stops first and is waited for (at
 /// most a few seconds).  A calculation still waiting for the graphics card
-/// when the process exits crashes in the driver.
+/// when the process exits crashes in the driver. (Bounded because a window
+/// may still be open here; the program waits on after its windows are gone,
+/// see bin/Mandelbulb3D.rs.)
 impl Drop for Engine {
     fn drop(&mut self) {
-        #[cfg(feature = "gpu")]
+        // (not in the tests: they share one process, and an engine dropped
+        // in one test stopped the card for all the others, which then
+        // failed on a computer with a card: macOS CI after PR #35)
+        #[cfg(all(feature = "gpu", not(test)))]
         crate::gpu::abort_all();
         self.stop();
         let t = Instant::now();
@@ -298,12 +337,11 @@ fn needs_post(sc: &Scene, p: &CalcParams) -> bool {
     crate::render::post_pending(sc, p)
 }
 
-pub fn stats_of(g: &[SiLight], p: &CalcParams, calc_s: f64, post_s: f64) -> Stats {
+pub fn stats_of(g: &[SiLight], p: &CalcParams, calc_s: f64) -> Stats {
     let n = g.len().max(1) as f64;
-    let hits = g.iter().filter(|s| !s.is_background()).count() as f64;
     let steps = g.iter().map(|s| (s.shadow & 0x3FF) as f64).sum::<f64>() / n;
     let (avg_its10, max_its) = p.its.get();
-    Stats { avg_steps: steps, avg_its: avg_its10 as f64 / 10.0, max_its, calc_s, post_s, hits: 100.0 * hits / n, stages: Default::default() }
+    Stats { avg_steps: steps, avg_its: avg_its10 as f64 / 10.0, max_its, calc_s, stages: Default::default() }
 }
 
 impl Engine {
@@ -335,33 +373,23 @@ impl Engine {
     }
 
     pub fn set_waker(&self, w: Option<Waker>) {
-        *self.0.waker.lock().unwrap() = w;
+        *self.0.waker.locked() = w;
     }
 
     /// Starts a job; a running one is cancelled.
     pub fn start(&self, job: Job) {
         let gen = self.0.gen.fetch_add(1, Ordering::SeqCst) + 1;
-        // A stereo preview has two full G-buffers. Keep them only while
-        // it is the displayed calculation; a new render releases them.
-        // Relighting is the one job that consumes and updates them.
-        if !matches!(&job, Job::Relight { .. }) {
-            *self.0.stereo_base.lock().unwrap() = None;
-        }
-        if matches!(&job, Job::Stereo { .. }) {
-            *self.0.base.lock().unwrap() = None;
-        }
         // (under the job's lock: the worker ending the last job does not
         // see it running without the new one, see `worker`)
-        let mut j = self.0.job.lock().unwrap();
+        let mut j = self.0.job.locked();
         {
-            let mut o = self.0.out.lock().unwrap();
+            let mut o = self.0.out.locked();
             o.running = true;
             o.error.clear();
             // (the last job's stage is not this one's)
             o.stage.clear();
             o.stage_base = 0.0;
             o.kept_secs = 0.0;
-            o.was_calc3d = matches!(job, Job::Calc { slice: 0, .. } | Job::Swarm { .. } | Job::Stereo { .. });
         }
         self.0.progress.store(0, Ordering::Relaxed);
         *j = Some((gen, job));
@@ -372,11 +400,17 @@ impl Engine {
     /// Stops the running calculation (the "Stop" button).
     pub fn stop(&self) {
         self.0.gen.fetch_add(1, Ordering::SeqCst);
-        *self.0.job.lock().unwrap() = None;
+        *self.0.job.locked() = None;
     }
 
     pub fn running(&self) -> bool {
-        self.0.out.lock().unwrap().running || self.0.busy.load(Ordering::SeqCst)
+        self.0.out.locked().running || self.0.busy.load(Ordering::SeqCst)
+    }
+
+    /// The picture shown last (RGB, width, height).
+    pub fn picture(&self) -> Option<(Arc<Vec<u8>>, usize, usize)> {
+        let o = self.0.out.locked();
+        o.rgb.clone().map(|rgb| (rgb, o.w, o.h))
     }
 
     /// Progress of the running job, 0..1.
@@ -391,14 +425,14 @@ impl Engine {
     /// The image is at the size the window shows it (see
     /// [`Engine::set_preview_step`]), painted only where new rows came.
     pub fn partial_image(&self) -> Option<(Vec<u8>, usize, usize)> {
-        if let Some(img) = self.0.preview.lock().unwrap().take() {
+        if let Some(img) = self.0.preview.locked().take() {
             return Some(img);
         }
         if self.0.painting.load(Ordering::SeqCst) {
             return None;
         }
         let (scene, params, rows, step, dw, dh, id) = {
-            let mut p = self.0.partial.lock().unwrap();
+            let mut p = self.0.partial.locked();
             let p = p.as_mut()?;
             if p.pending.is_empty() {
                 return None;
@@ -408,7 +442,7 @@ impl Engine {
         self.0.painting.store(true, Ordering::SeqCst);
         let e = self.0.clone();
         std::thread::spawn(move || {
-            let mut c = e.canvas.lock().unwrap();
+            let mut c = e.canvas.locked();
             if c.as_ref().is_none_or(|(cid, _, cw, ch)| *cid != id || (*cw, *ch) != (dw, dh)) {
                 let mut rgb = vec![0u8; dw * dh * 3];
                 crate::render::paint_display_rows(&scene, &params, step, None, &mut rgb, dw);
@@ -418,7 +452,7 @@ impl Engine {
             crate::render::paint_display_rows(&scene, &params, step, Some(&rows), rgb, dw);
             let out = rgb.clone();
             drop(c);
-            *e.preview.lock().unwrap() = Some((out, dw, dh));
+            *e.preview.locked() = Some((out, dw, dh));
             e.painting.store(false, Ordering::SeqCst);
             e.wake();
         });
@@ -433,14 +467,18 @@ impl Engine {
     }
 
     pub fn base(&self) -> Option<Arc<Base>> {
-        self.0.base.lock().unwrap().clone()
+        self.0.base.locked().clone()
+    }
+
+    pub(crate) fn stereo_base(&self) -> Option<Arc<StereoBase>> {
+        self.0.stereo_base.locked().clone()
     }
 
     /// Whether the Lighting window can repaint the displayed calculation.
     /// A normal calculation has one kept buffer; a stereo preview has one
     /// for each eye.
     pub fn can_relight(&self) -> bool {
-        self.0.base.lock().unwrap().is_some() || self.0.stereo_base.lock().unwrap().is_some()
+        self.0.base.locked().is_some() || self.0.stereo_base.locked().is_some()
     }
 
     /// The object position (absolute) under pixel `x`, `y` of the kept
@@ -469,7 +507,7 @@ impl Engine {
     /// for the buffer before and once for the one after the shadows when
     /// they differ.  The caller repaints.  False without a kept image.
     pub fn edit_gbuffer(&self, f: impl Fn(&Scene, &CalcParams, &mut [SiLight])) -> bool {
-        let mut g = self.0.base.lock().unwrap();
+        let mut g = self.0.base.locked();
         let Some(arc) = g.as_mut() else { return false };
         let b = Arc::make_mut(arc);
         let shared = Arc::ptr_eq(&b.raw, &b.post);
@@ -490,46 +528,61 @@ impl Engine {
     /// under way stops (its picture is of the old parameters).
     pub fn clear(&self) {
         self.stop();
-        *self.0.partial.lock().unwrap() = None;
-        *self.0.preview.lock().unwrap() = None;
-        *self.0.base.lock().unwrap() = None;
-        *self.0.stereo_base.lock().unwrap() = None;
-        let mut o = self.0.out.lock().unwrap();
+        *self.0.partial.locked() = None;
+        *self.0.preview.locked() = None;
+        *self.0.base.locked() = None;
+        *self.0.stereo_base.locked() = None;
+        let mut o = self.0.out.locked();
         o.rgb = None;
+        o.plain = None;
         o.ver += 1;
         // a job that finished but was not taken yet is of the old parameters too
         o.cancelled = true;
     }
 
-    /// Sets the kept G-buffer from an .m3i file and paints it.
-    pub fn set_gbuffer(&self, sc: &Scene, gbuf: Vec<SiLight>) -> Result<(), String> {
+    /// Sets the kept G-buffer (from an .m3i file, or doubled in size) and
+    /// paints it at once without the passes that march again (reflections,
+    /// clouds) or need the whole picture (depth of field): the window must
+    /// not wait for them.  True when the scene has some of them: the
+    /// caller starts [`Job::Finish`] unless it shows a finished picture.
+    pub fn set_gbuffer(&self, sc: &Scene, gbuf: Vec<SiLight>) -> Result<bool, String> {
         let p = CalcParams::new(sc)?;
         let (w, h) = (sc.width as usize, sc.height as usize);
         if gbuf.len() != w * h {
             return Err(tr("@MB:TheImageBufferHasTheWrong"));
         }
         let raw = Arc::new(gbuf);
-        let rgb = crate::render::paint(sc, &p, &raw);
-        *self.0.base.lock().unwrap() = Some(Arc::new(Base { scene: sc.clone(), params: p, raw: raw.clone(), post: raw, post_sig: post_sig(sc), w, h }));
-        let mut o = self.0.out.lock().unwrap();
+        let (rgb, plain) = crate::render::paint_preview_plain(sc, &p, &raw);
+        let unfinished = p.slice_2d == 0 && (sc.mc.reflections || sc.clouds.is_some() || sc.dof.is_some());
+        *self.0.base.locked() = Some(Arc::new(Base { scene: sc.clone(), params: p, raw: raw.clone(), post: raw, post_sig: post_sig(sc), w, h }));
+        *self.0.stereo_base.locked() = None;
+        let mut o = self.0.out.locked();
         o.rgb = Some(Arc::new(rgb));
+        o.plain = plain.map(Arc::new);
         o.w = w;
         o.h = h;
         o.ver += 1;
-        Ok(())
+        Ok(unfinished)
     }
 }
 
 impl Inner {
     fn wake(&self) {
-        if let Some(w) = self.waker.lock().unwrap().as_ref() {
+        if let Some(w) = self.waker.locked().as_ref() {
             w.wake();
         }
     }
 
     fn publish(&self, rgb: Vec<u8>, w: usize, h: usize, stage: &str, stats: Option<Stats>) {
-        let mut o = self.out.lock().unwrap();
+        self.publish_plain(rgb, None, w, h, stage, stats);
+    }
+
+    /// [`publish`] with the picture before the Droste effect (None: the
+    /// scene has none).
+    fn publish_plain(&self, rgb: Vec<u8>, plain: Option<Vec<u8>>, w: usize, h: usize, stage: &str, stats: Option<Stats>) {
+        let mut o = self.out.locked();
         o.rgb = Some(Arc::new(rgb));
+        o.plain = plain.map(Arc::new);
         o.w = w;
         o.h = h;
         o.ver += 1;
@@ -541,7 +594,7 @@ impl Inner {
 
     fn finish(&self, err: Option<String>) {
         {
-            let mut o = self.out.lock().unwrap();
+            let mut o = self.out.locked();
             o.running = false;
             o.finished += 1;
             o.cancelled = err.as_deref() == Some("cancelled");
@@ -551,8 +604,8 @@ impl Inner {
                 }
             }
         }
-        *self.partial.lock().unwrap() = None;
-        *self.canvas.lock().unwrap() = None;
+        *self.partial.locked() = None;
+        *self.canvas.locked() = None;
         self.wake();
     }
 
@@ -563,7 +616,7 @@ impl Inner {
         for a in [&self.rows_px, &self.rows_hits, &self.rows_steps, &self.rows] {
             a.store(0, Ordering::Relaxed);
         }
-        *self.partial.lock().unwrap() = Some(Partial { params, scene: scene.clone(), w, h, step, id, pending: Vec::new() });
+        *self.partial.locked() = Some(Partial { params, scene: scene.clone(), w, h, step, id, pending: Vec::new() });
     }
 
     /// A row `y` of the calculation, kept for its live picture as the
@@ -575,7 +628,7 @@ impl Inner {
         self.rows_hits.fetch_add(hits, Ordering::Relaxed);
         self.rows_steps.fetch_add(steps, Ordering::Relaxed);
         self.rows.fetch_add(1, Ordering::Relaxed);
-        if let Some(p) = self.partial.lock().unwrap().as_mut() {
+        if let Some(p) = self.partial.locked().as_mut() {
             let s = p.step;
             if y % s == 0 && y / s < p.h / s {
                 p.pending.push((y / s, row.iter().step_by(s).take(p.w / s).copied().collect()));
@@ -584,13 +637,16 @@ impl Inner {
     }
 
     /// Before a big calculation: the last picture's buffers go (the old
-    /// G-buffers and the new one together do not fit, issue #7).  A
-    /// stopped calculation then leaves no picture to repaint.
+    /// G-buffers and the new one together do not fit, issue #7), those of
+    /// a stereo preview's two eyes too.  A stopped calculation then leaves
+    /// no picture to repaint.
     fn free_big_base(&self, w: usize, h: usize) {
-        let mut b = self.base.lock().unwrap();
-        let old = b.as_ref().map_or(0, |b| b.w * b.h);
+        let mut b = self.base.locked();
+        let mut s = self.stereo_base.locked();
+        let old = b.as_ref().map_or(0, |b| b.w * b.h) + s.as_ref().map_or(0, |s| 2 * s.left.w * s.left.h);
         if w * h + old > BIG_PICTURE_PIXELS {
             *b = None;
+            *s = None;
         }
     }
 }
@@ -603,7 +659,7 @@ const BIG_PICTURE_PIXELS: usize = 64 << 20;
 fn worker(e: Arc<Inner>) {
     loop {
         let (gen, job) = {
-            let mut j = e.job.lock().unwrap();
+            let mut j = e.job.locked();
             while j.is_none() {
                 j = e.cv.wait(j).unwrap();
             }
@@ -620,18 +676,25 @@ fn worker(e: Arc<Inner>) {
             Job::Relight { scene, hs_off } => relight(&e, &scene, hs_off),
             Job::Blocky { scene } => blocky(&e, &scene, &cancel),
             Job::Stereo { scene, layout } => stereo(&e, &scene, layout, &cancel),
-            Job::Preview { scene } => preview(&e, &scene, &cancel),
+            Job::Preview { scene, rest } => preview(&e, &scene, &cancel).and_then(|_| rest.map_or(Ok(()), |r| preview_rest(&e, &r, &cancel))),
             Job::Recalc { scene, rect, div, nearer, hs, deao, keep_as } => recalc(&e, &scene, rect, div, nearer, (hs, deao, keep_as), &cancel),
             Job::ReflectSel { scene, rect } => reflect_sel(&e, &scene, rect, &cancel),
             Job::Swarm { scene, dir, cols, rows, name } => swarm_tiles(&e, &scene, &dir, cols, rows, name, gen, &cancel),
+            Job::Finish => finish(&e, &cancel),
         }))
         .unwrap_or_else(|p| {
             let m = p.downcast_ref::<String>().cloned().or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default();
             Err(trf("@MB:TheCalculationFailed", &[&m.lines().last().unwrap_or("").trim()]))
         });
         e.busy.store(false, Ordering::SeqCst);
+        // (a single-camera picture took the stereo preview's place: its
+        // two eye buffers go.  Until then they stay, as a picture's do, so
+        // that a stopped calculation leaves the preview to repaint)
+        if e.base.locked().is_some() {
+            *e.stereo_base.locked() = None;
+        }
         // a newer job may already wait: only report when this one is the last
-        let j = e.job.lock().unwrap();
+        let j = e.job.locked();
         if j.is_none() {
             e.finish(res.err());
         }
@@ -641,17 +704,25 @@ fn worker(e: Arc<Inner>) {
 /// Renders the two eye cameras one after the other, then places them beside
 /// each other for parallel or cross-eyed viewing. Both eye G-buffers are
 /// retained so the Lighting window can repaint the stereo preview without
-/// ray marching it again, just as it can after Calculate 3D.
+/// ray marching it again, just as it can after Calculate 3D.  Not those of
+/// a big pair (more than [`BIG_PICTURE_PIXELS`] in both eyes): there the
+/// left eye's buffer goes before the right eye is calculated, as two do
+/// not fit (issue #7), and the Lighting window cannot repaint the preview.
 fn stereo(e: &Arc<Inner>, sc: &Scene, layout: crate::render::StereoLayout, cancel: &(dyn Fn() -> bool + Sync)) -> Result<(), String> {
     if sc.tiling.is_some() {
         return Err(tr("@MB:StereoPairsCannotBeRenderedWith"));
     }
-    let eye = |mode: u8, name: &str, offset: usize| -> Result<(Vec<u8>, StereoEye, f64, f64), String> {
+    let pixels = sc.width.max(0) as usize * sc.height.max(0) as usize;
+    let keep = 2 * pixels <= BIG_PICTURE_PIXELS;
+    // (the last picture's buffers stay while the eyes are calculated, so a
+    // stopped pair leaves it to repaint; unless they do not fit)
+    e.free_big_base(2 * pixels, 1);
+    let eye = |mode: u8, name: &str, offset: usize| -> Result<(Vec<u8>, StereoEye, f64), String> {
         let mut s = sc.clone();
         s.slice_2d = 0;
         s.calc_rect = None;
         s.stereo_mode = mode;
-        e.out.lock().unwrap().stage = format!("stereo: rendering {name} eye");
+        e.out.locked().stage = format!("stereo: rendering {name} eye");
         e.progress.store(offset as u32, Ordering::Relaxed);
         let started = Instant::now();
         let progress = |done: usize, total: usize| {
@@ -661,30 +732,29 @@ fn stereo(e: &Arc<Inner>, sc: &Scene, layout: crate::render::StereoLayout, cance
         if cancel() {
             return Err("cancelled".into());
         }
-        let painted_from = Instant::now();
+        let calc_s = started.elapsed().as_secs_f64();
         let rgb = crate::render::paint(&s, &params, &gbuffer);
         let (w, h) = (params.rect[2] as usize, params.rect[3] as usize);
-        let eye = StereoEye { params, post: Arc::new(gbuffer), w, h };
-        Ok((rgb, eye, (painted_from - started).as_secs_f64(), painted_from.elapsed().as_secs_f64()))
+        let eye = StereoEye { params, post: Arc::new(if keep { gbuffer } else { Vec::new() }), w, h };
+        Ok((rgb, eye, calc_s))
     };
-    let (left, left_eye, left_calc, left_paint) = eye(4, "left", 0)?;
+    let (left, left_eye, left_calc) = eye(4, "left", 0)?;
     if cancel() {
         return Err("cancelled".into());
     }
-    let (right, right_eye, right_calc, right_paint) = eye(3, "right", 500)?;
+    let (right, right_eye, right_calc) = eye(3, "right", 500)?;
     if (left_eye.w, left_eye.h) != (right_eye.w, right_eye.h) {
         return Err(tr("@MB:TheStereoEyeImagesHaveDifferent"));
     }
     if cancel() {
         return Err("cancelled".into());
     }
-    e.out.lock().unwrap().stage = "stereo: composing preview".into();
+    e.out.locked().stage = "stereo: composing preview".into();
     let (rgb, ow, oh) = crate::render::compose_stereo(&left, &right, left_eye.w, left_eye.h, layout);
-    *e.base.lock().unwrap() = None;
-    *e.stereo_base.lock().unwrap() = Some(Arc::new(StereoBase { scene: sc.clone(), layout, left: left_eye, right: right_eye }));
+    *e.base.locked() = None;
+    *e.stereo_base.locked() = keep.then(|| Arc::new(StereoBase { scene: sc.clone(), layout, left: left_eye, right: right_eye }));
     e.publish(rgb, ow, oh, "stereo preview ready", Some(Stats {
         calc_s: left_calc + right_calc,
-        post_s: left_paint + right_paint,
         ..Default::default()
     }));
     Ok(())
@@ -698,13 +768,13 @@ fn swarm_tiles(e: &Arc<Inner>, sc: &Scene, dir: &std::path::Path, cols: u32, row
     let mut sc = sc.clone();
     sc.slice_2d = 0;
     sc.calc_rect = None;
-    e.out.lock().unwrap().stage = "swarm: creating the job".into();
+    e.out.locked().stage = "swarm: creating the job".into();
     // (the job's own generation: one started since cancels it)
     let e2 = e.clone();
     let cancel_fn: Arc<dyn Fn() -> bool + Send + Sync> = Arc::new(move || e2.gen.load(Ordering::SeqCst) != gen);
     let opts = crate::swarm::RunOptions { name, threads: 0, quiet: true, keep: false, cancel: Some(cancel_fn), resume: crate::checkpoint::Policy::Continue };
     let report = |st: &str| {
-        e.out.lock().unwrap().stage = format!("swarm: {st}");
+        e.out.locked().stage = format!("swarm: {st}");
         e.wake();
     };
     let total = (cols * rows) as usize;
@@ -725,20 +795,20 @@ fn swarm_tiles(e: &Arc<Inner>, sc: &Scene, dir: &std::path::Path, cols: u32, row
     // the Stop button, as the calculation here has them
     report("all tiles done, painting the picture");
     let stage = |name: &str| {
-        let mut o = e.out.lock().unwrap();
+        let mut o = e.out.locked();
         o.stage = name.to_string();
         o.stage_base = 0.0;
         e.progress.store(0, Ordering::Relaxed);
     };
     let progress = |d: usize, t: usize| e.progress.store((d * 1000 / t.max(1)) as u32, Ordering::Relaxed);
-    let (rgb, refl_s) = crate::render::paint_reporting(&sc, &p, &raw, &progress, &stage, cancel);
+    let (rgb, refl_s, plain) = crate::render::paint_reporting_plain(&sc, &p, &raw, &progress, &stage, cancel);
     if cancel() {
         return Err("cancelled".into());
     }
-    let mut stats = stats_of(&raw, &p, t0.elapsed().as_secs_f64(), 0.0);
+    let mut stats = stats_of(&raw, &p, t0.elapsed().as_secs_f64());
     stats.stages.reflections = refl_s;
-    *e.base.lock().unwrap() = Some(Arc::new(Base { scene: sc.clone(), params: p, raw: raw.clone(), post: raw, post_sig: post_sig(&sc), w, h }));
-    e.publish(rgb, w, h, "done (swarm)", Some(stats));
+    *e.base.locked() = Some(Arc::new(Base { scene: sc.clone(), params: p, raw: raw.clone(), post: raw, post_sig: post_sig(&sc), w, h }));
+    e.publish_plain(rgb, plain, w, h, "done (swarm)", Some(stats));
     Ok(())
 }
 
@@ -778,7 +848,7 @@ fn calc(e: &Inner, sc: &Scene, slice: u8, resume: crate::checkpoint::Policy, nam
         }
     };
     {
-        let mut o = e.out.lock().unwrap();
+        let mut o = e.out.locked();
         o.stage_base = ck.as_ref().map_or(0.0, |s| s.resumed() as f32 / h.max(1) as f32);
         o.kept_secs = kept_secs as f32;
         o.stage = match (slice, ck.as_ref().is_some_and(|s| s.resumed() > 0)) {
@@ -793,14 +863,14 @@ fn calc(e: &Inner, sc: &Scene, slice: u8, resume: crate::checkpoint::Policy, nam
     let progress = |d: usize, t: usize| {
         e.progress.store((d * 1000 / t.max(1)) as u32, Ordering::Relaxed);
         if d > 0 && base_pending.swap(false, Ordering::Relaxed) {
-            e.out.lock().unwrap().stage_base = d as f32 / t.max(1) as f32;
+            e.out.locked().stage_base = d as f32 / t.max(1) as f32;
         }
     };
     // each stage after the march: its name for the window, the bar from zero
     let stage = |name: &str| {
         base_pending.store(false, Ordering::Relaxed);
         note_secs(true);
-        let mut o = e.out.lock().unwrap();
+        let mut o = e.out.locked();
         o.stage = name.to_string();
         o.stage_base = 0.0;
         e.progress.store(0, Ordering::Relaxed);
@@ -811,7 +881,7 @@ fn calc(e: &Inner, sc: &Scene, slice: u8, resume: crate::checkpoint::Policy, nam
     // of its own: its time so far)
     note_secs(true);
     let (p, raw) = r?;
-    *e.partial.lock().unwrap() = None;
+    *e.partial.locked() = None;
     let t1 = Instant::now();
     let raw = Arc::new(raw);
     let mut stages = crate::render::card_post_times(&sc, &p);
@@ -826,17 +896,15 @@ fn calc(e: &Inner, sc: &Scene, slice: u8, resume: crate::checkpoint::Policy, nam
     if cancel() {
         return Err("cancelled".into());
     }
-    let t2 = Instant::now();
-    let (rgb, refl_s) = crate::render::paint_reporting(&sc, &p, &post, &progress, &stage, cancel);
+    let (rgb, refl_s, plain) = crate::render::paint_reporting_plain(&sc, &p, &post, &progress, &stage, cancel);
     if cancel() {
         return Err("cancelled".into());
     }
     stages.reflections = refl_s;
-    let post_s = if needs_post(&sc, &p) { (t2 - t1).as_secs_f64() } else { 0.0 };
-    let mut stats = stats_of(&post, &p, (t1 - t0).as_secs_f64(), post_s);
+    let mut stats = stats_of(&post, &p, (t1 - t0).as_secs_f64());
     stats.stages = stages;
-    e.publish(rgb, w, h, "", Some(stats));
-    *e.base.lock().unwrap() = Some(Arc::new(Base { scene: sc.clone(), params: p, raw, post, post_sig: post_sig(&sc), w, h }));
+    e.publish_plain(rgb, plain, w, h, "", Some(stats));
+    *e.base.locked() = Some(Arc::new(Base { scene: sc.clone(), params: p, raw, post, post_sig: post_sig(&sc), w, h }));
     if let Some(ck) = ck {
         ck.finish();
     }
@@ -853,17 +921,17 @@ fn blocky(e: &Inner, sc: &Scene, cancel: &(dyn Fn() -> bool + Sync)) -> Result<(
     let (w, h) = (w as usize, h as usize);
     e.free_big_base(w, h);
     e.begin_partial(params, &sc, w, h);
-    e.out.lock().unwrap().stage = "rough image".into();
+    e.out.locked().stage = "rough image".into();
     let progress = |d: usize, t: usize| e.progress.store((d * 1000 / t.max(1)) as u32, Ordering::Relaxed);
     let sink = |y: usize, row: &[SiLight]| e.partial_row(y, row);
     let (p, g) = crate::render::calculate_blocky(&sc, &progress, cancel, &sink)?;
-    *e.partial.lock().unwrap() = None;
+    *e.partial.locked() = None;
     // painted without the post calculations, as MB3D's PaintRowsNoThreadBlocky
-    let rgb = crate::render::paint_preview(&sc, &p, &g);
-    let stats = stats_of(&g, &p, t0.elapsed().as_secs_f64(), 0.0);
-    e.publish(rgb, w, h, "", Some(stats));
+    let (rgb, plain) = crate::render::paint_preview_plain(&sc, &p, &g);
+    let stats = stats_of(&g, &p, t0.elapsed().as_secs_f64());
+    e.publish_plain(rgb, plain, w, h, "", Some(stats));
     let g = Arc::new(g);
-    *e.base.lock().unwrap() = Some(Arc::new(Base { scene: sc.clone(), params: p, raw: g.clone(), post: g, post_sig: post_sig(&sc), w, h }));
+    *e.base.locked() = Some(Arc::new(Base { scene: sc.clone(), params: p, raw: g.clone(), post: g, post_sig: post_sig(&sc), w, h }));
     Ok(())
 }
 
@@ -888,14 +956,47 @@ fn preview(e: &Inner, sc: &Scene, cancel: &(dyn Fn() -> bool + Sync)) -> Result<
         if cancel() {
             return Err("cancelled".into());
         }
-        let rgb = crate::render::paint(&ps, &p, &g);
+        let (rgb, plain) = crate::render::paint_plain(&ps, &p, &g);
         let (pw, ph) = (ps.width as usize, ps.height as usize);
-        e.publish(rgb, pw, ph, "", None);
+        e.publish_plain(rgb, plain, pw, ph, "", None);
         if div == 1 {
             let g = Arc::new(g);
-            *e.base.lock().unwrap() = Some(Arc::new(Base { scene: ps.clone(), params: p, raw: g.clone(), post: g, post_sig: post_sig(&ps), w: pw, h: ph }));
+            *e.base.locked() = Some(Arc::new(Base { scene: ps.clone(), params: p, raw: g.clone(), post: g, post_sig: post_sig(&ps), w: pw, h: ph }));
         }
     }
+    Ok(())
+}
+
+/// The Navigator's picture at rest: `sc` calculated, post processed and
+/// painted as [`calc`] does (no checkpoint, no rows shown on the way: the
+/// last pass of [`preview`] stays until this one is whole).
+fn preview_rest(e: &Inner, sc: &Scene, cancel: &(dyn Fn() -> bool + Sync)) -> Result<(), String> {
+    let mut sc = sc.clone();
+    sc.calc_rect = None;
+    sc.tiling = None;
+    sc.slice_2d = 0;
+    let progress = |d: usize, t: usize| e.progress.store((d * 1000 / t.max(1)) as u32, Ordering::Relaxed);
+    let stage = |_: &str| e.progress.store(0, Ordering::Relaxed);
+    let (p, raw) = crate::render::calculate_with(&sc, &progress, &stage, cancel, 0, None, None)?;
+    let raw = Arc::new(raw);
+    let post = if needs_post(&sc, &p) {
+        let mut g = (*raw).clone();
+        crate::render::post_process_reporting(&sc, &p, &mut g, crate::render::thread_count(&sc), &progress, &stage, cancel)?;
+        Arc::new(g)
+    } else {
+        raw.clone()
+    };
+    if cancel() {
+        return Err("cancelled".into());
+    }
+    let (rgb, _, plain) = crate::render::paint_reporting_plain(&sc, &p, &post, &progress, &stage, cancel);
+    if cancel() {
+        return Err("cancelled".into());
+    }
+    let [_, _, w, h] = p.rect;
+    let (w, h) = (w as usize, h as usize);
+    e.publish_plain(rgb, plain, w, h, "", None);
+    *e.base.locked() = Some(Arc::new(Base { scene: sc.clone(), params: p, raw, post, post_sig: post_sig(&sc), w, h }));
     Ok(())
 }
 
@@ -909,14 +1010,14 @@ fn stage_progress(e: &Inner) -> impl Fn(usize, usize) + Sync + '_ {
 /// the bar from zero.
 fn stage_namer(e: &Inner) -> impl Fn(&str) + Sync + '_ {
     move |name| {
-        e.out.lock().unwrap().stage = name.to_string();
+        e.out.locked().stage = name.to_string();
         e.progress.store(0, Ordering::Relaxed);
     }
 }
 
 fn repaint(e: &Inner, sc: &Scene, opts: (bool, Option<PostStep>, u8), cancel: &(dyn Fn() -> bool + Sync)) -> Result<(), String> {
     let (reflections, step, hs_off) = opts;
-    let Some(b) = e.base.lock().unwrap().clone() else { return Ok(()) };
+    let Some(b) = e.base.locked().clone() else { return Ok(()) };
     let mut target = sc.clone();
     target.width = b.scene.width;
     target.height = b.scene.height;
@@ -977,12 +1078,12 @@ fn repaint(e: &Inner, sc: &Scene, opts: (bool, Option<PostStep>, u8), cancel: &(
     if let Some(h) = &mut paint.shadows {
         h.lights &= !hs_off;
     }
-    let rgb = crate::render::paint_reporting(&paint, &b.params, &post, &progress, &stage, cancel).0;
+    let (rgb, _, plain) = crate::render::paint_reporting_plain(&paint, &b.params, &post, &progress, &stage, cancel);
     if cancel() {
         return Err("cancelled".into());
     }
-    e.publish(rgb, b.w, b.h, "", None);
-    let mut g = e.base.lock().unwrap();
+    e.publish_plain(rgb, plain, b.w, b.h, "", None);
+    let mut g = e.base.locked();
     // (the buffers painted on meanwhile ("Paint on image") are kept: their
     // own repaint follows)
     let (raw, post) = match g.as_ref() {
@@ -992,6 +1093,20 @@ fn repaint(e: &Inner, sc: &Scene, opts: (bool, Option<PostStep>, u8), cancel: &(
     // (painted only: the kept result is still the one of its old settings)
     let post_sig = if reuse { g.as_ref().map(|cur| cur.post_sig.clone()).unwrap_or(psig) } else { psig };
     *g = Some(Arc::new(Base { scene: target, params: b.params.clone(), raw, post, post_sig, w: b.w, h: b.h }));
+    Ok(())
+}
+
+/// [`Job::Finish`]: the kept G-buffer painted with the reflections, clouds
+/// and depth of field, with their stages and progress; the kept result
+/// stays as it is.
+fn finish(e: &Inner, cancel: &(dyn Fn() -> bool + Sync)) -> Result<(), String> {
+    let Some(b) = e.base.locked().clone() else { return Ok(()) };
+    let (progress, stage) = (stage_progress(e), stage_namer(e));
+    let (rgb, _, plain) = crate::render::paint_reporting_plain(&b.scene, &b.params, &b.post, &progress, &stage, cancel);
+    if cancel() {
+        return Err("cancelled".into());
+    }
+    e.publish_plain(rgb, plain, b.w, b.h, "", None);
     Ok(())
 }
 
@@ -1022,12 +1137,12 @@ fn steps_on_kept(old: &PostSig, new: &PostSig, forced: Option<PostStep>) -> Opti
 /// (all its passes) once more on the picture shown, with the depths of
 /// the kept G-buffer, so that it accumulates with each press.
 fn depth_of_field(e: &Inner, d: &crate::dof::DofParams, cancel: &(dyn Fn() -> bool + Sync)) -> Result<(), String> {
-    let Some(b) = e.base.lock().unwrap().clone() else { return Ok(()) };
+    let Some(b) = e.base.locked().clone() else { return Ok(()) };
     if b.params.slice_2d != 0 {
         return Ok(());
     }
     let (w, h) = (b.w, b.h);
-    let cur = e.out.lock().unwrap().rgb.clone().filter(|c| c.len() == w * h * 3);
+    let cur = e.out.locked().rgb.clone().filter(|c| c.len() == w * h * 3);
     let mut rgb = match cur {
         Some(c) => (*c).clone(),
         None => crate::render::paint_preview(&b.scene, &b.params, &b.post),
@@ -1048,7 +1163,7 @@ fn depth_of_field(e: &Inner, d: &crate::dof::DofParams, cancel: &(dyn Fn() -> bo
 /// as the calculation). The kept buffers and their signature stay, so a
 /// following `Repaint` knows what to calculate again.
 fn relight(e: &Inner, sc: &Scene, hs_off: u8) -> Result<(), String> {
-    let Some(b) = e.base.lock().unwrap().clone() else {
+    let Some(b) = e.base.locked().clone() else {
         return relight_stereo(e, sc, hs_off);
     };
     let mut target = sc.clone();
@@ -1064,7 +1179,7 @@ fn relight(e: &Inner, sc: &Scene, hs_off: u8) -> Result<(), String> {
     }
     let rgb = crate::render::paint_preview(&paint, &b.params, &b.post);
     e.publish(rgb, b.w, b.h, "", None);
-    let mut g = e.base.lock().unwrap();
+    let mut g = e.base.locked();
     let (raw, post, post_sig) = match g.as_ref() {
         Some(cur) => (cur.raw.clone(), cur.post.clone(), cur.post_sig.clone()),
         None => (b.raw.clone(), b.post.clone(), b.post_sig.clone()),
@@ -1077,7 +1192,7 @@ fn relight(e: &Inner, sc: &Scene, hs_off: u8) -> Result<(), String> {
 /// composes the preview again. Geometry, depths and calculated shadows
 /// remain those of the stereo render, matching the normal relight path.
 fn relight_stereo(e: &Inner, sc: &Scene, hs_off: u8) -> Result<(), String> {
-    let Some(b) = e.stereo_base.lock().unwrap().clone() else { return Ok(()) };
+    let Some(b) = e.stereo_base.locked().clone() else { return Ok(()) };
     let mut target = sc.clone();
     target.width = b.scene.width;
     target.height = b.scene.height;
@@ -1095,20 +1210,9 @@ fn relight_stereo(e: &Inner, sc: &Scene, hs_off: u8) -> Result<(), String> {
     let right = paint_eye(&b.right, 3);
     let (rgb, w, h) = crate::render::compose_stereo(&left, &right, b.left.w, b.left.h, b.layout);
     e.publish(rgb, w, h, "", None);
-
-    // Keep the unmasked scene, as with a normal base: hs_off affects only
-    // this paint and not the parameters of subsequent lighting changes.
-    let mut kept = sc.clone();
-    kept.width = b.scene.width;
-    kept.height = b.scene.height;
-    kept.slice_2d = 0;
-    kept.calc_rect = None;
-    *e.stereo_base.lock().unwrap() = Some(Arc::new(StereoBase {
-        scene: kept,
-        layout: b.layout,
-        left: b.left.clone(),
-        right: b.right.clone(),
-    }));
+    // (the kept eyes stay as they are: nothing of them changes with the
+    // lighting, and writing them back could bring back buffers that a
+    // calculation started meanwhile has let go)
     Ok(())
 }
 
@@ -1121,7 +1225,7 @@ fn relight_stereo(e: &Inner, sc: &Scene, hs_off: u8) -> Result<(), String> {
 /// (`PaintRows`); the rest of the image stays as it is.
 fn recalc(e: &Inner, sc: &Scene, rect: [i32; 4], div: f64, nearer: bool, opts: (bool, bool, bool), cancel: &(dyn Fn() -> bool + Sync)) -> Result<(), String> {
     let (hs, deao, keep_as) = opts;
-    let b = e.base.lock().unwrap().clone().ok_or_else(|| tr("@MB:CalculateTheImageFirstCalculate3D"))?;
+    let b = e.base.locked().clone().ok_or_else(|| tr("@MB:CalculateTheImageFirstCalculate3D"))?;
     if sc.width != b.scene.width || sc.height != b.scene.height {
         return Err(tr("@MB:TheImageSizeChangedCalculateThe"));
     }
@@ -1158,10 +1262,18 @@ fn recalc(e: &Inner, sc: &Scene, rect: [i32; 4], div: f64, nearer: bool, opts: (
             raw[y * w + x] = *n;
         }
     }
-    let q = rect_params(&p, r);
+    // (the passes after the main one with their own step settings, when
+    // the scene has them)
+    let post_target = target.post_scene();
+    let target_p = match &post_target {
+        Some(s) => CalcParams::new(s)?,
+        None => p.clone(),
+    };
+    let target = post_target.as_ref().unwrap_or(&target);
+    let q = rect_params(&target_p, r);
     if hs && target.shadows.is_some() {
         stage("hard shadows");
-        crate::render::hard_shadows_reporting(&target, &q, &mut part, threads, &progress, cancel);
+        crate::render::hard_shadows_reporting(target, &q, &mut part, threads, &progress, cancel);
     }
     if let (true, false, Some(d), Some(_)) = (deao, keep_as, &target.deao, &target.ao) {
         stage("ambient");
@@ -1174,7 +1286,7 @@ fn recalc(e: &Inner, sc: &Scene, rect: [i32; 4], div: f64, nearer: bool, opts: (
     // PaintRows: the rows of the selection, the whole width
     let rows = rect_params(&p, [0, y0, w, rh]);
     let painted = crate::render::paint_preview(&target, &rows, &post[y0 * w..(y0 + rh) * w]);
-    let cur = e.out.lock().unwrap().rgb.clone().filter(|c| c.len() == w * h * 3);
+    let cur = e.out.locked().rgb.clone().filter(|c| c.len() == w * h * 3);
     let mut rgb = match cur {
         Some(c) => (*c).clone(),
         None => crate::render::paint_preview(&target, &p, &post),
@@ -1183,7 +1295,7 @@ fn recalc(e: &Inner, sc: &Scene, rect: [i32; 4], div: f64, nearer: bool, opts: (
     e.publish(rgb, w, h, "", None);
     // (post_sig stays the old one: outside the selection the processing is
     // the old image's)
-    *e.base.lock().unwrap() = Some(Arc::new(Base { scene: target, params: p, raw: Arc::new(raw), post: Arc::new(post), post_sig: b.post_sig.clone(), w, h }));
+    *e.base.locked() = Some(Arc::new(Base { scene: target.clone(), params: p, raw: Arc::new(raw), post: Arc::new(post), post_sig: b.post_sig.clone(), w, h }));
     Ok(())
 }
 
@@ -1192,7 +1304,7 @@ fn recalc(e: &Inner, sc: &Scene, rect: [i32; 4], div: f64, nearer: bool, opts: (
 /// image stays as it is (the depth of field needs the whole image: not
 /// here).
 fn reflect_sel(e: &Inner, sc: &Scene, rect: [i32; 4], cancel: &(dyn Fn() -> bool + Sync)) -> Result<(), String> {
-    let b = e.base.lock().unwrap().clone().ok_or_else(|| tr("@MB:CalculateTheImageFirstCalculate3D"))?;
+    let b = e.base.locked().clone().ok_or_else(|| tr("@MB:CalculateTheImageFirstCalculate3D"))?;
     let (w, h) = (b.w, b.h);
     let r = clip_rect(rect, w, h).ok_or_else(|| tr("@MB:TheSelectionMustBeBiggerThanLower"))?;
     let (progress, stage) = (stage_progress(e), stage_namer(e));
@@ -1211,7 +1323,7 @@ fn reflect_sel(e: &Inner, sc: &Scene, rect: [i32; 4], cancel: &(dyn Fn() -> bool
     if cancel() {
         return Err("cancelled".into());
     }
-    let cur = e.out.lock().unwrap().rgb.clone().filter(|c| c.len() == w * h * 3);
+    let cur = e.out.locked().rgb.clone().filter(|c| c.len() == w * h * 3);
     let mut rgb = match cur {
         Some(c) => (*c).clone(),
         None => crate::render::paint_preview(&target, &b.params, &b.post),
@@ -1270,15 +1382,42 @@ mod tests {
         stereo(&engine.0, &scene, crate::render::StereoLayout::Parallel, &|| false).unwrap();
         assert!(engine.can_relight());
         assert!(engine.base().is_none(), "stereo is not a single-camera base");
-        let before = engine.0.out.lock().unwrap().rgb.clone().unwrap();
+        let stereo_base = engine.stereo_base().unwrap();
+        let (deep, w, h) = stereo_base.paint16(&scene);
+        assert_eq!((w, h, deep.len()), (64, 24, 64 * 24 * 3));
+        let before = engine.picture().unwrap().0;
 
         let mut changed = scene.clone();
         changed.lighting.diffuse = 0.0;
         changed.lighting.ambient = 0.0;
         changed.lighting.specular = 0.0;
+        assert_ne!(stereo_base.paint16(&changed).0, deep, "16-bit painting uses the current lighting");
         relight(&engine.0, &changed, 0).unwrap();
-        let after = engine.0.out.lock().unwrap().rgb.clone().unwrap();
+        let after = engine.picture().unwrap().0;
         assert_eq!(before.len(), after.len());
         assert_ne!(before, after);
+        // (the eyes stay kept: a second change repaints as well)
+        relight(&engine.0, &scene, 0).unwrap();
+        assert_eq!(engine.picture().unwrap().0, before);
+    }
+
+    /// The buffers go as a picture's do: a stopped stereo pair leaves the
+    /// last picture to repaint, and a single-camera picture that takes the
+    /// preview's place lets the two eye buffers go.
+    #[test]
+    fn stereo_buffers_follow_the_shown_picture() {
+        let mut scene = Scene::preset("Integer Power").unwrap();
+        scene.width = 32;
+        scene.height = 24;
+        scene.threads = 1;
+        let engine = Engine::new();
+        let (_, gbuf) = crate::render::calculate_cancellable(&scene, &|_, _| {}, &|| false).unwrap();
+        engine.set_gbuffer(&scene, gbuf.clone()).unwrap();
+        assert!(stereo(&engine.0, &scene, crate::render::StereoLayout::Parallel, &|| true).is_err());
+        assert!(engine.base().is_some(), "a stopped pair keeps the last picture's buffers");
+        stereo(&engine.0, &scene, crate::render::StereoLayout::Parallel, &|| false).unwrap();
+        assert!(engine.base().is_none() && engine.0.stereo_base.lock().unwrap().is_some());
+        engine.set_gbuffer(&scene, gbuf).unwrap();
+        assert!(engine.0.stereo_base.lock().unwrap().is_none());
     }
 }

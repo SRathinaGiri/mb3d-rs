@@ -10,55 +10,15 @@
 //! `SRreflectioncount` times.  The specular colour of the palette is the
 //! amount of reflected light, its alpha the transparency.
 
+#[cfg(feature = "gpu")]
+use crate::sync::Locked;
 use crate::calc::{CalcParams, Marcher};
 use crate::gbuffer::SiLight;
 use crate::lighting::{LightVals, PaintCamera, Plv, Sample, ShadeOpts};
 use crate::math::*;
 use crate::scene::{CameraOptic, Scene};
+use crate::svec::*;
 
-type S3 = [f32; 3];
-
-#[inline]
-fn s3(v: &Vec3) -> S3 {
-    [v[0] as f32, v[1] as f32, v[2] as f32]
-}
-#[inline]
-fn add3(a: S3, b: S3) -> S3 {
-    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
-}
-#[inline]
-fn sub3(a: S3, b: S3) -> S3 {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
-#[inline]
-fn mul3(a: S3, b: S3) -> S3 {
-    [a[0] * b[0], a[1] * b[1], a[2] * b[2]]
-}
-#[inline]
-fn sc3(a: S3, s: f32) -> S3 {
-    [a[0] * s, a[1] * s, a[2] * s]
-}
-#[inline]
-fn dot3(a: S3, b: S3) -> f32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-#[inline]
-fn luma(v: S3) -> f32 {
-    (v[0] * 0.3 + v[1] * 0.59 + v[2] * 0.11).max(0.0)
-}
-#[inline]
-fn spow(v: S3, e: f32) -> S3 {
-    [v[0].powf(e), v[1].powf(e), v[2].powf(e)]
-}
-#[inline]
-fn lin2(sv1: S3, sv2: S3, w1: f32) -> S3 {
-    [sv2[0] + w1 * (sv1[0] - sv2[0]), sv2[1] + w1 * (sv1[1] - sv2[1]), sv2[2] + w1 * (sv1[2] - sv2[2])]
-}
-#[inline]
-fn norm_to(n: f64, v: Vec3) -> Vec3 {
-    let d = n / (v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1e-100).sqrt();
-    [v[0] * d, v[1] * d, v[2] * d]
-}
 fn normal_of(si: &SiLight) -> Vec3 {
     [si.normal[0] as f64 / 32767.0, si.normal[1] as f64 / 32767.0, si.normal[2] as f64 / 32767.0]
 }
@@ -382,7 +342,74 @@ fn debug_pixel() -> Option<(i32, i32)> {
     Some((a.trim().parse().ok()?, b.trim().parse().ok()?))
 }
 
+impl<'a> SrCtx<'a> {
+    /// The pass's settings of a scene; `gpu`: the rays are marched on the
+    /// card (which calculates no transparent water).
+    fn new(sc: &Scene, p: &'a CalcParams, cam: &'a PaintCamera, lv: &'a LightVals, gpu: bool) -> Self {
+        let mc = &sc.mc;
+        let mid = sc.stereo_mid();
+        let m1 = normalise_matrix_to(1.0, &p.vgrads);
+        let hs_vecs: Vec<Vec3> = lv
+            .lights
+            .iter()
+            .map(|l| if l.positional { add(d3(l.ln), mid) } else { rotate_vector_reverse(&norm_to(-p.step_width, d3(l.ln)), &m1) })
+            .collect();
+        let hs = sc.shadows.map(|h| {
+            let lights: Vec<(usize, usize)> = lv.lights.iter().enumerate().filter(|(_, l)| (h.lights >> l.idx) & 1 != 0).map(|(i, l)| (i, l.idx)).collect();
+            (lights, h.soft, h.soft_radius.max(0.001), h.max_len_mul)
+        });
+        let ao = sc.ao.as_ref().map(|_| {
+            let d = sc.deao.unwrap_or_default();
+            (d.max_len, d.first_step_random)
+        });
+        SrCtx {
+            p,
+            lv,
+            cam,
+            mid,
+            hs_vecs,
+            max_reflections: mc.reflection_depth as i32,
+            sr_light_amount: mc.reflection_amount.clamp(0.0, 100.0),
+            // bOptions2 and 6 = 4 (an interpolation hybrid of dIFS): index 1
+            trans_di_const: mc.refraction_index,
+            calc_trans: mc.transparency,
+            only_difs: mc.only_difs,
+            absorption: (mc.absorption as f64 * p.step_width) as f32,
+            absorp_coeff: mc.absorption,
+            light_scattering_mul: mc.scattering / 330.0,
+            back_dist: (((8388352.0 / p.zc_mul + 1.0).powi(2) - 1.0) * p.step_width / p.zcorr) as f32,
+            hs,
+            ao,
+            vol: p.vol.is_some(),
+            gpu,
+            clouds: sc.clouds.filter(|_| p.slice_2d == 0).map(|c| (c, c.light(&crate::render::effective_lighting(sc), lv, cam))),
+            water: if gpu { None } else { WaterCtx::new(p, lv) },
+        }
+    }
+}
+
 impl<'a, 'c> SrTracer<'a, 'c> {
+    /// A tracer of the pass, its random numbers started at `seed`.
+    fn new(c: &'c SrCtx<'a>, seed: i32) -> Self {
+        SrTracer {
+            c,
+            m: Marcher::new(c.p, seed),
+            sr_si: SiLight::default(),
+            eye_dist: 0.0,
+            normal: [0.0; 3],
+            t_amb: [0.0; 3],
+            plv: Plv { view: [0.0, 0.0, 1.0], abs_view: [0.0, 0.0, 1.0], cam_pos: [0.0; 3], obj_pos: [0.0; 3], z_pos: 0.0, zpos_dyn_fog: 0.0, x_pos: 0.0, y_pos: 0.0, dep_c: [0.0; 3], px: 0, py: 0, exact_bg: false },
+            light_z: c.lv.lights.iter().map(|l| (l.pos_z, l.pos_lp)).collect(),
+            calc_trans_r: false,
+            trans_flip_inside: c.p.inside_rendering,
+            scale_amb_diff_down: false,
+            rnd: seed,
+            guard: 0,
+            dbg: false,
+            stop: None,
+        }
+    }
+
     #[inline]
     fn update_de_stop(&mut self, zz: f64) {
         let p = self.c.p;
@@ -487,14 +514,25 @@ impl<'a, 'c> SrTracer<'a, 'c> {
         self.shade_with(si, inside, self.c.water.as_ref().map(|w| w.surface))
     }
 
+    /// [`SrTracer::shade`] of the pixel's own surface (where the rays
+    /// start): the light of the shining parts on it counts.
+    fn shade_own(&self, si: &SiLight) -> crate::lighting::Shaded {
+        self.shade_opts(si, None, self.c.water.as_ref().map(|w| w.surface), true)
+    }
+
     /// [`SrTracer::shade`] with the ground's colours `ground`.
     fn shade_with(&self, si: &SiLight, inside: Option<(S3, f32)>, ground: Option<(S3, S3)>) -> crate::lighting::Shaded {
+        self.shade_opts(si, inside, ground, false)
+    }
+
+    fn shade_opts(&self, si: &SiLight, inside: Option<(S3, f32)>, ground: Option<(S3, S3)>, own_pixel: bool) -> crate::lighting::Shaded {
         let o = ShadeOpts {
             scale_amb_diff_down: if self.scale_amb_diff_down { Some(self.c.sr_light_amount) } else { None },
             inside_trans: inside,
             light_z: Some(&self.light_z),
             svec: true,
             ground,
+            own_pixel,
         };
         self.c.lv.shade(si, &self.plv, self.c.cam, &o)
     }
@@ -843,7 +881,7 @@ impl<'a, 'c> SrTracer<'a, 'c> {
             let mut dmaxl = max_lhs;
             let mut hsvec = self.c.hs_vecs[li];
             if l.positional {
-                let v = sub(add(s3d(l.ln), self.c.mid), self.m.it.c);
+                let v = sub(add(d3(l.ln), self.c.mid), self.m.it.c);
                 let d = sqr_len(&v);
                 if d > (l.lmax_l * hs_mul) as f64 {
                     return;
@@ -882,7 +920,7 @@ impl<'a, 'c> SrTracer<'a, 'c> {
             let mut dt1 = max_lhs;
             let mut hsvec = self.c.hs_vecs[li];
             if l.positional {
-                let v = sub(add(s3d(l.ln), self.c.mid), self.m.it.c);
+                let v = sub(add(d3(l.ln), self.c.mid), self.m.it.c);
                 let d = sqr_len(&v);
                 if d > (l.lmax_l * hs_mul) as f64 {
                     si.shadow |= 0x400 << idx;
@@ -1451,7 +1489,7 @@ impl<'a, 'c> SrTracer<'a, 'c> {
             let mut guard = 0u32;
             if dtmp > 1e-10 {
                 loop {
-                    let mut rlast_de = dtmp;
+                    let rlast_de = dtmp;
                     let mut dstep;
                     if c.vol {
                         dstep = dtmp;
@@ -1490,7 +1528,6 @@ impl<'a, 'c> SrTracer<'a, 'c> {
                                 let vf = self.m.vfov;
                                 vl.integrate(p, &cc, &vf, rlast_sw, self.m.mzz, &mut step_count);
                             }
-                            let _ = &mut rlast_de;
                         }
                         open_air = true;
                         break;
@@ -1519,8 +1556,6 @@ impl<'a, 'c> SrTracer<'a, 'c> {
                     } else {
                         1.0
                     };
-                    rlast_de = dtmp;
-                    let _ = rlast_de;
                     guard += 1;
                     if guard > 1_000_000 {
                         open_air = true;
@@ -1668,6 +1703,10 @@ impl<'a, 'c> SrTracer<'a, 'c> {
         self.plv.view = c.cam.to_view(av);
         self.plv.y_pos = y as f32 / p.height as f32;
         self.plv.x_pos = (x + 1) as f32 / p.width as f32;
+        // (the pixel: the passes' light per pixel, emission and
+        // subsurface, is looked up by it)
+        self.plv.px = x;
+        self.plv.py = y;
         {
             let ys = self.plv.y_pos;
             let s = match lv.depth_func {
@@ -1778,7 +1817,7 @@ impl<'a, 'c> SrTracer<'a, 'c> {
         self.plv.zpos_dyn_fog = self.plv.z_pos;
         self.calc_trans_r = c.calc_trans && (!c.only_difs || self.m.last_difs);
         self.scale_amb_diff_down = self.calc_trans_r;
-        let sh = self.shade(si, None);
+        let sh = self.shade_own(si);
         self.t_amb = sh.light.map(|v| (v / 255.0).clamp(0.0, 8.0));
         let sv = sc3(sh.result, c.sr_light_amount);
         let mzz = self.m.mzz;
@@ -1831,9 +1870,6 @@ pub fn rss_mb() -> u64 {
         / 1024
 }
 
-fn s3d(v: S3) -> Vec3 {
-    [v[0] as f64, v[1] as f64, v[2] as f64]
-}
 
 /// The pixels of one [`reflections_gpu`] call: big pictures go through in
 /// bands of rows of at most 2M pixels, fewer when the free memory is short
@@ -1977,52 +2013,7 @@ fn reflections_cpu<S: Sample>(
     progress: &(dyn Fn(usize, usize) + Sync),
     cancel: &(dyn Fn() -> bool + Sync),
 ) {
-    let mc = &sc.mc;
-    let mid = sc.stereo_mid();
-    let m1 = normalise_matrix_to(1.0, &p.vgrads);
-    let hs_vecs: Vec<Vec3> = lv
-        .lights
-        .iter()
-        .map(|l| {
-            if l.positional {
-                add(s3d(l.ln), mid)
-            } else {
-                rotate_vector_reverse(&norm_to(-p.step_width, s3d(l.ln)), &m1)
-            }
-        })
-        .collect();
-    let hs = sc.shadows.map(|h| {
-        let lights: Vec<(usize, usize)> =
-            lv.lights.iter().enumerate().filter(|(_, l)| (h.lights >> l.idx) & 1 != 0).map(|(i, l)| (i, l.idx)).collect();
-        (lights, h.soft, h.soft_radius.max(0.001), h.max_len_mul)
-    });
-    let ao = sc.ao.as_ref().map(|_| {
-        let d = sc.deao.unwrap_or_default();
-        (d.max_len, d.first_step_random)
-    });
-    let ctx = SrCtx {
-        p,
-        lv,
-        cam,
-        mid,
-        hs_vecs,
-        max_reflections: mc.reflection_depth as i32,
-        sr_light_amount: mc.reflection_amount.clamp(0.0, 100.0),
-        // bOptions2 and 6 = 4 (an interpolation hybrid of dIFS): index 1
-        trans_di_const: mc.refraction_index,
-        calc_trans: mc.transparency,
-        only_difs: mc.only_difs,
-        absorption: (mc.absorption as f64 * p.step_width) as f32,
-        absorp_coeff: mc.absorption,
-        light_scattering_mul: mc.scattering / 330.0,
-        back_dist: (((8388352.0 / p.zc_mul + 1.0).powi(2) - 1.0) * p.step_width / p.zcorr) as f32,
-        hs,
-        ao,
-        vol: p.vol.is_some(),
-        gpu: false,
-        clouds: sc.clouds.filter(|_| p.slice_2d == 0).map(|c| (c, c.light(&crate::render::effective_lighting(sc), lv, cam))),
-        water: WaterCtx::new(p, lv),
-    };
+    let ctx = SrCtx::new(sc, p, cam, lv, false);
     let [x0, y0, w, h] = p.rect;
     let (wu, hu) = (w as usize, h as usize);
     let threads = threads.min(hu).max(1);
@@ -2044,33 +2035,7 @@ fn reflections_cpu<S: Sample>(
                     }
                     let y = ry as i32 + y0;
                     let seed = (0x24563487i64 + (y as i64 + 1) * 0x324594A1i64) as i32;
-                    let mut t = SrTracer {
-                        c: ctx,
-                        m: Marcher::new(p, seed),
-                        sr_si: SiLight::default(),
-                        eye_dist: 0.0,
-                        normal: [0.0; 3],
-                        t_amb: [0.0; 3],
-                        plv: Plv {
-                            view: [0.0, 0.0, 1.0],
-                            abs_view: [0.0, 0.0, 1.0],
-                            cam_pos: [0.0; 3],
-                            obj_pos: [0.0; 3],
-                            z_pos: 0.0,
-                            zpos_dyn_fog: 0.0,
-                            x_pos: 0.0,
-                            y_pos: 0.0,
-                            dep_c: [0.0; 3],
-                        },
-                        light_z: lv.lights.iter().map(|l| (l.pos_z, l.pos_lp)).collect(),
-                        calc_trans_r: false,
-                        trans_flip_inside: p.inside_rendering,
-                        scale_amb_diff_down: false,
-                        rnd: seed,
-                        guard: 0,
-                        dbg: false,
-                        stop: None,
-                    };
+                    let mut t = SrTracer::new(ctx, seed);
                     let dp = debug_pixel();
                     for x in 0..wu {
                         t.dbg = dp == Some((x as i32 + x0, y));
@@ -2094,6 +2059,11 @@ const CPU_RAYS: usize = 2000;
 /// run on the CPU alone (see `reflections_gpu`).
 #[cfg(feature = "gpu")]
 const CPU_FINISH: f64 = 0.6;
+
+/// The CPU's part of the rays after which one round alone sends the rest
+/// to the CPU (see `reflections_gpu`).
+#[cfg(feature = "gpu")]
+const CPU_FINISH_ONE: f64 = 0.75;
 
 /// The per pixel state of the reflection pass on the graphics card: the
 /// tracer fields `calc_ray` keeps between its rays and its frames.
@@ -2126,50 +2096,14 @@ struct RPix {
 #[allow(clippy::too_many_arguments)]
 fn reflections_gpu<S: Sample>(sc: &Scene, p: &CalcParams, gbuf: &[SiLight], rgb: &mut [S], cam: &PaintCamera, lv: &LightVals, threads: usize, band_progress: &dyn Fn(f64), cancel: &(dyn Fn() -> bool + Sync)) -> Result<(), String> {
     use crate::gpu::{ReflectLight, ReflectOpts, ReflectTask};
-    let mc = &sc.mc;
-    let mid = sc.stereo_mid();
-    let m1 = normalise_matrix_to(1.0, &p.vgrads);
     let sw = p.step_width;
-    let hs_vecs: Vec<Vec3> = lv
-        .lights
-        .iter()
-        .map(|l| if l.positional { add(s3d(l.ln), mid) } else { rotate_vector_reverse(&norm_to(-p.step_width, s3d(l.ln)), &m1) })
-        .collect();
-    let hs = sc.shadows.map(|h| {
-        let lights: Vec<(usize, usize)> = lv.lights.iter().enumerate().filter(|(_, l)| (h.lights >> l.idx) & 1 != 0).map(|(i, l)| (i, l.idx)).collect();
-        (lights, h.soft, h.soft_radius.max(0.001), h.max_len_mul)
-    });
-    let ao = sc.ao.as_ref().map(|_| {
-        let d = sc.deao.unwrap_or_default();
-        (d.max_len, d.first_step_random)
-    });
-    let ctx = SrCtx {
-        p,
-        lv,
-        cam,
-        mid,
-        hs_vecs: hs_vecs.clone(),
-        max_reflections: mc.reflection_depth as i32,
-        sr_light_amount: mc.reflection_amount.clamp(0.0, 100.0),
-        trans_di_const: mc.refraction_index,
-        calc_trans: mc.transparency,
-        only_difs: mc.only_difs,
-        absorption: (mc.absorption as f64 * p.step_width) as f32,
-        absorp_coeff: mc.absorption,
-        light_scattering_mul: mc.scattering / 330.0,
-        back_dist: (((8388352.0 / p.zc_mul + 1.0).powi(2) - 1.0) * p.step_width / p.zcorr) as f32,
-        hs: hs.clone(),
-        ao,
-        vol: p.vol.is_some(),
-        gpu: true,
-        clouds: sc.clouds.filter(|_| p.slice_2d == 0).map(|c| (c, c.light(&crate::render::effective_lighting(sc), lv, cam))),
-        // (transparent water is calculated on the CPU: `reflections`)
-        water: None,
-    };
+    // (transparent water is calculated on the CPU: `reflections`)
+    let ctx = SrCtx::new(sc, p, cam, lv, true);
+    let (hs, hs_vecs, mid, ao) = (&ctx.hs, &ctx.hs_vecs, ctx.mid, ctx.ao);
     // the lights of the shadow rays (calc_hs): soft shadows use the last one
     let mut lights: Vec<ReflectLight> = Vec::new();
     let (mut soft_radius, mut hs_mul) = (0.0f32, 1.0f32);
-    if let Some((ls, soft, radius, mul)) = &hs {
+    if let Some((ls, soft, radius, mul)) = hs {
         hs_mul = *mul;
         let sel: Vec<&(usize, usize)> = if *soft { ls.last().into_iter().collect() } else { ls.iter().collect() };
         if *soft && !sel.is_empty() {
@@ -2186,23 +2120,7 @@ fn reflections_gpu<S: Sample>(sc: &Scene, p: &CalcParams, gbuf: &[SiLight], rgb:
     let n = wu * hu;
     let threads = threads.clamp(1, hu);
     // a tracer per thread for the shading (its marcher is not used)
-    let new_tracer = |seed: i32| SrTracer {
-        c: &ctx,
-        m: Marcher::new(p, seed),
-        sr_si: SiLight::default(),
-                        eye_dist: 0.0,
-        normal: [0.0; 3],
-        t_amb: [0.0; 3],
-        plv: Plv { view: [0.0, 0.0, 1.0], abs_view: [0.0, 0.0, 1.0], cam_pos: [0.0; 3], obj_pos: [0.0; 3], z_pos: 0.0, zpos_dyn_fog: 0.0, x_pos: 0.0, y_pos: 0.0, dep_c: [0.0; 3] },
-        light_z: lv.lights.iter().map(|l| (l.pos_z, l.pos_lp)).collect(),
-        calc_trans_r: false,
-        trans_flip_inside: p.inside_rendering,
-        scale_amb_diff_down: false,
-        rnd: seed,
-        guard: 0,
-        dbg: false,
-        stop: None,
-    };
+    let new_tracer = |seed: i32| SrTracer::new(&ctx, seed);
     let dbg_i = debug_pixel().map(|(x, y)| ((y - y0) * w + (x - x0)) as usize);
     // the surfaces of the object pixels
     let mut px: Vec<Option<RPix>> = vec![None; n];
@@ -2256,6 +2174,8 @@ fn reflections_gpu<S: Sample>(sc: &Scene, p: &CalcParams, gbuf: &[SiLight], rgb:
                     t.plv.view = cam.to_view(av);
                     t.plv.y_pos = y as f32 / p.height as f32;
                     t.plv.x_pos = (x + 1) as f32 / p.width as f32;
+                    t.plv.px = x;
+                    t.plv.py = y;
                     let ys = t.plv.y_pos;
                     let sd = match lv.depth_func {
                         1 => ys * ys,
@@ -2272,7 +2192,7 @@ fn reflections_gpu<S: Sample>(sc: &Scene, p: &CalcParams, gbuf: &[SiLight], rgb:
                     let calc_trans_r = ctx.calc_trans && (!ctx.only_difs || p.decomb.as_ref().map_or(p.difs, |d| d.part2.difs));
                     t.scale_amb_diff_down = calc_trans_r;
                     t.sr_si = si;
-                    let sh = t.shade(&si, None);
+                    let sh = t.shade_own(&si);
                     if dbg_i == Some(i) {
                         crate::elog!("GPU surface: pos {pos:?} zz {zz:.4} si {si:?}\n  plv {:?}\n  light {:?} result {:?} spe {:?} {} dif {:?}", t.plv, sh.light, sh.result, sh.spe, sh.spe_a, sh.dif);
                     }
@@ -2338,7 +2258,7 @@ fn reflections_gpu<S: Sample>(sc: &Scene, p: &CalcParams, gbuf: &[SiLight], rgb:
     let march_gpu = |list: &[&(usize, RayReq)], share: Option<&crate::gpu::RaySharing>| -> Result<(Vec<RayHit>, usize, Vec<usize>), String> {
         let tasks: Vec<ReflectTask> = list
             .iter()
-            .map(|(i, r)| ReflectTask { origin: r.origin, dir: s3(&r.dir), zz: r.zz as f32, pixel: *i as u32, inside: r.inside, ao_q: rit_q(r.rit), no_ground: crate::water_layer::leaves_water(p, &r.origin, &r.dir, r.zz) })
+            .map(|(i, r)| ReflectTask { origin: r.origin, dir: s3(&r.dir), zz: r.zz as f32, pixel: *i as u32, inside: r.inside, ao_q: rit_q(r.rit), no_ground: crate::water_layer::leaves_water(p, &r.origin, &r.dir, r.zz), max_len: 0.0 })
             .collect();
         let opts = ReflectOpts { surface: false, lights: lights.clone(), soft_radius, hs_mul, ao: ao.map(|(m, f)| (0, m, f)), far_fog };
         let (hits, n_card, unfinished) = crate::gpu::reflect_batch(p, &tasks, &opts, share, cancel)?;
@@ -2387,7 +2307,7 @@ fn reflections_gpu<S: Sample>(sc: &Scene, p: &CalcParams, gbuf: &[SiLight], rgb:
                         let mut out = Vec::new();
                         loop {
                             let (lo, cur) = {
-                                let mut st = sh.state.lock().unwrap();
+                                let mut st = sh.state.locked();
                                 let (lim, cur) = *st;
                                 if cur > lim {
                                     st.1 = cur.saturating_sub(PIECE).max(lim);
@@ -2532,7 +2452,20 @@ fn reflections_gpu<S: Sample>(sc: &Scene, p: &CalcParams, gbuf: &[SiLight], rgb:
         } else {
             // the CPU starts with a few pieces per thread from the end
             let n = all.len();
-            let cap = cpu_part[round % 2].or(cpu_part[(round + 1) % 2]).map_or(usize::MAX, |c| n - (n as f64 * c) as usize);
+            // (the first round, no rate known yet, when it is only a few
+            // slot-fulls of the card: half the rays are kept from the card,
+            // whose first claim of a slot-full is then a large part of the
+            // round, so that the threads do not wait on it when it is the
+            // slower side; the card gets what they do not reach.  Measured
+            // with ImpossibleWorld dIFS: at a quarter size (100k rays, three
+            // slot-fulls) the first round held 68 % of the rays on the card
+            // at a third of the threads' rate, the threads idle, and the
+            // share took the stage from 23.1 s to 17.5 s; at half size (400k
+            // rays) the rounds shared well by themselves and the share cost
+            // 7 %.  MB3D_REFLECT_CPU_PRIOR sets another share, 0 none)
+            let few = n < 4 * crate::gpu::RESUME_SLOTS;
+            let prior: f64 = std::env::var("MB3D_REFLECT_CPU_PRIOR").ok().and_then(|v| v.parse().ok()).unwrap_or(if few { 0.5 } else { 0.0 });
+            let cap = cpu_part[round % 2].or(cpu_part[(round + 1) % 2]).or(Some(prior)).map_or(usize::MAX, |c| n - (n as f64 * c) as usize);
             let sh = crate::gpu::RaySharing { state: std::sync::Mutex::new((0, n)), done: std::sync::Arc::new(false.into()), tail: threads * 2, cap };
             busy_ns.store(0, std::sync::atomic::Ordering::Relaxed);
             // (the card of this thread's picture)
@@ -2577,7 +2510,11 @@ fn reflections_gpu<S: Sample>(sc: &Scene, p: &CalcParams, gbuf: &[SiLight], rgb:
                 }
             }
         }
-        if cpu_part.iter().all(|c| c.is_some_and(|c| c >= cpu_finish)) {
+        // (one round with the threads at three times the card's rate is a
+        // clear enough sign: ImpossibleWorld dIFS at a quarter size, 73 %
+        // after the first round, took 21.7 s against 14.8 s on the CPU alone)
+        let finish_one: f64 = std::env::var("MB3D_REFLECT_CPU_FINISH_ONE").ok().and_then(|v| v.parse().ok()).unwrap_or(CPU_FINISH_ONE);
+        if cpu_part.iter().all(|c| c.is_some_and(|c| c >= cpu_finish)) || cpu_part.iter().any(|c| c.is_some_and(|c| c >= finish_one)) {
             cpu_rest = true;
         }
         let n_cpu_done = all.len() - n_gpu;

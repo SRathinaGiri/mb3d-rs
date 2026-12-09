@@ -30,9 +30,6 @@ pub struct State {
     pub hist_ot: Vec<u32>,
     pub hist_int: Vec<u32>,
     pub first_show: bool,
-    /// the folder of the last .m3l opened ("Open"), for this session: the
-    /// lights folder of the settings stays (MB3D's OpenDialog1)
-    pub open_dir: Option<std::path::PathBuf>,
 }
 
 impl Default for State {
@@ -51,7 +48,6 @@ impl Default for State {
             hist_ot: Vec::new(),
             hist_int: Vec::new(),
             first_show: true,
-            open_dir: None,
         }
     }
 }
@@ -267,7 +263,10 @@ fn save_custom_preset(app: &Mb3d, i: usize) {
     d[28..32].copy_from_slice(&5i32.to_le_bytes());
     d[32..224].copy_from_slice(&rec[b + 68..b + 68 + 192]);
     d[224..348].copy_from_slice(&rec[b + 260..b + 260 + 124]);
-    let _ = std::fs::write(crate::appdirs::config_folder().join(format!("color_preset_{}.bin", i + 1)), d);
+    let p = crate::appdirs::config_folder().join(format!("color_preset_{}.bin", i + 1));
+    if let Err(e) = std::fs::write(&p, d) {
+        crate::log::error("save", &format!("{}: {e}", p.display()));
+    }
 }
 
 /// `RenderPresetQuat`: the little quaternion of the preset buttons, 34 x 34
@@ -623,6 +622,9 @@ pub fn set_from_header(app: &mut Mb3d, ui: &mut Ui) {
     ui.set_item_index(F, "RadioGroup1", (l.diff_map_mode & 3) as i32);
     ui.set_checked(F, "CheckBox16", l.ex_mode & 1 != 0);
     ui.set_checked(F, "CheckBox17", l.bg_add_light);
+    ui.set_checked(F, "CheckBox13", l.bg_smooth);
+    ui.set_checked(F, "CheckBox5", l.bg_geographic);
+    ui.set_checked(F, "CheckBox20", l.bg_fit_borders);
     ui.set_checked(F, "CheckBox18", l.yc_comb);
     ui.set_checked(F, "CheckBox19", l.dfog_options & 1 != 0);
     ui.set_checked(F, "CheckBox23", l.dfog_options & 2 != 0);
@@ -684,6 +686,9 @@ pub fn put_light_in_header(app: &mut Mb3d, ui: &mut Ui) {
     }
     l.internal_gamma2 = ui.checked(F, "CheckBox10");
     l.bg_add_light = ui.checked(F, "CheckBox17");
+    l.bg_smooth = ui.checked(F, "CheckBox13");
+    l.bg_geographic = ui.checked(F, "CheckBox5");
+    l.bg_fit_borders = ui.checked(F, "CheckBox20");
     l.yc_comb = ui.checked(F, "CheckBox18");
     l.bg_ambient = ui.checked(F, "CheckBox21");
     l.diff_map_mode = ui.item_index(F, "RadioGroup1").clamp(0, 3) as u8;
@@ -991,6 +996,10 @@ pub fn short_float_str(v: f32) -> String {
 fn light_map_preview(ui: &mut Ui, nr: i32) {
     let map = crate::maps::by_number(nr);
     ui.set_visible(F, "Label39", map.is_none());
+    let name = crate::maps::display_name(nr).unwrap_or_default();
+    for c in ["Edit2", "Image3"] {
+        ui.cm(F, c).hint = name.clone();
+    }
     let img = map.map(|m| map_preview(&m, ui.c(F, "Image3").width.max(8) as usize, ui.c(F, "Image3").height.max(8) as usize));
     ui.set_picture(F, "Image3", img);
 }
@@ -1008,8 +1017,8 @@ fn map_preview(m: &crate::maps::LightMap, w: usize, h: usize) -> Bitmap {
 }
 
 fn set_bg_preview(app: &Mb3d, ui: &mut Ui) {
-    let name = &app.scene.lighting.bg_image;
-    let img = if name.is_empty() { None } else { crate::maps::by_name(name) };
+    let l = &app.scene.lighting;
+    let img = if l.bg_image.is_empty() { None } else { crate::maps::background(&l.bg_image, l.bg_smooth, l.bg_geographic, l.bg_fit_borders) };
     ui.set_visible(F, "Image5", img.is_some());
     let p = img.map(|m| map_preview(&m, ui.c(F, "Image5").width.max(8) as usize, ui.c(F, "Image5").height.max(8) as usize));
     ui.set_picture(F, "Image5", p);
@@ -1023,6 +1032,12 @@ fn check_box15(app: &Mb3d, ui: &mut Ui) {
         let nr = ui.position(F, "UpDownDiffMap") as i32;
         let map = crate::maps::by_number(nr);
         ui.set_visible(F, "Label40", map.is_none());
+        // the picture's own name (a map of any name gets a number)
+        let name = crate::maps::display_name(nr).unwrap_or_default();
+        ui.set_caption(F, "DiffMapName", &name);
+        for c in ["DiffMapName", "Edit21", "Image4"] {
+            ui.cm(F, c).hint = name.clone();
+        }
         let p = map.map(|m| map_preview(&m, ui.c(F, "Image4").width.max(8) as usize, ui.c(F, "Image4").height.max(8) as usize));
         ui.set_picture(F, "Image4", p);
     }
@@ -1372,15 +1387,16 @@ pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
         }
         "Edit2MouseDown" => {
             if let Ev::MouseDown { button: MouseButton::Right, .. } = e.ev {
-                let o = crate::vcl::dialogs::FileOptions {
-                    title: tr("@MB:ChooseAMap"),
-                    filter: format!("{}|*.png;*.jpg;*.jpeg;*.bmp;*.hdr|{}|*.*", tr("@MB:Images"), tr("@MB:AllFilesParen")),
-                    initial_dir: Some(app.ini.dir(super::ini::DIR_MAPS)),
-                    ..Default::default()
-                };
-                ui.open_dialog(&format!("light:map:{}", e.sender), &o);
+                map_dialog(app, ui, &e.sender);
             }
         }
+        // A click on a map's small picture opens the maps folder to choose
+        // one by its picture (the dialog shows the clicked file), as the
+        // right click on the number does (MB3D's only way; a number alone
+        // says nothing about the picture)
+        "Image3Click" => map_dialog(app, ui, "Edit2"),
+        "Image4Click" => map_dialog(app, ui, "Edit21"),
+        "Image5Click" => bg_dialog(app, ui),
         "ButtonGetPosClick" => {
             if ui.caption(F, "ButtonGetPos") == tr("@MB:ImageLower") {
                 ui.set_caption(F, "ButtonGetPos", &tr("@MB:Mid"));
@@ -1600,13 +1616,7 @@ pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
         "CheckBox8Click" => {
             if uc {
                 if ui.checked(F, "CheckBox8") {
-                    let o = crate::vcl::dialogs::FileOptions {
-                        title: tr("@MB:BackgroundImage2"),
-                        filter: format!("{}|*.png;*.jpg;*.jpeg;*.bmp;*.hdr|{}|*.*", tr("@MB:Images"), tr("@MB:AllFilesParen")),
-                        initial_dir: Some(app.ini.dir(super::ini::DIR_BGPIC)),
-                        ..Default::default()
-                    };
-                    ui.open_dialog("light:bgpic", &o);
+                    bg_dialog(app, ui);
                 } else {
                     app.scene.lighting.bg_image.clear();
                     ui.set_checked(F, "CheckBox21", false);
@@ -1649,7 +1659,7 @@ pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
         "Button1Click" => {
             let o = crate::vcl::dialogs::FileOptions {
                 filter: format!("{}|*.m3l", tr("@MB:M3DLightParameterM3l")),
-                initial_dir: Some(app.light.open_dir.clone().unwrap_or_else(|| app.ini.dir(super::ini::DIR_LIGHTS))),
+                initial_dir: Some(app.ini.dir(super::ini::DIR_LIGHTS)),
                 ..Default::default()
             };
             ui.open_dialog("light:load", &o);
@@ -1766,10 +1776,66 @@ fn make_depth_col_list(ui: &mut Ui) {
     }
 }
 
+const PICTURES: [&str; 5] = ["png", "jpg", "jpeg", "bmp", "hdr"];
+
+/// The dialog that chooses a map's picture, in the maps folder; `edit` is
+/// the number field it is for (`Edit2`: a light's map, `Edit21`: the
+/// diffuse colour's).
+fn map_dialog(app: &Mb3d, ui: &mut Ui, edit: &str) {
+    let o = crate::vcl::dialogs::FileOptions {
+        title: tr("@MB:ChooseAMap"),
+        filter: format!("{}|*.png;*.jpg;*.jpeg;*.bmp;*.hdr|{}|*.*", tr("@MB:Images"), tr("@MB:AllFilesParen")),
+        initial_dir: Some(app.ini.dir(super::ini::DIR_MAPS)),
+        // (the pictures as tiles: the names are numbers)
+        grid: true,
+        ..Default::default()
+    };
+    ui.open_dialog(&format!("light:map:{edit}"), &o);
+}
+
+/// The dialog that chooses the background picture: in the background
+/// pictures' folder, or in the maps folder while that one holds no
+/// picture (it starts as the program's folder; the maps folder has the
+/// pictures the program came with).
+fn bg_dialog(app: &Mb3d, ui: &mut Ui) {
+    let has_pictures = |d: &std::path::Path| {
+        std::fs::read_dir(d).is_ok_and(|rd| rd.flatten().any(|e| e.path().extension().and_then(|x| x.to_str()).is_some_and(|x| PICTURES.contains(&x.to_ascii_lowercase().as_str()))))
+    };
+    let bg = app.ini.dir(super::ini::DIR_BGPIC);
+    let dir = if has_pictures(&bg) { bg } else { app.ini.dir(super::ini::DIR_MAPS) };
+    let o = crate::vcl::dialogs::FileOptions {
+        title: tr("@MB:BackgroundImage2"),
+        filter: format!("{}|*.png;*.jpg;*.jpeg;*.bmp;*.hdr|{}|*.*", tr("@MB:Images"), tr("@MB:AllFilesParen")),
+        initial_dir: Some(dir),
+        grid: true,
+        ..Default::default()
+    };
+    ui.open_dialog("light:bgpic", &o);
+}
+
+/// The map number of a picture chosen for a map ([`crate::maps::import_picture`]),
+/// with a message when it was copied into the maps folder; None (and the
+/// reason as a message) when it cannot be a map.
+pub fn choose_map(app: &Mb3d, ui: &mut Ui, p: &std::path::Path) -> Option<i32> {
+    match crate::maps::import_picture(p, &app.ini.dir(super::ini::DIR_MAPS)) {
+        Ok(m) => {
+            if m.copied {
+                let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                app.message(ui, &trf("@MB:WasCopiedIntoTheMapsFolder", &[&name, &m.nr, &m.file.display()]));
+            }
+            Some(m.nr)
+        }
+        Err(e) => {
+            app.notify(ui, &e);
+            None
+        }
+    }
+}
+
 /// `GetLightParaFile`: a .m3l file (TLightingParas9).
 fn load_light_file(app: &mut Mb3d, ui: &mut Ui, p: &std::path::Path) -> bool {
     let Ok(d) = std::fs::read(p) else {
-        app.message(ui, &trf("@MB:CannotRead", &[&p.display()]));
+        app.notify(ui, &trf("@MB:CannotRead", &[&p.display()]));
         return false;
     };
     match crate::m3p::light_from_record(&d) {
@@ -1784,7 +1850,7 @@ fn load_light_file(app: &mut Mb3d, ui: &mut Ui, p: &std::path::Path) -> bool {
             true
         }
         None => {
-            app.message(ui, &trf("@MB:NoLightParameters", &[&p.display()]));
+            app.notify(ui, &trf("@MB:NoLightParameters", &[&p.display()]));
             false
         }
     }
@@ -1812,7 +1878,6 @@ pub fn dialog(app: &mut Mb3d, ui: &mut Ui, what: &str, r: &DialogResult) {
             trigger_repaint(app, ui);
         }
         ("load", DialogResult::File(Some(p))) => {
-            app.light.open_dir = p.parent().map(|d| d.to_path_buf());
             if load_light_file(app, ui, p) {
                 // (Button1Click: the quick load list shows no file)
                 ui.set_item_index(F, "ComboBox3", -1);
@@ -1824,19 +1889,32 @@ pub fn dialog(app: &mut Mb3d, ui: &mut Ui, what: &str, r: &DialogResult) {
             let p = p.with_extension("m3l");
             match std::fs::write(&p, &rec[432..840]) {
                 Ok(()) => app.message(ui, &trf("@MB:Saved2", &[&p.display()])),
-                Err(e) => app.message(ui, &format!("{}: {e}", p.display())),
+                Err(e) => app.notify(ui, &format!("{}: {e}", p.display())),
             }
             update_quick_load(app, ui);
         }
         ("bgpic", DialogResult::File(r)) => {
             match r {
                 Some(p) => {
-                    if let Some(d) = p.parent() {
-                        crate::maps::add_map_dir(d.to_path_buf());
-                    }
-                    app.scene.lighting.bg_image = p.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+                    // a picture from outside the map folders goes into the
+                    // maps folder, so the scene finds it next time too
+                    app.scene.lighting.bg_image = match crate::maps::import_background(p, &app.ini.dir(super::ini::DIR_MAPS)) {
+                        Ok((name, copied)) => {
+                            if copied {
+                                app.message(ui, &trf("@MB:TheBackgroundPictureWasCopiedInto", &[&name, &app.ini.dir(super::ini::DIR_MAPS).display()]));
+                            }
+                            name
+                        }
+                        Err(e) => {
+                            app.notify(ui, &e);
+                            if let Some(d) = p.parent() {
+                                crate::maps::add_map_dir(d.to_path_buf());
+                            }
+                            p.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()
+                        }
+                    };
                     if crate::maps::by_name(&app.scene.lighting.bg_image).is_none() {
-                        app.message(ui, &tr("@MB:TheBackgroundImageCouldNotBe"));
+                        app.notify(ui, &tr("@MB:TheBackgroundImageCouldNotBe"));
                         app.scene.lighting.bg_image.clear();
                         app.light.user_change = false;
                         ui.set_checked(F, "CheckBox8", false);
@@ -1854,13 +1932,12 @@ pub fn dialog(app: &mut Mb3d, ui: &mut Ui, what: &str, r: &DialogResult) {
         }
         (w, DialogResult::File(Some(p))) if w.starts_with("map:") => {
             let edit = &w[4..];
-            let stem = p.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-            let num: String = stem.chars().skip_while(|c| !c.is_ascii_digit()).take_while(|c| c.is_ascii_digit()).collect();
-            if !num.is_empty() {
-                if let Some(d) = p.parent() {
-                    crate::maps::add_map_dir(d.to_path_buf());
-                }
-                ui.set_text(F, edit, &num.trim_start_matches('0').to_string());
+            // any picture: parameters refer to maps by number, so one whose
+            // name gives none (or another file's) is copied into the maps
+            // folder with a number (MB3D took the number of the name only,
+            // and nothing happened for a picture without one)
+            if let Some(nr) = choose_map(app, ui, p) {
+                ui.set_text(F, edit, &nr.to_string());
                 let h = if edit == "Edit2" { "SpinEdit1Change" } else { "SpinEdit2Change" };
                 ui.post(F, edit, h, Ev::Change);
             }

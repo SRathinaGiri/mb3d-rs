@@ -30,6 +30,14 @@ code = NL
 [Labels]
 A360DegreeAnimationForVR=Een 360-gradenanimatie voor VR-brillen: elk beeld een bolvormig panorama, twee keer zo breed als hoog; met 'Stereo-animatie renderen' heeft de video de ogen boven elkaar, en het ffmpeg-commando markeert de MP4 voor VR-spelers
 ;A 360 degree animation for VR headsets: every frame a spherical panorama, twice as wide as high; with 'Render stereo animation' the video has the eyes one above the other, and the ffmpeg command marks the MP4 for VR players
+A3DEscapeTimeFormulaWith=Een 3D-ontsnappingstijdformule met numerieke afstandsschatting: de vorm werkt alleen en combineert met andere; langzamer dan analytische DE.
+;A 3D escape-time formula with a numerical distance estimate: the shape works alone and combines with others; slower than analytic DE.
+A3DEscapeTimeFormulaWith2=Een 3D-ontsnappingstijdformule met analytische afstandsschatting: snel en robuust; een goede eerste formule.
+;A 3D escape-time formula with an analytic distance estimate: fast and robust; a good first formula.
+A4DFormulaTheFourthCoordinate=Een 4D-formule: de vierde coördinaat en de 4D-rotatie van het venster Formules werken; numerieke DE, dus langzaam.
+;A 4D formula: the fourth coordinate and the 4D rotation of the Formulas window apply; numerical DE, so it is slow.
+A4DFormulaWithAnAnalytic=Een 4D-formule met analytische afstandsschatting: de 4D-rotatie werkt, en ze rendert snel.
+;A 4D formula with an analytic distance estimate: the 4D rotation applies, and it renders fast.
 A4dQuaternionFormulaOneIteration=Een 4D-quaternionformule, één iteratie:\n\nx' = x*x - y*y - z*z - w*w + Cx\ny' = 2*(y*x + z*w) + Cy\nz' = 2*(z*x + YW_multiplier*y*w) + Cz\nw' = 2*(w*x + y*z) + W_add + Cw
 ;A 4d quaternion formula, one iteration:\n\nx' = x*x - y*y - z*z - w*w + Cx\ny' = 2*(y*x + z*w) + Cy\nz' = 2*(z*x + YW_multiplier*y*w) + Cz\nw' = 2*(w*x + y*z) + W_add + Cw
 ABulbFormulaAsSuggestedBy=Een bulbformule, voorgesteld door Aexion:\nhttp://www.fractalforums.com/the-3d-mandelbulb/iterating-c/\n\nTwee opties toegevoegd om de constante machtsgewijs te roteren met de afstand tussen de huidige vectoren van Z en C (Cond Phi=1),\nen de volgende Mode-opties:\n(Bits van de Mode-waarde)\nBit1: atan-theta-componenten omkeren\nBit2: atan-phi-componenten omkeren\nBit3: theta en phi omkeren\nBit4: CyCz omkeren voor de hoekberekening\nBit5: powerC vermenigvuldigen met de afstand tussen de vectoren Z en C
@@ -38,6 +46,12 @@ ACalculationIsRunningStopIt=Er loopt een berekening: stop die eerst.
 ;A calculation is running: stop it first.
 ACoarseRayPerBlockOf=Een grove straal per blok van 16, dan van 4 pixels marcheert met de spreiding van het blok van de afstandsschatting afgetrokken, en de mars van elke pixel begint op zijn diepte. Tot 60 % sneller door open ruimte; dunne delen kunnen verloren gaan waar de schatting er ver naast zit.
 ;A coarse ray per block of 16, then of 4 pixels marches with the block's spread taken off the distance estimate, and every pixel's march starts at its depth. Up to 60 % faster through open space; thin parts can be lost where the estimate is far off.
+AConstantAddedEachIterationIt=een constante die bij elke iteratie wordt opgeteld; ze verplaatst de vorm en breekt haar symmetrie
+;a constant added each iteration; it moves the shape and breaks its symmetry
+ADIFSShapeADistanceEstimated=Een dIFS-vorm: een afstandsgeschat lichaam (bol, doos, buis ...). Combineer haar alleen met andere dIFS-formules; gemengd met ontsnappingstijdformules geeft ze de fout 'formula option is not valid'.
+;A dIFS shape: a distance-estimated solid (sphere, box, tube ...). Combine it only with other dIFS formulas; mixing it with escape-time formulas gives the error 'formula option is not valid'.
+ADIFSTransformationItBendsRepeats=Een dIFS-transformatie: ze buigt, herhaalt of snijdt de dIFS-vormen in de slots erna.
+;A dIFS transformation: it bends, repeats or cuts the dIFS shapes in the slots after it.
 AFasterMethodThanBinsearchBut=Een snellere methode dan binair zoeken, maar kan mislukken als de DE's slecht zijn
 ;A faster method than binsearch, but can lead to failures if DE's are bad
 AFewSecondsLeft=nog enkele seconden
@@ -60,10 +74,22 @@ AMultiplierThatDefinesTheMiximal=Een vermenigvuldiger die de maximale lengte van
 ;A multiplier that defines the miximal length of the hard shadow calculation,\nrelative to some image size parameters (default = 1).\nIncrease the value if shadows of far objects are missing.
 AOCalcTime=AO-rekentijd:
 ;AO calc time:
+APlanarOpticWithAField=Een planaire optiek met 1 graad beeldhoek: bijna orthografisch, geen perspectief in de hoogtekaart. Daarna opnieuw berekenen.
+;A planar optic with a field of view of 1 degree: nearly orthographic, no perspective in the height map. Calculate again afterwards.
+ARotationAppliedEachIterationIn=een draaiing bij elke iteratie, in graden
+;a rotation applied each iteration, in degrees
 ASineIntegerPowerBulbWith=Een sinusbulb met gehele macht en voorafgaande vouwingen, zoals in de Amazing Box.
 ;A sine integer power bulb with foldings before, like in the amazing box.
+ASphereInversionOfTheSpace=een bolinversie van de ruimte; middelpunt en straal bepalen welk deel binnenstebuiten gaat
+;a sphere inversion of the space; its centre and radius decide which part is turned inside out
+ASphericalPanoramaGetsTheEXIF=Een bolvormig panorama krijgt naast de Photo Sphere-tags de EXIF-camera van een 360-camera (RICOH THETA S), zodat Facebook het als 360-foto toont. Voor elke 360-afbeelding die het programma opslaat.
+;A spherical panorama gets the EXIF camera of a 360 camera (RICOH THETA S) besides the Photo Sphere tags, so Facebook shows it as a 360 photo. For every 360 picture the program saves.
 AStoppedOrInterruptedRenderKeeps=Een gestopte of onderbroken render bewaart wat hij heeft berekend; 3D berekenen met dezelfde parameters zet hem voort.
 ;A stopped or interrupted render keeps what it calculated; Calculate 3D of the same parameters continues it.
+ATransformationItChangesThePoint=Een transformatie: ze verandert alleen het punt en heeft geen eigen vorm. Gebruik haar in een slot voor of tussen vormgevende formules, nooit alleen.
+;A transformation: it changes the point only and has no shape of its own. Use it in a slot before or between shaping formulas, never alone.
+ATransformationShowsNothingAlonePut=Een transformatie toont alleen niets: zet een vorm in slot 1 en deze in slot 2, of andersom.
+;A transformation shows nothing alone: put a shape in slot 1 and this in slot 2, or the other way round.
 ATransparentBackgroundNeedsPNGFrames=Een transparante achtergrond vereist PNG-frames: kies PNG als uitvoerformaat.
 ;A transparent background needs PNG frames: choose PNG as the output format.
 AVideoNeedsImagesChooseBMP=Een video vereist afbeeldingen: kies BMP, PNG of JPG als uitvoerformaat.
@@ -86,6 +112,8 @@ AboutHMinLeft=nog ongeveer {} u {} min
 ;about {} h {} min left
 AboutMinLeft=nog ongeveer {} min
 ;about {} min left
+AboutThisFormula=Over deze formule...
+;About this formula...
 AbsoluteAbsorptionAmountInsideTheMaterial=Absolute absorptie binnen het materiaal (sterke zooms vragen grote waarden). De diffuse objectkleur geldt ook voor de binnenkant.
 ;Absolute absorption amount inside the material (high zooms need big values). The diffuse object color is also for inside.
 AbsoluteDistanceOfTheSmoothCombine=Absolute afstand van de gladde combinatiefuncties;\nu kunt wetenschappelijke notatie zoals 3e-5 gebruiken voor kleine waarden.\nProbeer 1/zoom om bij een werkende waarde in de buurt te komen.
@@ -154,6 +182,8 @@ AllFiles=Alle bestanden
 ;All files
 AllFilesParen=Alle bestanden (*.*)
 ;All files (*.*)
+AllFormulas=Alle formules
+;All formulas
 AllKinds=Alle soorten
 ;All kinds
 AllRealworldUnitsInMeter=Alle werkelijke eenheden in meter.
@@ -180,6 +210,8 @@ AmbientLower=ambient
 ;ambient
 AmbientOcclusion=ambient occlusion
 ;ambient occlusion
+AmbientOcclusion16Bit=Omgevingsocclusie (16 bit)
+;Ambient occlusion (16 bit)
 AmbientRaysDepth=Diepte omgevingsstralen:
 ;Ambient rays depth:
 AmbientShadow=Ambient-schaduw
@@ -194,6 +226,8 @@ Amount=Hoeveelheid:
 ;Amount:
 AnAIAssistantOnThisComputer=Een AI-assistent op deze computer kan Mandelbulb 3D gebruiken: vraag hem in gewone woorden, of met uw stem, uw afbeeldingen te beschrijven, te wijzigen en te renderen, variaties te maken of te renderen waar u het laatst aan werkte. Mandelbulb 3D blijft offline: de app van de assistent start het op deze computer.
 ;An AI assistant on this computer can use Mandelbulb 3D: ask it in plain words, or by voice, to describe, change and render your pictures, to make variations or to render what you worked on last. Mandelbulb 3D stays offline: the assistant's app starts it on this computer.
+AnInterpolationHybridTheInterpolateTab=Een interpolatiehybride (het tabblad "Interpoleren" van het formulevenster) mengt twee fractalformules stap voor stap; dIFS-formules kunnen niet gemengd worden. Gebruik daarvoor "Afwisselend" of "DEcombinate".
+;An interpolation hybrid (the "Interpolate" tab of the Formula window) blends two fractal formulas step by step; dIFS formulas cannot be blended. Use "Alternate" or "DEcombinate" for them.
 AnUnfinishedCalculationOfThisPicture=Er is een onvoltooide berekening van deze afbeelding bewaard ({}).\n\nDaarmee verdergaan?  "Nee" berekent opnieuw vanaf het begin.
 ;An unfinished calculation of this picture was kept ({}).\n\nContinue it?  "No" calculates it again from the start.
 AnUnfinishedMonteCarloRenderOf=Er is een onvoltooide Monte Carlo-rendering van deze parameters bewaard ({}).\n\nDaarmee verdergaan?  "Nee" rendert opnieuw vanaf het begin.
@@ -218,6 +252,8 @@ Animation2=Animatie: {}
 ;Animation: {}
 AnimationCurves=Animatiecurven
 ;Animation curves
+AnimationFramesRendered=Animatie: alle {} beelden berekend.
+;Animation: all {} frames rendered.
 AnimationLower=animatie
 ;animation
 AnimationMaker=Animatiemaker
@@ -244,6 +280,8 @@ AnimationVideoWritten=Animatie: video geschreven: {}
 ;Animation: video written: {}
 Animations=Animaties
 ;Animations
+AnotherFolder=Andere map…
+;Another folder…
 AntiAliasing=Anti-aliasing:
 ;Anti aliasing:
 Antialiasing=Anti-aliasing:
@@ -252,6 +290,8 @@ Aperture=Diafragma:
 ;Aperture:
 Appearance=Uiterlijk
 ;Appearance
+ApplyTheRecommendedSetting=Aanbevolen instelling toepassen
+;Apply the recommended setting
 ApplyToImage=Toepassen op afbeelding
 ;Apply to image
 ApplyYourChangedValuesBecauseEdits=Pas uw gewijzigde waarden toe, want de velden zijn alleen uitvoer
@@ -264,6 +304,8 @@ Around=Rond:
 ;Around:
 AroundTheMiddleAnObject=Rond het midden (een object)
 ;Around the middle (an object)
+Artist=Artiest:
+;Artist:
 AsFullBackgroundSphere=Als volledige achtergrondbol:
 ;As full background sphere:
 Aspect=Verhouding:
@@ -280,6 +322,8 @@ Author2=Auteur
 ;Author
 Auto=Auto
 ;Auto
+AutoRecommended=Auto (aanbevolen)
+;Auto (recommended)
 AutoRenderAllFollowingTiles=Alle volgende tegels automatisch renderen
 ;Auto render all following tiles
 AutoSavingTheM3cFile=Het m3c-bestand automatisch opslaan:
@@ -340,6 +384,10 @@ BatchProcessing=Batchverwerking
 ;Batch processing
 BatchProcessingPictureOf=Batchverwerking: afbeelding {} van {}
 ;Batch processing: picture {} of {}
+Benchmark=Benchmark...
+;Benchmark...
+Benchmark2=Benchmark
+;Benchmark
 Between=tussen:
 ;between:
 Big=groot
@@ -380,12 +428,18 @@ Box=Box
 ;Box
 BoxSharpGoodAAGaussBit=Box: scherp, goede AA\nGauss: iets wazig, zeer goede AA
 ;Box: sharp, good AA\nGauss: bit blurry, very good AA
+BringOverFromTheFolder=Uw instellingen en bestanden overzetten uit de kopie in de map "{}"?\n\nUw instellingen worden gekopieerd en alles wat u gemaakt hebt, wordt naar deze kopie verplaatst. De oude kopie start nog steeds, zonder uw bestanden; de map kunt u later verwijderen.
+;Bring over your settings and files from the copy in the folder "{}"?\n\nYour settings are copied, and everything you made moves into this copy. The old copy still starts, without your files; you can delete its folder later.
+BringThemOver=Overzetten
+;Bring them over
 BringsTheWindowToTheFront=Haalt het venster vanuit elk venster naar voren, of sluit het huidige. Klik op een veld en druk op de toetsen; Backspace verwijdert de sneltoets.
 ;Brings the window to the front from any window, or closes the current one. Click a field and press the keys; Backspace takes the hotkey away.
 Browse=Bladeren...
 ;Browse...
 BuiltIn=ingebouwd
 ;built in
+BuiltInFormula=Ingebouwde formule
+;Built-in formula
 BuiltWithoutIntelOpenImageDenoise=gebouwd zonder Intel Open Image Denoise
 ;built without Intel Open Image Denoise
 BulbTracer2=Bulb Tracer2
@@ -396,6 +450,8 @@ BulbTracer2SettingsBtrace2=BulbTracer2-instellingen (*.btrace2)
 ;BulbTracer2 settings (*.btrace2)
 By=Door
 ;By
+By2={} door {}
+;{} by {}
 ByOfDone={} ({}, door {}): {} van {} {} klaar
 ;{} ({}, by {}): {} of {} {} done
 CPU=CPU
@@ -412,8 +468,14 @@ Calculate3D=3D berekenen
 ;Calculate 3D
 Calculate3DAndTheBatchWindow=3D berekenen en het batchvenster met de zwerm, in
 ;Calculate 3D and the Batch window with the swarm, in
+Calculate3DStop=3D berekenen / Stoppen:
+;Calculate 3D / Stop:
 CalculateAFast8x8BlockyImage=Berekent snel een blokkerige 8x8-afbeelding zonder echte belichting
 ;Calculate a fast 8x8 blocky image without proper lighting
+CalculateAPictureFirst=Bereken eerst een beeld.
+;Calculate a picture first.
+CalculateAPictureFirstOrUntick=Bereken eerst een afbeelding, of vink de afbeelding uit.
+;Calculate a picture first, or untick the picture.
 CalculateASAutomatically=A.S. automatisch berekenen
 ;Calculate A.S. automatically
 CalculateColors=Kleuren berekenen
@@ -484,6 +546,8 @@ Camera=Camera
 ;Camera
 CameraColon=Camera:
 ;Camera:
+CameraForTextures=Camera voor texturen
+;Camera for textures
 CameraLense=Cameralens:
 ;Camera lense:
 Cancel=Annuleren
@@ -510,12 +574,18 @@ CautionTheProcessingsBelowMustBe=Let op:  de bewerkingen hieronder moeten van bo
 ;Caution:  The processings below must be calculated\nfrom top to bottom and light changes will reset\nthese calculations!
 CeilSmallestIntegerXXMaxInt={ Ceil: kleinste geheel getal >= X, |X| < MaxInt }
 ;{ Ceil: Smallest integer >= X, |X| < MaxInt }
+CentreX=Middelpunt x:
+;Centre x:
+CentreY=Middelpunt y:
+;Centre y:
 Change=Wijzigen van
 ;Change
 ChangeParams=Parameters wijzigen
 ;Change Params
 ChangeTheJuliaValuesWithRadius=Wijzig de Julia-waarden met straal, lengtegraad en breedtegraad
 ;Change the julia values with radius, longitude and latitude
+ChangesTheColouringOnlyNotThe=verandert alleen de kleuring, niet de vorm
+;changes the colouring only, not the shape
 CheckColors=Kleuren controleren
 ;Check colors
 CheckThisIfYouWantTo=Vink dit aan als u een lusanimatie wilt maken.\nDe interpolatie doet alsof na het laatste keyframe\nhet eerste keyframe weer komt en omgekeerd.
@@ -532,8 +602,14 @@ ChooseAMap=Kies een map
 ;Choose a map
 ChooseASharedFolderFirstOne=kies eerst een gedeelde map (een die elke computer van de zwerm kan zien)
 ;choose a shared folder first (one every computer of the swarm can see)
+ChooseAnotherFolder=Andere map kiezen…
+;Choose another folder…
 ChooseOption=Kies optie:
 ;Choose Option:
+ChooseTheFolder=Map kiezen…
+;Choose the folder…
+ChoosesAVariantOfTheFormula=kiest een variant van de formule; alleen hele getallen
+;chooses a variant of the formula; whole numbers only
 ChoseTheme=Kies thema:
 ;Chose Theme:
 ClaudeCodeInATerminal=Claude Code (in een terminal)
@@ -550,6 +626,8 @@ ClearTheWholeList=De hele lijst wissen
 ;Clear the whole list
 ClickAButtonToChangeA=(Klik op een knop om een map te wijzigen)
 ;(Click a button to change a directory)
+ClickAColourEsc=Klik een kleur (Esc)
+;Click a color (Esc)
 ClickAColumnHeaderToSort=Klik op een kolomkop om te sorteren.
 ;Click a column header to sort.
 ClickALanguageToSwitchThe=Klik op een taal om de vensters naar die taal om te schakelen
@@ -574,8 +652,14 @@ ClickOnTheButtonAndAfterwards3=Klik op de knop en daarna op het object in de afb
 ;Click on the button and afterwards on the object in the image to get\nthe non shifted object distance.\nThe object part would appear in the real distance of the screen.
 ClickOnTheObjectInThe=Klik op het object in de afbeelding dat gecentreerd moet worden.\nDe camerarichting verandert niet; gebruik de rotatie-\nopties om rond het middelpunt te draaien.
 ;Click on the object in the image to be centered.\nThe camera direction will not be changed, use the rotation\noptions to rotate around the midpoint.
+ClickOrDragOnThePreview=Klik of sleep in het voorbeeld om het middelpunt te zetten; het muiswiel erboven wijzigt de buitenstraal, met Shift de binnenstraal.\n\nDe ring tussen de twee stralen wordt naar het midden en naar buiten herhaald, steeds kleiner en steeds groter. Een draaiing van 1 voegt de kopieën langs Eschers spiraal aaneen, 0 geeft concentrische kopieën. De fase zoomt door één stap: een animatie van 0 tot 1 is een eindeloze zoom.
+;Click or drag on the preview to set the centre; the mouse wheel over it changes the outer radius, with Shift the inner one.\n\nThe ring between the two radii is repeated towards the centre and outwards, ever smaller and ever larger. A twist of 1 joins the copies along Escher's spiral, 0 gives concentric copies. The phase zooms through one step: an animation from 0 to 1 is an endless zoom.
+ClickThenClickAnyPixelIn=Klik hier en klik dan op een pixel in de vensters van het programma (de afbeelding, een map, een palet, een ander venster) om de kleur over te nemen. Esc stopt.
+;Click, then click any pixel in the program's windows (the picture, a map, a palette, another window) to take its color. Esc stops.
 ClickToChangeBetweenDynfogOn=Klik om te wisselen tussen Dyn. mist op its en Kleur op its
 ;Click to change between Dynfog on its and Color on its
+ClickToChooseAPicture=Klik om een afbeelding uit de mappenmap (maps) te kiezen.
+;Click to choose a picture from the maps folder.
 ClickToChooseTheOutputFile=Klik om het uitvoerbestand te kiezen
 ;Click to choose the output file
 ClickToChooseTheOutputFolder=Klik om de uitvoermap te kiezen
@@ -658,6 +742,10 @@ ColorStart=Kleur begin
 ;Color start
 Coloring=Kleuring
 ;Coloring
+ColorsFromFile=Kleuren uit bestand...
+;Colors from file...
+ColorsTakenFrom=Kleuren overgenomen uit {}
+;Colors taken from {}
 Colour0Grey1AsIt=Kleur: 0 grijs, 1 zoals het is, 2 twee keer zo kleurrijk
 ;Colour: 0 grey, 1 as it is, 2 twice as colourful
 ColourFringes=Kleurranden
@@ -722,6 +810,12 @@ CopyParamsToClipboard=Parameters naar klembord kopiëren
 ;Copy Params to Clipboard
 CopyTheCommandToPasteIt=De opdracht kopiëren, om die in een terminal te plakken
 ;Copy the command, to paste it into a terminal
+CopyTheName=Naam kopiëren
+;Copy the name
+CopyThePostText=Posttekst kopiëren
+;Copy the post text
+CopyTheResult=Resultaat kopiëren
+;Copy the result
 CopyTheSelectedLineOrAll=De geselecteerde regel kopiëren, of alle getoonde regels als er geen is geselecteerd
 ;Copy the selected line, or all the lines shown when none is selected
 CopyTheValues=Waarden kopiëren
@@ -780,10 +874,14 @@ CreateLanguageFile=Taalbestand aanmaken
 ;Create language file
 CreateMeshes=Meshes maken
 ;Create Meshes
+Credit=Bron:
+;Credit:
 CrossEyedPreview=Kruislings voorbeeld
 ;Cross-eyed preview
-Ctrl1ToCtrl7In=Ctrl+1 tot Ctrl+7 in de volgorde van de lijst, Ctrl+W om te sluiten
-;Ctrl+1 to Ctrl+7 in the order of the list, Ctrl+W to close
+Crossfade=Overvloeiing:
+;Crossfade:
+Ctrl1ToCtrl7In2=Ctrl+1 tot Ctrl+7 in de volgorde van de lijst, Ctrl+W om te sluiten; in het hoofdvenster Ctrl+O, Ctrl+S, Ctrl+Shift+S, F5, Ctrl+Z en Ctrl+Y
+;Ctrl+1 to Ctrl+7 in the order of the list, Ctrl+W to close; in the main window Ctrl+O, Ctrl+S, Ctrl+Shift+S, F5, Ctrl+Z and Ctrl+Y
 Curves=Curven
 ;Curves
 CustomPreset1=eigen voorinstelling 1
@@ -832,6 +930,8 @@ DEOcclusionAtHalfResolution=DE-occlusion op halve resolutie
 ;DE occlusion at half resolution
 DEStop=DE stop:
 ;DE stop:
+DEStopOfThePostPasses=DE-stop van de nadoorgangen:
+;DE stop of the post passes:
 DEcombinate=DEcombinate
 ;DEcombinate
 DEstop=DEstop:
@@ -842,8 +942,16 @@ DFog=d.Mist
 ;d.Fog
 DIFS=dIFS
 ;dIFS
+DIFSDepthHandling=dIFS-diepteverwerking
+;dIFS depth handling
+DIFSGlowShell=dIFS-gloeischil
+;dIFS glow shell
+DIFSGlowShellNeedsADIFS=De dIFS-gloeischil heeft een dIFS-vorm nodig. Kies Auto of Baansporen voor deze formule.
+;dIFS glow shell needs a dIFS shape. Choose Auto or Orbit trails for this formula.
 DIFSShapes=dIFS-vormen
 ;dIFS shapes
+DIFSThickness=dIFS-dikte
+;dIFS thickness
 DIFSTransformations=dIFS-transformaties
 ;dIFS transformations
 DOUBLEIMAGESIZE=DUBBELE AFBEELDINGSGROOTTE
@@ -928,6 +1036,8 @@ Depth=Diepte
 ;Depth
 DepthColon=Diepte:
 ;Depth:
+DepthColour=Dieptekleur
+;Depth colour
 DepthGradientFunctionWorksOnlyIf=Dieptegradiëntfunctie, werkt alleen als 'Relatief t.o.v. object' uit staat.
 ;Depth gradient function, works only if not 'Relative to object'.
 DepthOfField=\sScherptediepte
@@ -1034,6 +1144,8 @@ Done2={} klaar ({}).
 ;{} done ({}).
 DoneOf=Klaar: {} van {}{}
 ;Done: {} of {}{}
+DoneYourSettingsAndFilesAre=Klaar: uw instellingen en bestanden staan nu in deze kopie. Sluit mb3d-rs en start het opnieuw zodat uw instellingen gebruikt worden.
+;Done: your settings and files are in this copy now. Close mb3d-rs and start it again so that your settings are used.
 Double=Double
 ;Double
 DoubleClickToChangeTheNavi=Dubbelklik om de navi-modus te wijzigen
@@ -1048,6 +1160,16 @@ DownscaleDiffuseKeepReflections=Diffuus verkleinen, reflecties behouden
 ;Downscale diffuse, keep reflections
 DownscaleSpecular=Speculair verkleinen
 ;Downscale specular
+DrawsTheSceneAsGlowingLight=Tekent de scène als gloeiend licht in plaats van een massief oppervlak (experimenteel)
+;Draws the scene as glowing light instead of a solid surface (experimental)
+DrawsTheSceneAsGlowingLight2=Tekent de scène als gloeiende lichtpunten in plaats van een massief oppervlak. Baansporen tekent de punten die elke baan van de formule bezoekt (een 3D-Buddhabrot); de dIFS-gloeischil tekent een gloeiende schil van punten rond een dIFS-vorm. Auto kiest wat bij de scène past.
+;Draws the scene as glowing points of light instead of a solid surface. Orbit trails draws the points each orbit of the formula visits (a 3D Buddhabrot); dIFS glow shell draws a glowing shell of points around a dIFS shape. Auto picks the one that fits the scene.
+DropTheLoosePiecesSmallerThan=Losse stukken weglaten die kleiner zijn dan dit aandeel van de driehoeken van het grootste stuk (procent); 0 houdt alles
+;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
+DrosteEffect=Droste-effect
+;Droste effect
+DrosteEffect2=Droste-effect...
+;Droste effect...
 Ds=Ds:
 ;Ds:
 DunnoDoNothing=Weet niet, niets doen
@@ -1068,6 +1190,8 @@ DynamicFogOrVolumetricLightParams=Parameters voor dynamische mist of volumetrisc
 ;Dynamic fog or volumetric light params. See 'Coloring' tab for options!
 DynamicFogTheLowerTheNumber=Dynamische mist:\nHoe lager het getal, hoe verder van het object de mist verschijnt.\nBij dIFS ligt de mist rond het objectdeel dat bij deze iteratie wordt berekend.\nNul schakelt deze functie uit en baseert de dynamische mist zoals gewoonlijk op het aantal straalstappen.\nTip: Schakel de optie 'First step random' in om trapjes te voorkomen.\nVolumetrisch licht:\nKies het nummer van het licht waarvoor de lichtverstrooiing wordt berekend.
 ;Dynamic fog:\nThe lower the number the farer away from the object the fog shows up.\nWith dIFS, the fog is around the object part calculated at this iteration.\nZero to disable this feature and do the dynamic fog on raystep count as usual.\nHint: Check the 'First step random' option to prevent steps.\nVolumetric light:\nChoose the light nr from which lightscattering will be calculated.
+EachMapIsAPNGOf=Elke kaart is een eigen PNG naast de andere: <naam>_color, _height, _normal, _ao. De hoogte is de diepte van het oppervlak, de normalen volgen de OpenGL-conventie, de occlusie is de omgevingsschaduw van het beeld.
+;Each map is a PNG of its own next to the others: <name>_color, _height, _normal, _ao. The height is the depth of the surface, the normals are in the OpenGL convention, the occlusion is the ambient shadow of the picture.
 EdgesColor=Randkleur
 ;Edges color
 Edit=Bewerk
@@ -1094,6 +1218,8 @@ Elapsed=Verstreken
 ;Elapsed
 ElapsedTimeS=Verstreken tijd: {} s
 ;Elapsed time: {} s
+EmissionLightLower=emissielicht
+;emission light
 Enable=Inschakelen
 ;Enable
 EnableGeneratingZBufferThisMode=Het genereren van een Z-buffer inschakelen. Deze modus heeft extra gegevens nodig, waardoor hij niet compatibel is met eerdere versies; MC-bestanden met deze instelling kunnen dus niet worden opgeslagen/hersteld. Om de Z-buffer op te slaan, slaat u gewoon de normale afbeelding op; de Z-buffer wordt dan automatisch mee opgeslagen.
@@ -1134,6 +1260,12 @@ EveryNewPictureOfTheMain=Elke nieuwe afbeelding van het hoofdvenster wordt gefil
 ;Every new picture of the main window is filtered (the saved one too).
 Everything=Alles
 ;Everything
+Example0=Voorbeeld: {0}
+;Example: {0}
+ExampleFiles=Voorbeeldbestanden
+;Example files
+ExampleFilesUsingIt0=Voorbeeldbestanden die haar gebruiken: {0}
+;Example files using it: {0}
 ExchangeAdd=Formules wisselen,
 ;Exchange, add
 ExchangeThisFormulaWithTheNext=Deze formule verwisselen met de volgende
@@ -1168,12 +1300,18 @@ ExtractingAmbientInformationFromTheOriginal=Omgevingsinformatie uit het oorspron
 ;Extracting ambient information from the original M3I file, please wait:
 ExtremeTesting={ Testen op extreme waarden }
 ;{ Extreme testing }
+Eyedropper=Pipet
+;Eyedropper
 FFmpegCommand=FFmpeg-opdracht
 ;FFmpeg command
 FNr=F.nr:
 ;F.nr:
 FOVy=FOVy:
 ;FOVy:
+FacebookSize2048Px360Photos=Facebook-formaat (2048 px, 360-foto's 6000 px)
+;Facebook size (2048 px, 360 photos 6000 px)
+FacebookTurnsParametersPastedIntoA=Facebook maakt van parameters die in een bericht geplakt worden links, en groepen vragen ze als tekstbestand: plaats dit bestand bij de afbeelding of zet het bij de bestanden van de groep.
+;Facebook turns parameters pasted into a post into links, and groups ask for them as a text file: post this file with the picture or put it into the group's files.
 FailedToImportFractalParametersAll=Importeren van de fractalparameters mislukt. Alle andere instellingen zijn geïmporteerd.
 ;Failed to import fractal parameters. All other settings where imported?
 FarDepthFog=Verre dieptemist
@@ -1208,6 +1346,8 @@ Filmic=Filmisch
 ;Filmic
 FilmicToneMappingBrightLightRolls=Filmische tone mapping: fel licht loopt zacht af in plaats van vlak wit te worden
 ;Filmic tone mapping: bright light rolls off softly instead of turning flat white
+Filter=Filter
+;Filter
 FilterNewPicturesAutomatically=Nieuwe afbeeldingen automatisch filteren
 ;Filter new pictures automatically
 FilterNow=Nu filteren
@@ -1218,6 +1358,8 @@ Fine=fijn
 ;fine
 FineTuneThePositionsWithThe=de posities fijn afstellen met de pijlknoppen
 ;fine tune the positions with the arrow buttons
+FineTuningOfTheDistanceEstimate=fijnafstemming van de afstandsschatting: verhoog als het oppervlak gaten toont, verlaag als het opgezwollen lijkt
+;fine-tuning of the distance estimate: raise it when the surface shows holes, lower it when it looks swollen
 FinishThePicture=Beeld afwerken
 ;Finish the picture
 FinishedRenderingSlices=Renderen van de plakken voltooid.
@@ -1226,6 +1368,8 @@ FinishedTracingObject=Traceren van het object voltooid.
 ;Finished tracing object.
 Finishing=Afwerking
 ;Finishing
+First=eerste
+;first
 First4RaysNoisy=eerste 4 stralen (ruis)
 ;first 4 rays (noisy)
 FirstCalculationOfThisFormulaCombination=Eerste berekening van deze formulecombinatie: de shaders van de grafische kaart worden gecompileerd (10-30 s, slechts eenmaal - het stuurprogramma bewaart ze). De CPU rekent intussen, de kaart doet mee zodra ze klaar zijn.
@@ -1262,6 +1406,8 @@ FogOffset=Mist-offset
 ;Fog offset
 Folder=Map
 ;Folder
+Folder2=Map:
+;Folder:
 FolderOfTheLanguageFiles=Map met de taalbestanden:
 ;Folder of the language files:
 FollowTheNewest=Nieuwste volgen
@@ -1276,10 +1422,14 @@ Formula1=Formule1 •
 ;Formula1 •
 Formula12=Formule1
 ;Formula1
+FormulaBook=Formuleboek
+;Formula book
 FormulaCombinationsInThisBatchThat=Formulecombinaties in deze batch die nieuw zijn voor de grafische kaart (hun shaders worden eerst gecompileerd, 10 tot 30 s per stuk; de CPU rekent intussen, en een compilatie wacht zolang er te weinig geheugen is):
 ;Formula combinations in this batch that are new to the graphics card (their shaders compile first, 10 to 30 s each; the CPU calculates meanwhile, and a compile waits while memory is short):
 FormulaEditor=Formule-editor
 ;Formula editor
+FormulaFile0=Formulebestand: {0}
+;Formula file: {0}
 FormulaLower=formule
 ;formula
 FormulaM3f=Formule (*.m3f)
@@ -1288,20 +1438,24 @@ FormulaName=Formulenaam:
 ;Formula name:
 FormulaNotFound=Formule '{}' niet gevonden.
 ;Formula '{}' not found.
+FormulaNotInstalled=Formule niet geïnstalleerd
+;Formula not installed
 FormulaNrWhereThe2ndPart=Formulenr. waar het 2e deel van de hybride begint
 ;Formula nr where the 2nd part of the hybrid starts
 FormulaValues=Formulewaarden:
 ;Formula values:
 Formulas=Formules
 ;Formulas
+Formulas2=Formules: {}
+;Formulas: {}
 FormulasColon=Formules:
 ;Formulas:
 Forward=Voorwaarts
 ;Forward
 FoundOnThisComputerNotConnected=Gevonden op deze computer, nog niet verbonden.
 ;Found on this computer, not connected yet.
-FoundOnThisComputerRunThis=Gevonden op deze computer. Voer deze opdracht één keer uit in een terminal en start daarna een nieuwe Claude Code-sessie:
-;Found on this computer. Run this command once in a terminal, then start a new Claude Code session:
+FoundOnThisComputerRunThis=Gevonden op deze computer. Voer deze opdracht één keer uit in een terminal (op Windows: PowerShell of de opdrachtprompt, niet het venster Uitvoeren) en start daarna een nieuwe Claude Code-sessie:
+;Found on this computer. Run this command once in a terminal (on Windows: PowerShell or Command Prompt, not the Run box), then start a new Claude Code session:
 FpName=fp-naam:
 ;fp name:
 Fpow=Fpow:
@@ -1322,12 +1476,16 @@ Fresnel=Fresnel:
 ;Fresnel:
 Fresnel0To1MoreReflection=Fresnel (0 tot 1): meer reflectie waar het oppervlak van de blik afdraait, zoals bij glas, water en lak (het best te zien met de reflecties)
 ;Fresnel (0 to 1): more reflection where the surface turns away from the view, as with glass, water and lacquer (shows best with the reflections)
+FromAnEarlierVersion=Uit een vorige versie…
+;From an earlier version…
 FromClipboard=Van klembord
 ;From Clipboard
 FromTheCameraAllAroundA=Vanuit de camera, rondom (een scène van binnenuit)
 ;From the camera, all around (a scene seen from inside)
 FullM3IImageFiles=Volledige M3I-afbeeldingsbestanden:
 ;Full M3I image files:
+FullSize=Volledige grootte
+;Full size
 FunctionArcCosConstXDoubleDouble=function ArcCos(const X : Double) : Double;
 ;function ArcCos(const X : Double) : Double;
 FunctionArcCoshConstXDoubleDouble=function ArcCosh(const X: Double): Double;
@@ -1486,12 +1644,20 @@ Glow2=Gloed
 ;Glow
 GlowAroundBrightLightStrengthReach=Gloed rond fel licht: sterkte, reikwijdte (een deel van de diagonaal van het beeld) en vanaf welke helderheid het gloeit (0 tot 1 van wit)
 ;Glow around bright light: strength, reach (a part of the picture's diagonal), and from which brightness it glows (0 to 1 of white)
+GlowPoints=Gloeipunten...
+;Glow points...
+GlowPointsExperimental=Gloeipunten (experimenteel)
+;Glow points (experimental)
+GlowPointsRenderFailed=Renderen van de gloeipunten mislukt: {}
+;Rendering the glow points failed: {}
 GlueSliders=Schuifregelaars koppelen
 ;Glue sliders
 GoToNext=Ga naar volgend
 ;Go to next
 GoneLastSeenSAgo=weg (laatst gezien {} s geleden)
 ;gone (last seen {} s ago)
+GoodFirstFormulaFewValuesFast=Goede eerste formule: weinig waarden, snel, en voorbeeldbestanden om mee te beginnen.
+;Good first formula: few values, fast, and example files to start from.
 Grain=Korrel
 ;Grain
 GraphicsCard=Grafische kaart
@@ -1518,14 +1684,22 @@ HardShadows=\sHarde schaduwen
 ;\sHard Shadows
 HardShadowsLower=harde schaduwen
 ;hard shadows
+HaveYouUsedMb3dRsBefore=Hebt u mb3d-rs eerder gebruikt?\n\nElke kopie van mb3d-rs bewaart uw spullen in een eigen map: uw instellingen, de Geschiedenis van uw afbeeldingen, de opgeslagen parameters, toegevoegde maps, uw grote renders en meshes. Een nieuwe kopie start zonder ze.\n\nMap kiezen…: kies de map van de kopie die u eerder gebruikte. Uw instellingen worden gekopieerd en alles wat u gemaakt hebt, wordt naar deze kopie verplaatst.\nDit is mijn eerste: deze kopie begint opnieuw. U kunt uw bestanden later nog overzetten: tabblad {}, {}, "Uit een vorige versie…".
+;Have you used mb3d-rs before?\n\nEvery copy of mb3d-rs keeps your things in its own folder: your settings, the History of your pictures, the parameters you saved, the maps you added, your Big renders and meshes. A new copy starts without them.\n\nChoose the folder…: pick the folder of the copy you used before. Your settings are copied, and everything you made moves into this copy.\nThis is my first: this copy starts fresh. You can still bring your files over later: the {} tab, {}, "From an earlier version…".
 Height=Hoogte:
 ;Height:
+Height16BitNearestPointWhite=Hoogte (16 bit, dichtstbijzijnde punt wit)
+;Height (16 bit, nearest point white)
 HeightMapGenerator=HeightMap-generator
 ;HeightMap Generator
 HeightMapGeneratorPreview=Voorbeeld hoogtemapgenerator
 ;HeightMap Generator Preview
 HelpfulIfYouWantToRedo=Handig als u bijvoorbeeld een ongewenste tekening wilt overdoen.
 ;Helpful if you want to redo an unwanted drawing for example.
+HereTheDIFSFormulasAndThe=Hier wisselen de dIFS-formules en de andere elkaar af in de slots: zet eerst de dIFS-formules achter de andere (een rechterklik op een formuletabblad van het formulevenster verschuift en kopieert formules) en gebruik dan "DEcombinate".
+;Here the dIFS formulas and the others take turns in the slots: move the dIFS formulas after the others first (a right click on a formula tab of the Formula window shifts and copies formulas), then use "DEcombinate".
+Hex=Hex:
+;Hex:
 HiQual=HiQual
 ;HiQual
 HiQual1=HiQual 1
@@ -1540,6 +1714,8 @@ High=hoog
 ;high
 HighlightsMoveAsInThePictures=Glanslichten bewegen zoals in de afbeeldingen. Een splat neemt ongeveer 160 bytes bij 2, 68 als het uit staat.
 ;Highlights move as in the pictures. A splat takes about 160 bytes at 2, 68 when off.
+Hints=Tips:
+;Hints:
 History=Geschiedenis
 ;History
 HistoryThePicturesCalculatedTheFiles=Geschiedenis: de berekende afbeeldingen, de geopende en opgeslagen bestanden (klik om te bladeren)
@@ -1548,6 +1724,8 @@ HoldShiftKeyForFinerSteps=(Houd Shift ingedrukt voor fijnere stappen)
 ;(Hold Shift key for finer steps)
 Hotkeys=Sneltoetsen
 ;Hotkeys
+HowManyCopiesWithinCopiesThe=hoeveel kopieën in kopieën de vorm heeft; elk niveau kost tijd
+;how many copies within copies the shape has; each level costs time
 HowMuchLightTheWaterLets=Hoeveel licht het water doorlaat (0 tot 1, 0: ondoorzichtig): met de reflecties (Nabewerking) of in Monte Carlo is de fractal onder het oppervlak te zien, verschoven door de breking en vervagend met de diepte
 ;How much light the water lets through (0 to 1, 0: opaque): with the reflections (Post processing) or in Monte Carlo the fractal shows under the surface, bent by the refraction and fading with depth
 HowMuchThePlaneReflects0=Hoeveel het vlak reflecteert (0 tot 1): de glanzen, en de spiegeling als de reflecties berekend worden (Nabewerking)
@@ -1560,6 +1738,8 @@ HowMurkyTheWaterIsHow=Hoe troebel het water is: hoe snel het licht erin dooft, p
 ;How murky the water is: how fast light fades in it, per fractal unit (0: perfectly clear; 1: you see about one fractal unit deep; 3: murky). In blue-green water red fades first.
 HowStrongTheNoiseIsThat=Hoe sterk de ruis is die wordt verwijderd (1 tot 30, zoals "Denoise DCT" van GIMP).\nHoger verwijdert meer ruis, en meer fijne details.
 ;How strong the noise is that is removed (1 to 30, as GIMP's "Denoise DCT").\nHigher removes more noise, and more fine detail.
+HowTheValueChangesWithThe=hoe de waarde verandert met het aantal iteraties; 0 houdt haar constant
+;how the value changes with the iteration count; 0 keeps it constant
 HowThickTheCloudsAre1=Hoe dicht de wolken zijn (1: een volle laag laat ongeveer 2 % van het licht door) en hoeveel van de lucht ze bedekken (0 tot 1)
 ;How thick the clouds are (1: a full layer lets about 2 % of the light through) and how much of the sky they cover (0 to 1)
 HowThisComputerIsListedIn=Hoe deze computer in de zwerm wordt vermeld
@@ -1648,6 +1828,8 @@ InOut=Binnen+buiten
 ;In+Out
 InOutOption=Binnen/buiten-optie:
 ;In/out option:
+InTheMainWindow=In het hoofdvenster:
+;In the main window:
 InTheSwarm=In de zwerm:
 ;In the swarm:
 InThisModeRightAndLeft=In deze modus worden voor elk subframe afbeeldingen voor het rechter- en linkeroog gerenderd.
@@ -1684,6 +1866,8 @@ Infos=Info
 ;Infos
 IniDirs=Ini-mappen
 ;Ini Dirs
+InnerRadius=Binnenstraal:
+;Inner radius:
 Input=Invoer
 ;Input
 InputTheHeightDivisor=Voer de hoogtedeler in:
@@ -1718,6 +1902,8 @@ InsideColor=Binnenkleur
 ;Inside color
 InsideRender=Binnenkant renderen
 ;Inside render
+InstalledFormulasWithASimilarName=Geïnstalleerde formules met een vergelijkbare naam: {}
+;Installed formulas with a similar name: {}
 Int=Int.:
 ;Int.:
 Int64=Int64
@@ -1752,10 +1938,16 @@ Iridescence=Iriseren:
 ;Iridescence:
 Iridescence0To1TheColours=Iriseren (0 tot 1): de kleuren van een dunne film, die met de kijkhoek veranderen, en hun verschuiving (0 tot 1)
 ;Iridescence (0 to 1): the colours of a thin film, changing with the angle of view, and their shift (0 to 1)
+IsNotAPositionFile={} is geen positiebestand.
+;{} is not a position file.
+IsNotARotationFile={} is geen rotatiebestand.
+;{} is not a rotation file.
 IsNotAValidFloatingPoint='{}' is geen geldige drijvendekommawaarde
 ;'{}' is not a valid floating point value
 IsNotAValidIntegerValue='{}' is geen geldig geheel getal
 ;'{}' is not a valid integer value
+Islands=Eilanden %
+;Islands %
 Iteration=Iteratie
 ;Iteration
 IterationCount=aantal iteraties
@@ -1804,6 +1996,8 @@ JuliaOn=Julia aan
 ;Julia On
 JuliaValuesXYZ=Julia-waarden (x,y,z):
 ;Julia values (x,y,z):
+Keep=Houden %
+;Keep %
 KeepAspect=verhouding behouden
 ;keep aspect
 KeepLights=Lichten behouden
@@ -1838,6 +2032,8 @@ KeysThatBringAWindowTo=Toetsen die een venster vanuit elk venster naar voren hal
 ;Keys that bring a window to the front from any window
 Kind=Soort
 ;Kind
+Kind0=Soort: {0}
+;Kind: {0}
 LGamma05=L-Gamma:  0.5
 ;L-Gamma:  0.5
 LIGHTSTROKES=LICHTSTREKEN
@@ -1956,6 +2152,10 @@ LoadTheParametersOfTheSelected=De parameters van de geselecteerde render laden e
 ;Load the parameters of the selected render and continue its calculation
 LoadTheParametersOfTheSelected2=Alleen de parameters van de geselecteerde render laden
 ;Load the parameters of the selected render only
+LoadTheViewSRotationFrom=Laadt de rotatie van het beeld uit een bestand. De rest van de scène blijft zoals die is.
+;Load the view's rotation from a file. The rest of the scene stays as it is.
+LoadXYAndZMid=Laadt X, Y en Z midden, Z start, Z einde en zoom uit een bestand. De rest van de scène blijft zoals die is.
+;Load X, Y and Z mid, Z start, Z end and zoom from a file. The rest of the scene stays as it is.
 LoadingAndSavingInitialDirectories=Beginmappen voor laden en opslaan
 ;Loading and saving initial directories
 Log=Logboek
@@ -2002,6 +2202,10 @@ M3DMonteCarloFileM3c=M3D Monte Carlo-bestand (*.m3c)
 ;M3D monte carlo file (*.m3c)
 M3DParameterM3p=M3D-parameters (*.m3p)
 ;M3D Parameter (*.m3p)
+M3DPositionM3xyz=M3D-positie (*.m3xyz)
+;M3D position (*.m3xyz)
+M3DRotationM3r=M3D-rotatie (*.m3r)
+;M3D rotation (*.m3r)
 M3DVoxelProjectM3v=M3D-voxelproject (*.m3v)
 ;M3D voxel project (*.m3v)
 M3FFormulaFilesLoad=M3F-formulebestanden laden:
@@ -2030,6 +2234,8 @@ MMBWheelZoom=MMK/wiel: zoomen
 ;MMB/Wheel: zoom
 MRelObj=M.rel.obj.
 ;M.rel.obj.
+MadeWithMb3dRsMandelbulb3DFor=Gemaakt met mb3d-rs {} (Mandelbulb3D voor Windows, Linux en macOS)
+;Made with mb3d-rs {} (Mandelbulb3D for Windows, Linux and macOS)
 MainCalcTime=Hoofdrekentijd:
 ;Main calc time:
 MainParas=hoofdparameters
@@ -2046,6 +2252,8 @@ MakeSureThatNoLightWill=Zorgt ervoor dat in de niet-mengmodus geen licht wordt a
 ;Make sure that no light will be subtracted in non-blend mode
 MakeSureThatTheCalcAutomatic=Zorg dat de opties 'Automatisch berekenen' voor de harde\nen omgevingsschaduwen zijn ingesteld als u die wilt meenemen.
 ;Make sure that the 'Calc... automatic.' options for the hard\nand ambient shadows are set, if you wish to consider them.
+MakeTheFiles=Bestanden maken
+;Make the files
 MakeTheLightOfThatPicture=Maak het licht van die afbeelding warmer en render hem opnieuw.
 ;Make the light of that picture warmer and render it again.
 MakeTheTopBottomGradientOf=Maakt het boven-ondergradiënt van de ambient- en achtergrondkleuren\nrelatief t.o.v. het coördinatenstelsel van het object.\nGebruik dit in animaties om de lichten aan de scène te koppelen.
@@ -2056,6 +2264,10 @@ MakesReflectionsALittleDiffuseValue=Maakt reflecties een beetje diffuus, waardeb
 ;Makes reflections a little diffuse, value range from 0 to 2.5
 MakingTheVideo=Video wordt gemaakt...
 ;Making the video...
+MandelbulberSettingsFract=Mandelbulber-instellingen (*.fract)
+;Mandelbulber settings (*.fract)
+ManyValuesChangeOneAtA=Veel waarden: verander er één tegelijk en bewaar wat je bevalt met het venster Geschiedenis.
+;Many values: change one at a time and keep what you like with the History window.
 MapNotFound=Map niet\ngevonden
 ;Map not\nfound
 MapNumber=Map-nummer
@@ -2064,12 +2276,32 @@ MapNumber2=Kaartnummer:
 ;Map Number:
 MapNumberColon=Mapnummer:
 ;Map number:
+MapNumberRightClickToChoose=Mapnummer. Rechtsklik om een afbeelding te kiezen: elke naam, elke map (ze wordt met een nummer naar de map met maps gekopieerd, zodat de parameters haar de volgende keer en in MB3D vinden)
+;Map number. Right-click to choose a picture: any name, any folder (it is copied into the maps folder with a number, so the parameters find it next time and in MB3D)
 MapOnOutputVector=Map op uitvoervector
 ;Map on output vector
 MapSequences=Map-reeksen
 ;Map Sequences
 MapType=Kaarttype:
 ;Map Type:
+MapsOfTheCalculatedPicture=Kaarten van het berekende beeld:
+;Maps of the calculated picture:
+MatEmission=Emissie:
+;Emission:
+MatEmissionHint=Tien getallen, één voor elke kleur van het palet van links naar rechts (0 en hoger): waar het oppervlak die kleur heeft, straalt het in die kleur.\nVoorbeeld: 20 0 0 0 0 0 0 0 0 0 laat de eerste kleur stralen.
+;Ten numbers, one for each colour of the palette from left to right (0 and up): where the surface has that colour it shines in it.\nExample: 20 0 0 0 0 0 0 0 0 0 lets the first colour shine.
+MatLightRays=Lichtstralen:
+;Light rays:
+MatLightRaysHint=De stralen die elke pixel uitzendt voor het licht dat de stralende delen op hun omgeving werpen (0 = geen, 8 tot 16 is gebruikelijk, hoogstens 64).\nMeer stralen: minder ruis, meer tijd.
+;The rays each pixel sends for the light the shining parts cast on what is around them (0 = none, 8 to 16 is usual, at most 64).\nMore rays: less noise, more time.
+MatSubsurface=Onder oppervlak:
+;Subsurface:
+MatSubsurfaceDepth=Diepte:
+;Depth:
+MatSubsurfaceDepthHint=Hoe ver licht in het materiaal doordringt, als deel van de breedte van het beeld (0.03 is gebruikelijk; meer: licht gaat door dikkere delen).
+;How far light goes into the material, as a part of the picture's width (0.03 is usual; more: light comes through thicker parts).
+MatSubsurfaceHint=Tien getallen, één voor elke kleur van het palet van links naar rechts (0 tot 1): waar het oppervlak die kleur heeft, dringt licht erin en komt zachter en gekleurd weer naar buiten, en dunne delen gloeien als ze van achteren worden belicht (was, jade, marmer).\nVoorbeeld: 0 1 0 0 0 0 0 0 0 0 voor de tweede kleur.
+;Ten numbers, one for each colour of the palette from left to right (0 to 1): where the surface has that colour, light goes into it and comes out softened and tinted, and thin parts glow when lit from behind (wax, jade, marble).\nExample: 0 1 0 0 0 0 0 0 0 0 for the second colour.
 Material=Materiaal
 ;Material
 Max=Max
@@ -2194,6 +2426,8 @@ MonteCarloRendering2=Monte Carlo-rendering\s
 ;Monte carlo rendering\s
 MoreOptionsSendParasToMain=Meer opties: parameters naar hoofdvenster sturen, aanpassen en importeren.
 ;More options: send paras to main, adjust and import.
+MoreSamplesShowMoreDetailAnd=Meer samples tonen meer detail en minder ruis. De afbeelding verschijnt hier; het hoofdvenster houdt zijn eigen afbeelding.
+;More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
 MotionBlur=Motion blur:
 ;Motion blur:
 MotionBlurThePicturesAveragedFor=Motion blur: het aantal beelden dat per frame gemiddeld wordt, zodat wat beweegt uitsmeert (1 = uit); renderen duurt zoveel keer zo lang
@@ -2232,8 +2466,12 @@ Mutation=Mutatie {}
 ;Mutation {}
 MutationType=Mutatietype
 ;Mutation type
+N0IsAutomaticOtherwiseAPart=0 is automatisch; anders een deel van de zichtbare hoogte.
+;0 is automatic; otherwise a part of the visible height.
 N0No255FullTransparency=0: geen, 255: volledige transparantie
 ;0: no, 255: Full transparency
+N0Of1Formulas={0} van {1} formules
+;{0} of {1} formulas
 N0To1DarkerCorners=0 tot 1: donkerdere hoeken
 ;0 to 1: darker corners
 N0To1RedAndBlue=0 tot 1: rode en blauwe randen naar de hoeken toe, zoals een lens ze toont
@@ -2266,18 +2504,30 @@ N360Orbit=360°-omloop
 ;360° orbit
 N360Panorama=360 Panorama
 ;360 Panorama
+N360PhotoTaggedForFacebookRICOH=360-foto: gemarkeerd voor Facebook (RICOH THETA-camera, Photo Sphere-XMP)
+;360 photo: tagged for Facebook (RICOH THETA camera, Photo Sphere XMP)
+N360PhotosTheCameraTagFacebook=360-foto's: de cameratag waar Facebook naar kijkt
+;360 photos: the camera tag Facebook looks for
 N360VR=360° VR
 ;360° VR
 N3DAnalyticFormula=3D analytische formule
 ;3D analytic formula
+N3DEscapeTimeFormulas=3D-ontsnappingstijdformules
+;3D escape-time formulas
 N3DFormula=3D-formule
 ;3D formula
+N3DFormulasWithAnalyticDEFast=3D-formules met analytische DE (snel)
+;3D formulas with analytic DE (fast)
 N3Da=3Da
 ;3Da
 N4DAnalyticFormula=4D analytische formule
 ;4D analytic formula
 N4DFormula=4D-formule
 ;4D formula
+N4DFormulas=4D-formules
+;4D formulas
+N4DFormulasWithAnalyticDE=4D-formules met analytische DE
+;4D formulas with analytic DE
 N4DRotationOfTheWholeBulb=4D-rotatie van de hele bulb:
 ;4D rotation of the whole bulb:
 N4Da=4Da
@@ -2292,20 +2542,12 @@ Name2=Naam
 ;Name
 NamedParams=Benoemde params:
 ;Named Params:
-NaviExpBright=Echte helderheid
-;True brightness
-NaviExpBrightHint=Toont de afbeelding zoals berekend: de helderheidsschuif wordt niet toegepast.
-;Shows the picture as calculated: the brightness slider is not applied.
-NaviExpDetail=Detail van het hoofdvenster
-;Main window's detail
-NaviExpDetailHint=Rekent met de raystep, DE-stop en binaire zoekstappen van het hoofdvenster in plaats van de snellere instellingen van de navigator.\nTrager, maar het oppervlaktedetail ziet eruit als in de hoofdafbeelding.
-;Calculates with the main window's raystep, DE stop and binary search steps instead of the navigator's faster settings.\nSlower, but the surface detail looks like the main picture.
-NaviExpLight=Belichting van het hoofdvenster
-;Main window's lighting
-NaviExpLightHint=Gebruikt de belichting van het hoofdvenster en volgt de wijzigingen in het belichtingsvenster.\nHier een lichtvoorinstelling of de dynamische mist kiezen zet het uit.
-;Uses the main window's lighting and follows its changes in the Lighting window.\nChoosing a light preset or the dynamic fog here turns it off.
 NaviExperimental=Experimenteel: zoals het hoofdvenster
 ;Experimental: match the main window
+NaviMainLook=Uiterlijk van het hoofdvenster
+;Main window's look
+NaviMainLookHint=Gebruikt de belichting en helderheid van het hoofdvenster.\nWanneer de camera rust, wordt het beeld berekend zoals het hoofdvenster het zou tonen: met zijn detail, schaduwen, omgevingsocclusie, reflecties en scherptediepte.\nVerder bewegen stopt het meteen.\nUitgeschakeld wordt het beeld sneller getekend, om te verkennen.\nHier een lichtvoorinstelling of de dynamische mist kiezen zet het uit.
+;Uses the main window's lighting and brightness.\nWhen the camera rests, the view is calculated as the main window would show it: with its detail, shadows, ambient occlusion, reflections and depth of field.\nMoving on stops it at once.\nOff, the picture is drawn faster, for exploring.\nChoosing a light preset or the dynamic fog here turns it off.
 Navigator=Navigator
 ;Navigator
 Navigator2=Navigator: {}
@@ -2336,8 +2578,16 @@ No=nee
 ;no
 No2=Nee
 ;No
+No360TagsTheCalculatedPicture=Geen 360-tags: het berekende beeld is geen bolpanorama dat twee keer zo breed als hoog is ({0} x {1}). Stel optiek en grootte in en bereken opnieuw.
+;No 360 tags: the calculated picture is not a spherical panorama twice as wide as high ({0} x {1}). Set the optic, the size and calculate again.
+NoCopyOfMb3dRsInTheFolder=In de map "{}" staat geen gebruikte kopie van mb3d-rs.\n\nKies de map van de kopie die u eerder gebruikte: die met het programma Mandelbulb3D erin.
+;There is no copy of mb3d-rs that was used in the folder "{}".\n\nChoose the folder of the copy you used before: the one with the program Mandelbulb3D in it.
+NoDescriptionFromTheAuthor=Geen beschrijving van de auteur.
+;No description from the author.
 NoDoFOnTiles=Geen scherptediepte bij tegels.
 ;No DoF on tiles.
+NoExampleFileUsesItTry=Geen voorbeeldbestand gebruikt haar; probeer haar eerst alleen, dan in slot 2 achter een Amazing Box.
+;No example file uses it; try it alone first, then in slot 2 behind an Amazing Box.
 NoFacesInTheFile=geen vlakken in het bestand
 ;no faces in the file
 NoFileAdded=Geen bestand toegevoegd
@@ -2378,6 +2628,8 @@ Noise=-ruis
 ;-noise
 NoiseAI=-ruis AI
 ;-noise AI
+NoiseDoctor=Ruisdokter
+;Noise doctor
 NoiseFilter=\sRuisfilter
 ;\sNoise Filter
 NoiseFilterOnTheShownPicture=Ruisfilter op de getoonde afbeelding (DCT-ontruising zoals GIMP's "Denoise DCT"),\nmet een sterkte die uit de stralen wordt geschat. De rendering zelf verandert niet;\nde volgende update toont haar weer ongefilterd.
@@ -2386,8 +2638,12 @@ NoiseFilterStrength=Ruisfilter: sterkte {}
 ;Noise filter: strength {}
 None=geen
 ;none
+NoneOfTheFormulaSlotsHolds=Geen van de formuleslots bevat een formule die een fractal maakt: elk is leeg, heeft 0 iteraties of bevat een formule die alleen de ruimte verandert ({}).\n\nZet een fractalformule, zoals Integer Power of Amazing Box, in een slot en geef die minstens 1 iteratie.
+;None of the formula slots holds a formula that makes a fractal: each one is empty, has 0 iterations, or holds a formula that only changes space ({}).\n\nPut a fractal formula, such as Integer Power or Amazing Box, into a slot and give it at least 1 iteration.
 Normal=Normaal
 ;Normal
+NormalMap=Normaalkaart
+;Normal map
 NormalStatusForThisFormula=Normale status voor deze formule
 ;Normal status for this formula
 NormalsOnDE=Normalen op DE:
@@ -2406,8 +2662,10 @@ NotAvailableForLinuxUseClaude=Niet beschikbaar voor Linux: gebruik Claude Code h
 ;Not available for Linux: use Claude Code below.
 NotEnoughMemoryAvailable=Onvoldoende geheugen beschikbaar
 ;Not enough memory available
-NotFoundIfYouUseIt=Niet gevonden. Als u het gebruikt, voer deze opdracht dan één keer uit in een terminal:
-;Not found. If you use it, run this command once in a terminal:
+NotFoundIfYouUseIt=Niet gevonden. De desktop-app van Claude heeft alleen de knop ‘Verbinden’ hierboven nodig. Voor Claude Code installeert u het in PowerShell (niet het venster Uitvoeren) met  {}  opent u daarna een nieuw PowerShell-venster en voert u deze opdracht één keer uit:
+;Not found. Claude's desktop app needs only the Connect button above. To use Claude Code, install it in PowerShell (not the Run box) with  {}  then open a new PowerShell window and run this command once:
+NotFoundToUseClaudeCode=Niet gevonden. Voor Claude Code installeert u het in een terminal met  {}  opent u daarna een nieuwe terminal en voert u deze opdracht één keer uit:
+;Not found. To use Claude Code, install it in a terminal with  {}  then open a new terminal and run this command once:
 NotInstalledGetItFromClaude=Niet geïnstalleerd. Haal het op via claude.ai/download, start het één keer en kom dan hier terug.
 ;Not installed. Get it from claude.ai/download, start it once, then come back here.
 NotSelected=Niet geselecteerd
@@ -2418,6 +2676,8 @@ NotSharingTickShareThisComputer2=Niet gedeeld: vink "Deze computer delen" aan om
 ;Not sharing: tick "Share this computer" to render together with {}
 NoteToPreviewVertexColorsChoose=Opmerking: kies de puntmodus in het voorbeeldvenster om vertexkleuren te bekijken
 ;Note: to preview vertex colors, choose point-mode in the preview-window
+NothingCalculatedThePictureSWidth=Niets berekend: de breedte en hoogte van de afbeelding moeten gehele getallen van minstens 1 zijn.
+;Nothing calculated: the picture's width and height must be whole numbers of at least 1.
 NothingRenderedYet={}: nog niets gerenderd
 ;{}: nothing rendered yet
 NothingToSave=niets om op te slaan
@@ -2486,6 +2746,8 @@ OnlyToTheActualKeyframe=Alleen naar het huidige keyframe
 ;Only to the actual keyframe
 OnlyWorkingIfSmoothNormalsWas=Werkt alleen als 'Gladde normalen' bij de berekening groter dan nul was.
 ;Only working if 'Smooth normals' was set bigger than zero on calculation.
+OpaqueDepth=Dekkende diepte
+;Opaque depth
 Open=Openen
 ;Open
 Open2=&Openen
@@ -2528,12 +2790,18 @@ OpenParameter=Parameters openen
 ;Open parameter
 OpenParameterFromClipboardTextSelect=Parameters openen uit klembordtekst:\nselecteer de parametertekst inclusief 'Mandel...{..}',\ndruk op Ctrl+C en daarna op de knop open-txt.
 ;Open parameter from Clipboard text:\nSelect parameter text including 'Mandel...{..}',\npress ctrl+c and afterwards the open-txt button.
+OpenParameters=Parameters openen:
+;Open parameters:
 OpenProject=Project openen
 ;Open project
 OpenTextParameters=Tekstparameters openen
 ;Open text parameters
 OpenTheAnimationMaker=Open de animatiemaker
 ;Open the animation maker
+OpenTheExample=Voorbeeld openen
+;Open the example
+OpenTheFolder=Map openen
+;Open the folder
 OpenTheFolderOfTheFile=De map van het bestand openen
 ;Open the folder of the file
 OpenTheFolderOfTheLog=De map met de logbestanden openen (één per dag, 30 dagen bewaard)
@@ -2562,6 +2830,8 @@ OrMousewheel=(of muiswiel)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// of negatief zijn, wat in het hoogste bit, het tekenbit, is vastgelegd.
 ;// or negative, which is specified in the high-order, sign bit.
+OrbitTrails=Baansporen
+;Orbit trails
 OrbitTrapMindistTo0=Orbit trap (min.afst. tot 0)
 ;Orbit trap (mindist. to 0)
 Orig=Orig:
@@ -2570,6 +2840,8 @@ OriginalParameterSizeWidthHeight=Originele parametergrootte (breedte, hoogte):
 ;Original parameter size (width, height):
 OtherFiles=Andere bestanden
 ;Other files
+OuterRadius=Buitenstraal:
+;Outer radius:
 OutputFile=Uitvoerbestand:
 ;Output file:
 OutputFolder=Uitvoermap:
@@ -2594,6 +2866,8 @@ OverwriteExistingImages=Bestaande afbeeldingen overschrijven
 ;Overwrite existing images
 OverwriteExistingM3IFiles=Bestaande M3I-bestanden overschrijven
 ;Overwrite existing M3I files
+OwnStepSettingsForThePasses=Eigen stapinstellingen voor de doorgangen na de hoofddoorgang (schaduwen, occlusie, volumetrisch licht, spiegelingen)
+;Own step settings for the passes after the main one (shadows, occlusion, volumetric light, reflections)
 PGM16BitPgm=PGM 16-bits (*.pgm)
 ;PGM 16 bit (*.pgm)
 PNG=PNG
@@ -2620,6 +2894,8 @@ PaintingAPreview=voorbeeld tekenen
 ;painting a preview
 PaintsThePictureAgainWithThe=Schildert de afbeelding opnieuw met de wolken zoals hier ingesteld
 ;Paints the picture again with the clouds as set here
+PaletteShiftDegrees=Palet verschuiven (graden)
+;Palette shift (degrees)
 Pano=pano.
 ;pano.
 PanoramaModeTheFOVIsChoosen=Panoramamodus:\n- De FOV wordt automatisch gekozen\n- Gebruik de 24-bits SSAO of DEAO voor omgevingsschaduwen\n- Een beeldverhouding van 2:1 wordt aanbevolen, maar is niet verplicht.
@@ -2632,6 +2908,12 @@ Parameter=Parameter
 ;Parameter
 Parameters=Parameters
 ;Parameters
+ParametersAndLights=Parameters en lichten
+;Parameters and lights
+ParametersAsATextFileTxt=Parameters als tekstbestand (.txt)
+;Parameters as a text file (.txt)
+ParametersAttached=Parameters: {} (bijgevoegd)
+;Parameters: {} (attached)
 ParametersCopiedToTheClipboard=Parameters naar het klembord gekopieerd.
 ;Parameters copied to the clipboard.
 ParametersLoadedPressCalculate3DTo=Parameters geladen, druk op "3D berekenen" om te renderen.
@@ -2648,6 +2930,8 @@ Pass=ronde {}
 ;pass {}
 Passes=Passen
 ;Passes
+PatienceA4DFormulaWithNumerical=Geduld: een 4D-formule met numerieke DE rendert langzaam; begin klein en verhoog het detail later.
+;Patience: a 4D formula with numerical DE renders slowly; start small and raise the detail later.
 PauseRendering=Renderen pauzeren
 ;Pause rendering
 PausedPressToContinue=Gepauzeerd, druk om verder te gaan
@@ -2656,8 +2940,14 @@ PausingOnNextFrame=Pauzeren bij het volgende beeld...
 ;Pausing on next frame...
 PercentOfLocalDE=Procent van de lokale DE
 ;Percent of local DE
+Phase=Fase:
+;Phase:
 Picture=afbeelding
 ;picture
+PictureJPEG=Afbeelding (JPEG)
+;Picture (JPEG)
+PictureSizePerEye=Afbeeldingsgrootte (per oog)
+;Picture size (per eye)
 Pictures=afbeeldingen
 ;pictures
 PicturesAndFilesTheAssistantMakes=Afbeeldingen en bestanden die de assistent maakt, komen in {}; er wordt niets verwijderd. Afbeeldingen groter dan 4K worden alleen gemaakt als u akkoord gaat, en een berekening stopt na 10 minuten. Alles wat hij doet, staat in het logboek.
@@ -2676,10 +2966,14 @@ Png=Png
 ;Png
 PngPar=png par:
 ;png par:
+PointRadiusInPixelsSmallerIs=Puntstraal in pixels: kleiner is scherper, groter is zachter
+;Point radius in pixels: smaller is sharper, larger is smoother
 Points=Punten
 ;Points
 PointsColor=Puntkleur
 ;Points color
+PointsInS={}: {} punten in {} s
+;{}: {} points in {} s
 PortableGrayMap=Portable Gray Map
 ;Portable Gray Map
 PortableNetworkGraphic=Portable Network Graphic
@@ -2702,6 +2996,8 @@ PostProcessingColon=Nabewerking:
 ;Post processing:
 PostProcessingLower=nabewerking
 ;post processing
+PostText=Posttekst:
+;Post text:
 Postprocess=Nabewerking
 ;Postprocess
 PowerRaiseBaseToAnyPower={ Power: verheft het grondtal tot een willekeurige macht.
@@ -2810,6 +3106,8 @@ Range=Bereik
 ;Range
 RawValuesMappedValuesClampedValues=Ruwe waarden:\n  {}..\n  {}\nOmgezette waarden:\n  {}..\n  {}\nBegrensde waarden:\n  {}..\n  {}\n
 ;Raw Values:\n  {}..\n  {}\nMapped Values:\n  {}..\n  {}\nClamped Values:\n  {}..\n  {}\n
+RayStepOfThePostPasses=Straalstap van de nadoorgangen:
+;Ray step of the post passes:
 Rays=Stralen:
 ;Rays:
 RaystepDivisor=Raystap-deler:
@@ -2818,6 +3116,8 @@ RaystepMultiplier=Raystap-vermenigvuldiger:
 ;Raystep multiplier:
 RaystepSubDEstop=Raystap min DEstop:
 ;Raystep sub DEstop:
+ReadingTheExampleFiles=De voorbeeldbestanden worden gelezen ...
+;Reading the example files ...
 ReadingTheHistoryEntries=Geschiedenis lezen... {} items
 ;Reading the history... {} entries
 ReadsTheLanguageFilesAgainAfter=Leest de taalbestanden opnieuw in, nadat u er een hebt bewerkt
@@ -2828,6 +3128,8 @@ RecalculateASelection=\sEen selectie herberekenen
 ;\sRecalculate a Selection
 RecalculatingTheSelection=selectie herberekenen
 ;recalculating the selection
+RecentColours=Recente kleuren:
+;Recent colors:
 RecordedSKeyframesOfTheFlight={} keyframes van de vlucht opgenomen
 ;Recorded {} keyframes of the flight
 RecordsAFlightWhileTheButton=Neemt een vlucht op: zolang de knop ingedrukt is, wordt elk nieuw beeld van de navigator (hoogstens twee per seconde) het volgende keyframe van de animatie
@@ -2838,6 +3140,10 @@ RectLower=recht.
 ;rect.
 Rectilinear=Rectilineair
 ;Rectilinear
+Redo=Opnieuw:
+;Redo:
+ReduceTheMeshToThisShare=De mesh terugbrengen tot dit aandeel van zijn hoekpunten (procent, vertexclustering); 100 laat hem zoals berekend
+;Reduce the mesh to this share of its vertices (percent, vertex clustering); 100 keeps it as traced
 ReducesBlockyArtifactsNoMoreThat=Vermindert blokkerige artefacten; minder belangrijk geworden dankzij spline-interpolatie.
 ;Reduces blocky artifacts, no more that important due to spline interpolation.
 ReducesTheRaystepMultiplierToAvoid=Verlaagt de raystap-vermenigvuldiger om overstepping te voorkomen.\nMaakt het renderen langzamer.
@@ -2888,6 +3194,8 @@ Remove=Verwijderen
 ;Remove
 RemoveThisFormulaFromTheLocal=Deze formule uit de lokale appdata-map verwijderen
 ;Remove this formula from the local appdata folder
+Render=Renderen
+;Render
 RenderAllTilesIncludedInThe=Alle tegels in de rijen renderen:
 ;Render all tiles included in the lines:
 RenderBothEyeImagesAndShow=Rendert beide oogbeelden en toont een stereovoorbeeld naast elkaar zonder het op te slaan.
@@ -2920,12 +3228,24 @@ RenderThisTile=Deze tegel renderen
 ;Render this tile
 RenderThisTileAgain=Deze tegel opnieuw renderen
 ;Render this tile again
+Renderer=Renderer
+;Renderer
+Rendering=Renderen...
+;Rendering...
 RenderingNow=wordt nu gerenderd
 ;rendering now
 RenderingSliceOf=Plak renderen: {} van {}
 ;Rendering slice: {} of {}
+RendersBothEyesWithTheDistances=Rendert beide ogen met de afstanden en de kruislings-instelling van het tabblad Stereo
+;Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
+RendersTheFixedBenchmarkSceneInteger=Rendert de vaste benchmarkscène (Integer Power, 640 x 512, 120 iteraties, hoofddoorgang) op de processor en de grafische kaart, zodat resultaten van verschillende computers vergelijkbaar zijn. Plaats de tekst zoals hij is.
+;Renders the fixed benchmark scene (Integer Power, 640 x 512, 120 iterations, the main pass) on the processor and on the graphics card, so results from different computers compare. Post the text as it is.
+RendersTheMiddleOfThePicture=Rendert het midden van het beeld met alleen de hoofddoorgang onder drie stapinstellingen en telt in elke de spikkels en gaten. De aanbevolen instelling kan op de scène worden toegepast.
+;Renders the middle of the picture with the main pass alone under three step settings and counts the specks and holes in each. The recommended setting can be applied to the scene.
 RepeatFromHere=Herhalen vanaf hier
 ;Repeat from here
+RepeatThePictureInItself=De afbeelding in zichzelf herhalen (Droste-effect)
+;Repeat the picture in itself (the Droste effect)
 RerenderAllKeyframePreviewImages=Alle keyframe-voorbeelden opnieuw renderen
 ;Rerender all keyframe preview images
 Reset=terugzetten
@@ -2994,6 +3314,8 @@ RoughImage=ruwe afbeelding
 ;rough image
 Roughness=Ruwheid
 ;Roughness
+RoundsTheEdgesSmallValuesKeep=rondt de randen af; kleine waarden behouden de vorm, grote laten haar smelten
+;rounds the edges; small values keep the shape, large ones melt it
 RoutAngleOfXY=Rout-hoek van X, Y
 ;Rout angle of X, Y
 RoutAngleOfXZ=Rout-hoek van X, Z
@@ -3004,6 +3326,14 @@ Rows=Rijen
 ;Rows
 RowsOfTiles=Rijen tegels
 ;Rows of tiles
+RunTheBenchmark=Benchmark starten
+;Run the benchmark
+RunTheNoiseDoctor=Ruisdokter starten
+;Run the noise doctor
+Running0=Bezig: {0} ...
+;Running: {0} ...
+RunningTheNoiseDoctor=De ruisdokter werkt ...
+;Running the noise doctor ...
 SLeft=nog {} s
 ;{} s left
 SSAO15=SSAO15
@@ -3014,6 +3344,8 @@ SSAO24=SSAO24
 ;SSAO24
 SSAO24r=SSAO24r
 ;SSAO24r
+SamplesMillions=Samples (miljoenen)
+;Samples (millions)
 SartTheMainRenderingOfThe=Start de hoofdrendering van de afbeelding.
 ;Sart the main rendering of the image.
 Saturation=Verzadiging
@@ -3042,6 +3374,8 @@ SaveAsImageAtTheLocation=Opslaan als afbeelding op een locatie naar keuze
 ;Save as image at the location you specify
 SaveBtrace2=btrace2 opslaan...
 ;Save btrace2...
+SaveColors=Kleuren opslaan...
+;Save colors...
 SaveCompleteM3I=Volledige M3I opslaan
 ;Save complete M3I
 SaveExit=Opslaan + afsluiten
@@ -3056,20 +3390,30 @@ SaveM3iFiles=m3i-bestanden opslaan
 ;Save m3i files
 SaveM3iFilesIncludingTheInternal=m3i-bestanden opslaan inclusief de interne beeldbuffer, zodat reflecties enz. bewaard blijven.
 ;Save m3i files including the internal image buffer, saving reflections etc.
+SaveParameters=Parameters opslaan:
+;Save parameters:
 SaveParametersOnly=Alleen parameters opslaan
 ;Save parameters only
 SaveParametersToClipboardAsText=Parameters als tekst op het klembord opslaan;\ndaarna kunt u de tekst met Ctrl+V elders invoegen.
 ;Save parameters to Clipboard as text,\nafterwards you can press ctrl+v to insert the text somewhere else.
 SavePic=Afb. opslaan
 ;Save pic
+SavePicture=Afbeelding opslaan:
+;Save picture:
+SavePicture2=Afbeelding opslaan...
+;Save picture...
 SaveProject=Project opslaan
 ;Save project
+SaveStereoSettings=Stereo-instellingen opslaan
+;Save stereo settings
 SaveTextParametersInThePNG=Slaat de tekstparameters op in het PNG-bestand, indien aangevinkt.\nU kunt deze bijvoorbeeld in GIMP bekijken onder\n'Afbeeldingseigenschappen' -> Commentaar.
 ;Save text parameters in the PNG file, if selected.\nYou can see these for example in gimp under\n'Image Properties' -> Comment.
 SaveTheAnimationParameters=Sla de animatieparameters op
 ;Save the animation parameters
 SaveTheCodeF5=De code opslaan <F5>
 ;Save the code <F5>
+SaveTheCurrentStereoPreviewLayoutAndDistances=Slaat Kruislings voorbeeld, Beeldbreedte, Schermafstand en Minimale afstand op als standaardwaarden voor de volgende programmastart.
+;Save Cross-eyed Preview, Image Width, Screen Distance, and Minimal Distance as the defaults for the next program start.
 SaveTheImageAsBMPOr=De afbeelding opslaan als BMP- of PNG-bestand, geschaald zoals de huidige weergave.
 ;Save the image as BMP or PNG file, scaled like the current view.
 SaveTheImageAsBMPOr2=De afbeelding opslaan als BMP- of PNG-bestand. Als de optie 'Met Z-buffer' is ingeschakeld, wordt de Z-buffer ook opgeslagen.
@@ -3078,10 +3422,14 @@ SaveTheImageAsJPEGFile=De afbeelding opslaan als JPEG-bestand, geschaald zoals d
 ;Save the image as JPEG file, scaled like the current view.
 SaveTheM3CFileEveryUpdate=Het M3C-bestand bij elke update opslaan zodra er 5 minuten zijn verstreken
 ;Save the M3C file every update and 5 minutes passed
+SaveTheViewSRotationIn=Slaat de rotatie van het beeld op in een bestand, om die in een andere scène te gebruiken.
+;Save the view's rotation in a file, to use it in another scene.
 SaveThisVoxelProject=Dit voxelproject opslaan
 ;Save this voxel project
 SaveType=Opslagtype:
 ;Save type:
+SaveXYAndZMid=Slaat X, Y en Z midden, Z start, Z einde en zoom op in een bestand, om ze in een andere scène te gebruiken.
+;Save X, Y and Z mid, Z start, Z end and zoom in a file, to use them in another scene.
 SaveZBufferPng=Z-buffer opslaan (png)
 ;Save Z buffer (png)
 SaveZBufferToo=Ook Z-buffer opslaan
@@ -3096,8 +3444,12 @@ SavedLower=opgeslagen
 ;saved
 SavedOpenEXRFloatingPointColoursAnd={} opgeslagen (OpenEXR, kleuren in drijvende komma en lagen)
 ;Saved {} (OpenEXR, floating point colours and layers)
+SavedStereoSettings=Stereo-instellingen opgeslagen.
+;Stereo settings saved.
 SavedTransparentBackground={} opgeslagen (transparante achtergrond)
 ;Saved {} (transparent background)
+SavesTheLightingWithTheseColors=Slaat de belichting met deze kleuren op als lichtbestand (.m3l, ook voor MB3D); "Kleuren uit bestand" haalt de kleuren er weer uit.
+;Saves the lighting with these colors as a light file (.m3l, also for MB3D); "Colors from file" takes the colors back from it.
 Saving=Opslaan:
 ;Saving:
 SavingSucceeded=Opslaan geslaagd
@@ -3116,6 +3468,8 @@ ScaleTheValuesByTheSelected=De waarden schalen met het geselecteerde percentage.
 ;Scale the values by the selected percentage.
 ScaleValueOfTheBeginningFormula=Schaalwaarde van de beginformule, beïnvloedt de DE-nauwkeurigheid
 ;Scale value of the beginning formula, affects the DE accuracy
+ScalesOneCoordinateEachIteration1=schaalt één coördinaat bij elke iteratie; -1 spiegelt haar, 0 maakt haar vlak
+;scales one coordinate each iteration; -1 mirrors it, 0 flattens it
 ScalesTheMaximumLengthOfThe=Schaalt de maximale lengte van de te berekenen omgevingsstralen.\nGebruik een waarde groter dan 1 om de schaduwen meer diepte te geven,\nwaarden onder 1 geven meer lokale schaduwen.
 ;Scales the maximum length of the ambient rays to be calculated.\nUse a value bigger than 1 to give more depth to the shadows,\nvalues below 1 gives more local shadows.
 ScanPreview=Scanvoorbeeld
@@ -3134,6 +3488,8 @@ SecantSearchForTheSurface=Oppervlak zoeken met de secantmethode
 ;Secant search for the surface
 SecantSearchmode=Secans-zoekmodus:
 ;Secant searchmode:
+Second=tweede
+;second
 SecondFocusPointIfDifferentFrom=Tweede focuspunt; als dit afwijkt van het eerste\nkrijgt u een focuslijn in plaats van een focuspunt.\n(fysisch niet erg realistisch, maar handig)\s
 ;Second focus point, if different from the first one\nyou get a focus line instead of a focus point.\n(physically not very realistic, but good to have)\s
 SeeAlsoTheMapColoringOptions=Zie ook de map-kleuropties op het tabblad 'Kleuring' van het hoofdvenster.
@@ -3176,6 +3532,8 @@ SessionsAndCrashes=Sessies en crashes
 ;Sessions and crashes
 Set=Zetten
 ;Set
+SetItUpNowTheFormulas=Nu instellen? De formules blijven in hun slots: het eerste deel krijgt {}, het tweede deel {}, samengevoegd met min (beide objecten).
+;Set it up now? The formulas stay in their slots: the first part takes {}, the second part {}, joined with min (both objects).
 SetLightfuncToCosine=Lichtfunctie op cosinus zetten
 ;Set lightfunc to cosine
 SetTheMapsOrientationRelativeTo=Stelt de oriëntatie van de map in relatief t.o.v. het object.\nGebruik dit in animaties om de lichten aan de scène te koppelen.
@@ -3184,6 +3542,8 @@ SetTheVisualThemeOfThe=Het visuele thema van het programma instellen
 ;Set the visual theme of the application
 SetTo0=op 0 zetten
 ;set to 0
+SetUpDECombination=DE-combinatie instellen
+;Set up DE combination
 SetsAutomaticallyTheCorrespondendingLightFunctio=Zet de bijbehorende lichtfunctie automatisch op cosinus\nwanneer de schaduw wordt berekend.\nDe cosinus- en de kwadratische cosinusfunctie werken goed met de schaduw.
 ;Sets automatically the correspondending light function to cosine,\nwhen the shadow is calculated.\nThe cosine and the quadratic cosine function works well with the shadow.
 SettingTheVisualTheme=Visueel thema instellen
@@ -3192,12 +3552,18 @@ ShadersCompiling=shaders compileren
 ;shaders compiling
 ShadowsAndAO=schaduwen en AO
 ;shadows and AO
+Share=Delen
+;Share
 ShareRenderingBetweenYourComputersThrough=Het renderen over uw computers verdelen via een gedeelde map
 ;Share rendering between your computers through a shared folder
+ShareThePictureItsParametersAs=Delen: de afbeelding, de parameters als tekstbestand en de tekst van een bericht, klaar voor een groep
+;Share: the picture, its parameters as a text file and the text of a post, ready for a group
 ShareThisComputerRenderTheJobs=Deze computer delen: de taken uit de map renderen en de mijne aan de zwerm geven
 ;Share this computer: render the jobs of the folder, and give mine to the swarm
 SharedFolder=Gedeelde map:
 ;Shared folder:
+SharedInThePostTextIs=Opgeslagen in de map "{}"; de posttekst staat op het klembord.
+;Saved in the folder "{}"; the post text is on the clipboard.
 SharingButNoOtherComputerIs=Gedeeld, maar er is nog geen andere computer in de zwerm: renderings lopen alleen op deze computer
 ;Sharing, but no other computer is in the swarm yet: renders run on this computer alone
 SharingStopped=delen gestopt: {}
@@ -3264,6 +3630,10 @@ Sliding=Schuiven
 ;Sliding
 SlidingWalkingStep=Schuif+loopstap:
 ;Sliding+Walking step:
+Slot=slot {}
+;slot {}
+SlotsTo=slots {} tot {}
+;slots {} to {}
 SmoothDEcomb=Vloeiende DEcomb:
 ;Smooth DEcomb:
 SmoothImageOnLoad=Afbeelding gladmaken bij laden
@@ -3278,6 +3648,10 @@ SmoothSolidWithEdges=Glad gevuld met randen
 ;Smooth Solid with Edges
 SoftClipping=Zachte begrenzing:
 ;Soft clipping:
+SoftDepthKeepsTheGlowSee=Zachte diepte houdt de gloed doorzichtig maar laat zien welk oppervlak vooraan ligt
+;Soft depth keeps the glow see-through but shows which surface is in front
+SoftDepthRecommended=Zachte diepte (aanbevolen)
+;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=Verzacht de harde schaduwen. De waarde is relatief ten opzichte van de grootte van de lichtbron; een grotere waarde geeft een zachtere schaduw.
 ;Softens the hard shadows. The value is relative to the size of the lightsource, a bigger value leads to a softer shadow.
 SofterHS=Zachtere H.S.
@@ -3316,6 +3690,8 @@ StartBatchRendering=Batchrendering starten
 ;Start batch rendering
 StartFrom=Beginnen bij
 ;Start from
+StartFromAnExampleOpenOne=Begin met een voorbeeld: open het en verander de waarden stap voor stap.
+;Start from an example: open one and change the values a little at a time.
 StartIndex=Startindex:
 ;Start index:
 StartRendering=Rendering starten
@@ -3328,6 +3704,8 @@ StartRenderingAnimationImages=Renderen van animatiebeelden starten
 ;Start rendering animation images
 StartRenderingSlices=Renderen van slices starten
 ;Start rendering slices
+StartWithoutThem=Zonder starten
+;Start without them
 StartsRenderingAllSelectedM3PFiles=Start het renderen van alle geselecteerde M3P-bestanden
 ;Starts rendering all selected M3P files
 Statistics=Statistieken
@@ -3338,18 +3716,28 @@ StepRelax=Stapverlenging:
 ;Step relax:
 StepcountForBinarySearch=Aantal stappen voor \nbinair zoeken:
 ;Stepcount for \nbinary search:
+StepsAndNoise=Stappen en ruis
+;Steps and noise
+StepsAndNoise2=Stappen en ruis...
+;Steps and noise...
 StepwidthLimiter=Stapbreedtebegrenzer:
 ;Stepwidth limiter:
 Stereo=Stereo
 ;Stereo
 StereoComposingPreview=stereo: voorbeeld samenstellen
 ;stereo: composing preview
+StereoCurrentSettings=Stereo (huidige instellingen)
+;Stereo (current settings)
 StereoPairsCannotBeRenderedWith=Stereoparen kunnen niet met tegels worden gerenderd. Schakel tegelen eerst uit.
 ;Stereo pairs cannot be rendered with tiles. Turn tiling off first.
+StereoPointsInS=Stereo {}: {} punten in {} s
+;Stereo {}: {} points in {} s
 StereoRenderingLeftEye=stereo: linkeroog wordt gerenderd
 ;stereo: rendering left eye
 StereoRenderingRightEye=stereo: rechteroog renderen
 ;stereo: rendering right eye
+StereoSettingsMustBePositiveNumbers=Beeldbreedte, Schermafstand en Minimale afstand moeten positieve getallen zijn voordat de stereo-instellingen kunnen worden opgeslagen.
+;Image Width, Screen Distance, and Minimal Distance must be positive numbers before the stereo settings can be saved.
 StickThisWindowToTheLeft=Dit venster links vastzetten
 ;Stick this window to the left side
 StickThisWindowToTheRight=Dit venster rechts vastzetten
@@ -3366,6 +3754,8 @@ StopRenderingTheAnimation=Het renderen van de animatie stoppen.
 ;Stop rendering the animation.
 StopTheCurrentCalculation=De huidige berekening stoppen.
 ;Stop the current calculation.
+Stopped=Gestopt.
+;Stopped.
 Stopping=Stoppen...
 ;Stopping...
 StoppingThisComputerFinishesThePart=Stoppen: deze computer maakt het deel af dat hij rendert
@@ -3386,6 +3776,8 @@ StrengthOfDynamicFog=Sterkte van de dynamische mist.
 ;Strength of dynamic fog.
 StrengthSizeFractalUnitsAndFineness=Sterkte, grootte (fractaleenheden) en fijnheid (0.2 glad tot 0.8 korrelig) van het reliëf
 ;Strength, size (fractal units) and fineness (0.2 smooth to 0.8 grainy) of the relief
+StretchesTheSpaceEachIterationAround=rekt de ruimte bij elke iteratie; rond 2 of 3 geeft de klassieke vorm, een minteken spiegelt haar, waarden tussen 1 en 1,5 laten haar smelten
+;stretches the space each iteration; around 2 or 3 gives the classic shape, a minus sign mirrors it, values between 1 and 1.5 melt it
 StretchesUpperAndLowerPartsMaybe=Rekt de bovenste en onderste delen uit; kan nuttig zijn voor een gewone afbeelding in de optie volledige bol.
 ;Stretches upper and lower parts, maybe useful for a common image in full sphere option.
 SubframeCountMultiplicator=Subframe-aantal\nvermenigvuldiger:
@@ -3396,6 +3788,8 @@ SubframesToRender=Te renderen subframes
 ;Subframes to render
 SubframesToRenderBetween=Te renderen subframes  \ntussen:
 ;Subframes to  \nrender between:
+SubsurfaceLightLower=licht onder het oppervlak
+;subsurface light
 SubtractAnAmountOfDEstopFrom=Trekt een deel van DEstop af van de volgende raystap; aanbevolen bij hoge DEstop-waarden.
 ;Subtract an amount of DEstop from next raystep, recommended on high DEstop values.
 SupportNetworkRendering=Netwerkrendering ondersteunen
@@ -3430,12 +3824,22 @@ SwitchBackToTheDefaultTheme=Terug naar het standaardthema
 ;Switch back to the default theme
 TakeTheEntryOutOfThe=Het item uit de geschiedenis halen (de parameters en de miniatuur van een berekende afbeelding worden verwijderd; andere bestanden blijven waar ze zijn)
 ;Take the entry out of the history (a calculated picture's parameters and thumbnail are deleted; other files stay where they are)
+TakesOnlyTheColorsFromThe=Neemt alleen de kleuren over uit de parameters op het klembord (bijvoorbeeld gekopieerd uit een bericht).
+;Takes only the colors from the parameters on the clipboard (copied from a post, for example).
+TakesOnlyTheColorsTheSurface=Neemt alleen de kleuren (het oppervlaktepalet, de transparantie ervan en de binnenkleuren) over uit een parameterbestand (.m3p, .m3i, tekst) of een lichtbestand (.m3l): de lichten, de fractal en het beeld blijven zoals ze zijn.
+;Takes only the colors (the surface palette, its transparency and the inside colors) from a parameter file (.m3p, .m3i, text) or a light file (.m3l): the lights, the fractal and the view stay as they are.
 TargetMapSlot=Doel-mapslot
 ;Target Map Slot
 TargetMapSlotUseThisNumber=Doel-mapslot. Gebruik dit nummer als map in uw fractal, bijv. als hoogtemap, om een geanimeerde map te krijgen
 ;Target Map Slot. Use this number as map in your fractal, e. g. as heightmap, in order to have an animated map
 Template=Sjabloon:
 ;Template:
+TextureExport=Textuurexport...
+;Texture export...
+TextureExport2=Textuurexport
+;Texture export
+ThatIsThisCopysOwnFolder=Dat is de map van deze kopie. Kies de map van de kopie die u eerder gebruikte.
+;That is the folder of this copy. Choose the folder of the copy you used before.
 TheAmazingBoxAkaMandboxFormula=De formule 'Amazing Box', ook wel Mandbox, bedacht door TGlad op fractalforums.com.\n\nDe formule voor één iteratie ziet er zo uit:\n\nx = abs(x+Fold) - abs(x-Fold) - x\ny = abs(y+Fold) - abs(y-Fold) - y\nz = abs(z+Fold) - abs(z-Fold) - z\nrr = x*x + y*y + z*z\nif rr < sqr(Min_R) then m = Scale/sqr(Min_R) else\nif rr < 1 then m = Scale/rr else m = Scale\nx = x * m + Cx\ny = y * m + Cy\nz = z * m + Cz
 ;The 'Amazing Box' aka Mandbox formula, invented by TGlad at fractalforums.com.\n\nThe formula for one iteration looks like this:\n\nx = abs(x+Fold) - abs(x-Fold) - x\ny = abs(y+Fold) - abs(y-Fold) - y\nz = abs(z+Fold) - abs(z-Fold) - z\nrr = x*x + y*y + z*z\nif rr < sqr(Min_R) then m = Scale/sqr(Min_R) else\nif rr < 1 then m = Scale/rr else m = Scale\nx = x * m + Cx\ny = y * m + Cy\nz = z * m + Cz
 TheAmountOfAddedDiffuseAnd=De som van de diffuse en speculaire kleuren is groter dan 1,\nzal ik ze verkleinen voor een realistischere kleuring?
@@ -3454,10 +3858,14 @@ TheBTracer2CacheFormatIsNot2=Het BTracer2-cacheformaat wordt niet ondersteund, d
 ;The BTracer2 cache format is not supported, the mesh was not saved.
 TheBackgroundImageCouldNotBe=De achtergrondafbeelding kon niet worden geladen.
 ;The background image could not be loaded.
+TheBackgroundPictureWasCopiedInto=De achtergrondafbeelding {} is naar de map met maps gekopieerd: {}
+;The background picture {} was copied into the maps folder: {}
 TheBailoutValueForEscapetimeFormulas=De bailout-waarde voor escapetime-formules.\nAls de 3D-waarde deze waarde tijdens het itereren overschrijdt,\nbehoort het huidige punt niet tot het object.
 ;The bailout value for escapetime formulas.\nIf the 3d value exceeds this value while iterating,\nthe current point does not belong to the object.
 TheBlurRadiusWillBeLimited=De vervagingsstraal wordt tot deze waarde beperkt.\nKan het renderen versnellen wanneer de straal in sommige delen van de afbeelding erg groot wordt.
 ;The blur radius will be limited at this value.\nCan speedup rendering when the radius becomes very huge in some image parts.
+TheBoxFoldSLimitWhat=de grens van de doosvouw: wat erbuiten ligt wordt teruggespiegeld; 1 is de klassieke doos, kleiner vouwt meer
+;the box fold's limit: what lies beyond is mirrored back; 1 is the classic box, smaller folds more
 TheCalculationFailed=De berekening is mislukt: {}
 ;The calculation failed: {}
 TheCalculationFailedLower=de berekening is mislukt
@@ -3468,12 +3876,18 @@ TheCameraFliesOnIntoThe=De camera vliegt verder het fractal in, de zoom volgt de
 ;The camera flies on into the fractal, the zoom following the distance to it, and steers through its gaps; a keyframe every half second (Catmull-Rom). It ends early at a dead end, at the limit of double precision or when it leaves the fractal
 TheCameraLeftTheFractal=de camera heeft het fractal verlaten
 ;the camera left the fractal
+TheCentreAsAPartOf=Het middelpunt als deel van de breedte en hoogte van de afbeelding; 0,5 is het midden
+;The centre as a part of the picture's width and height; 0.5 is the middle
 TheChosenValueOverAllFrames=De gekozen waarde over alle frames van de animatie: sleep het vierkantje van een keyframe omhoog of omlaag, of klik erop en typ de waarde
 ;The chosen value over all frames of the animation: drag a keyframe's square up or down, or click it and type its value
+TheColourAsHexadecimalRGBAs=De kleur als hexadecimale RGB, als #RRGGBB (de # is niet verplicht; #RGB werkt ook)
+;The color as hexadecimal RGB, as #RRGGBB (the # is optional; #RGB works too)
 TheColourOfDeepWaterThe=De kleur van diep water: het eigen licht van het water en de kleur die wat eronder ligt met de diepte krijgt (klik om te wijzigen)
 ;The colour of deep water: the water's own light, and the colour what lies under it turns to with depth (click to change)
 TheCommandLineProgramMb3dWas=Het opdrachtregelprogramma mb3d staat niet naast dit programma: installeer het programma opnieuw.
 ;The command line program mb3d was not found next to this program: install the program again.
+TheDIFSFormulasHereOnlyTransform=De dIFS-formules hier ({}) veranderen alleen de ruimte: ze verplaatsen, draaien, vouwen of herhalen die. Een dIFS-keten heeft daarna ook een dIFS-vormformule nodig die iets tekent, zoals boxIFS, cylinderIFS of HeightMapIFS.
+;The dIFS formulas here ({}) only transform space: they move, turn, fold or repeat it. A dIFS chain also needs a dIFS shape formula after them that draws something, such as boxIFS, cylinderIFS or HeightMapIFS.
 TheDefaultNumberingIncludes2Numbers=De standaardnummering bestaat uit 2 getallen, gescheiden in X en Y.\nMet deze optie bestaat de nummering uit één getal,\ndat in elke kolom oploopt en op de volgende rij doorgaat.
 ;The default numbering includes 2 numbers, seperated in X and Y.\nIf you choose this option, the numbering is only one number,\nincreasing in each column and follows on the next row.
 TheDefaultOutputIsWhiteFor=Standaard is de uitvoer wit voor het object en zwart voor het gebied erbuiten.\nKies deze optie om de kleuren om te keren.
@@ -3492,6 +3906,8 @@ TheEntriesUnderTheirDaysA=De items onder hun dagen; de items en afbeeldingen van
 ;The entries under their days; a day's entries and pictures show when it is opened (a click on it)
 TheEntryCouldNotBeRemoved=Het item kon niet worden verwijderd.
 ;The entry could not be removed.
+TheExponentOfTheBulb8=de exponent van de bulb; 8 geeft de klassieke Mandelbulb, 2 is glad, hogere waarden geven meer plooien
+;the exponent of the bulb; 8 gives the classic Mandelbulb, 2 is smooth, higher values give more folds
 TheFileIsNotThereAny=Het bestand is er niet meer.
 ;The file is not there any more.
 TheFileM3fAlreadyExistsDo=Het bestand <{}.m3f> bestaat al. Wilt u het overschrijven?
@@ -3502,10 +3918,20 @@ TheFirstFocusPointTheValue=Het (eerste) focuspunt.\nDe waarde is relatief ten op
 ;The (first) focus point.\nThe value is relative to the viewers Zstart value,\nnormalized to the imagewidth.
 TheFlyThroughCannotStartHere=De doorvlucht kan hier niet beginnen: {}
 ;The fly-through cannot start here: {}
+TheFoldSOffsetOnOne=de verschuiving van de vouw op één as; 1 is de zuivere vorm, andere waarden verschuiven de kopieën
+;the fold's offset on one axis; 1 is the plain shape, other values shift the copies
 TheFolderDoesNotExistOr=de map bestaat niet (of is niet bereikbaar)
 ;the folder does not exist (or is not reachable)
+TheFolderOfYourEarlierCopy=De map van uw vorige kopie van mb3d-rs
+;The folder of your earlier copy of mb3d-rs
+TheFormulaAloneAtItsDefault=De formule alleen, met haar standaardwaarden
+;The formula alone, at its default values
+TheFormulaBookEveryFormulaIn=Het formuleboek: elke formule in woorden, met een afbeelding, uitgelegde waarden en voorbeeldbestanden
+;The formula book: every formula in words, with a picture, its values explained and example files
 TheFormulaNameShouldStartWith=De formulenaam moet met "JIT" beginnen om deze formules te onderscheiden van de op ASM gebaseerde formules
 ;The formula name should start with "JIT" in order to distinguish those formulas from the ASM-based formulas
+TheFourthCoordinateThisStartsIt=de vierde coördinaat: dit laat haar weg van 0 beginnen; de 4D-rotatie draait haar
+;the fourth coordinate: this starts it away from 0; the 4D rotation turns it
 TheFractalIsInNoneOf=De fractal is in geen van de aanzichten.
 ;The fractal is in none of the views.
 TheFractalOfTheMainWindow=De fractal van het hoofdvenster als Gaussische splats, om van alle kanten te bekijken in Blender (5.3 en later) en andere splat-viewers. Hij wordt vanuit meerdere richtingen berekend, en elke pixel wordt een splat met zijn kleur.
@@ -3526,6 +3952,8 @@ TheImageSizeChangedCalculateThe=de afbeeldingsgrootte is gewijzigd: bereken de a
 ;the image size changed: calculate the image again
 TheItsTrapModeDependsOn=De its.trap-modus hangt af van de berekende optie op het tabblad "Kleuring".
 ;The its.trap mode depends on the calculated option in the "Coloring" tab.
+TheJuliaConstantOfThisFormula=de Julia-constante van alleen deze formule; de Julia-modus van de scène staat in het venster Formules
+;the Julia constant of this formula alone; the scene's Julia mode is in the Formulas window
 TheLastKeyframe=De laatste keyframe
 ;The last keyframe
 TheLastSessionCrashed=De vorige sessie is gecrasht: {}. Meer in het venster Logboek (het pictogram in de titelbalk).
@@ -3534,6 +3962,8 @@ TheLastSessionDidNotEnd=De vorige sessie is niet goed afgesloten (ze liep vast, 
 ;The last session did not end properly (it froze, was killed or crashed): {}. What it did last is in the log (the Log window, the icon in the title bar).
 TheMainEditorIsStillRendering=De hoofdeditor is nog aan het renderen. Stop die eerst of wacht tot hij klaar is.
 ;The main editor is still rendering. Please stop it first or wait until it is done.
+TheMainPassCanMarchWith=De hoofddoorgang kan met een zeer fijne straalstap marcheren terwijl schaduwen, occlusie en spiegelingen een normale houden: de fijne stap kost dan alleen tijd waar hij te zien is. Bewaard met de parameters.
+;The main pass can march with a very fine ray step while the shadows, the occlusion and the reflections keep a normal one: the fine step then costs time only where it shows. Kept with the parameters.
 TheMainWindowSView=De weergave van het hoofdvenster
 ;The main window's view
 TheMapOptionsCalculatesXY=De map-opties berekenen x,y-coördinaten uit de betreffende\nvector voor sferische maps; dit verandert ook de eerste kleurkeuze,\ndie normaal op gladde iteraties is gebaseerd.\nU moet de afbeelding opnieuw berekenen om het resultaat van\ndeze wijzigingen te zien.
@@ -3550,12 +3980,24 @@ TheNewestJobSoFarRendered=De nieuwste taak tot nu toe: gerenderde delen, delen i
 ;The newest job so far: rendered parts, parts under way (with their progress), missing parts
 TheParametersDoNotMatchThe=De parameters passen niet meer bij de onvoltooide berekening: druk op "3D berekenen" om ze te berekenen.
 ;The parameters do not match the unfinished calculation any more: press "Calculate 3D" to calculate them.
+ThePartOfAStepOverWhich=0 tot 1: het deel van een stap waarover naburige kopieën in elkaar overvloeien; 0 laat harde randen
+;0 to 1: the part of a step over which neighbouring copies crossfade; 0 leaves hard edges
+ThePartOfTheDECombination=Het {} deel van de DE-combinatie mengt dIFS-formules ({}) met andere ({}). Elk deel berekent maar één soort: zet de dIFS-formules in het ene deel en de andere in het andere deel (het tabblad "DEcombinate" van het formulevenster bepaalt waar het tweede deel begint).
+;The {} part of the DE combination mixes dIFS formulas ({}) with others ({}). Each part calculates one kind only: put the dIFS formulas in one part and the others in the other part (the "DEcombinate" tab of the Formula window sets where the second part starts).
 ThePictureDoesNotMatchIts=De afbeelding past niet bij haar berekening: bereken haar opnieuw.
 ;The picture does not match its calculation: calculate it again.
+ThePictureRepeatedInItself=De afbeelding herhaald in zichzelf, zoals in Eschers Prentententoonstelling: een laatste bewerking over de hele afbeelding, opgeslagen met de parameters
+;The picture repeated in itself, as in Escher's Print Gallery: a last pass over the whole picture, saved with the parameters
 ThePictureSFinishingAfterAll=De afwerking van het beeld na alle andere passes: belichting, gloed rond fel licht, filmische tone mapping, kleurcorrectie, een vignet en kleurranden
 ;The picture's finishing after all other passes: exposure, glow around bright light, filmic tone mapping, colour grading, a vignette and colour fringes
 ThePlaneSColourClickTo=De kleur van het vlak (klik om te wijzigen)
 ;The plane's colour (click to change)
+ThePreviewIsTheCalculatedPicture=Het voorbeeld is de berekende afbeelding op verkleinde grootte. Nu tekenen tekent het effect op volle grootte; het wordt met de parameters opgeslagen en gebruikt voor animatiebeelden.
+;The preview is the calculated picture at a reduced size. Paint now paints the effect at full size; it is saved with the parameters and used for animation frames.
+TheRadiiAsPartsOfThe=De stralen als delen van de kortste zijde van de afbeelding: de ring ertussen is het deel van de afbeelding dat blijft
+;The radii as parts of the picture's shorter side: the ring between them is the part of the picture kept
+TheRadiusOfTheSphericalFold=de straal van de binnenbol van de bolvouw; wat erin ligt wordt opgeblazen; 0,5 is de klassieke waarde, 0 schakelt haar uit
+;the radius of the spherical fold's inner sphere; what lies inside is blown up; 0.5 is the classic value, 0 switches it off
 TheRotationIsPerformedAroundThe=De rotatie wordt uitgevoerd rond het middelpunt (Xmid, Ymid, Zmid)
 ;The rotation is performed around the Midpoint (Xmid, Ymid, Zmid)
 TheRotationsArePerformedInA=De rotaties worden na elkaar uitgevoerd, eerst het XW-, als laatste het ZW-vlak.
@@ -3566,10 +4008,14 @@ TheSelectionMustBeBiggerThan=De selectie moet in breedte en hoogte groter zijn d
 ;The selection must be bigger than 2 pixels in width and height.
 TheSelectionMustBeBiggerThanLower=de selectie moet in breedte en hoogte groter zijn dan 2 pixels
 ;the selection must be bigger than 2 pixels in width and height
+TheSettingsBackToTheirStart=De instellingen terug naar hun beginwaarden
+;The settings back to their starting values
 TheSharedFolderOfTheSwarm=De gedeelde map van de zwerm
 ;The shared folder of the swarm
 TheSineBulbWhereArbitraryPower=De sinusbulb waarbij willekeurige machtswaarden kunnen worden gebruikt; de berekening is langzamer dan bij gehele machten.\n\nr  = sqrt(x*x + y*y + z*z)\nth = ArcTan2(y, x) * Float_power\nph = ArcSin(z/r) * Float_power\nr  = Power(r, Float_power)\nx  = r * cos(ph) * cos(th) + Cx\ny  = r * cos(ph) * sin(th) + Cy\nz  = Z_multiplier * r * sin(ph) + Cz
 ;The sine bulb where arbitrary power values can be used, the calculation is slower than of integer powers.\n\nr  = sqrt(x*x + y*y + z*z)\nth = ArcTan2(y, x) * Float_power\nph = ArcSin(z/r) * Float_power\nr  = Power(r, Float_power)\nx  = r * cos(ph) * cos(th) + Cx\ny  = r * cos(ph) * sin(th) + Cy\nz  = Z_multiplier * r * sin(ph) + Cz
+TheSizeOfTheBaseShape=de grootte van de basisvorm, in scène-eenheden
+;the size of the base shape, in scene units
 TheSizeOfTheCloudsFeatures=De grootte van de vormen van de wolken in fractaleenheden, en hun kleur (klikken)
 ;The size of the clouds' features in fractal units, and their colour (click)
 TheSizeOfTheTiles=De grootte van de tegels
@@ -3590,10 +4036,16 @@ TheViewIsFilledWithThe=het beeld is gevuld met het fractal
 ;the view is filled with the fractal
 TheViewShowsOnlySky=het beeld toont alleen lucht
 ;the view shows only sky
+TheWallThicknessOfAHollow=de wanddikte van een holle vorm
+;the wall thickness of a hollow shape
 Themes=Thema's
 ;Themes
 ThereIsAFileAlready=Er bestaat al een bestand {}.
 ;There is a file {} already.
+TheseCouldNotBeMovedAnd=Dit kon niet worden verplaatst en staat nog in de oude map "{}": {}
+;These could not be moved and are still in the old folder "{}": {}
+TheseParametersUseTheFormulaWhich=Deze parameters gebruiken de formule "{}", die hier niet geïnstalleerd is.\n\nFormules zijn bestanden die eindigen op .m3f. Zoek {}.m3f (die wordt vaak samen met de parameters gedeeld, bij de bestanden van een groep of in een formulepakket) en zet die in een van de formulemappen:\n{}\n\nOpen of plak de parameters daarna opnieuw.
+;These parameters use the formula "{}", which is not installed here.\n\nFormulas are files ending in .m3f. Get {}.m3f (it is often shared together with the parameters, in a group's files or in a formula pack) and put it into one of the formula folders:\n{}\n\nThen open or paste the parameters again.
 ThingsToAskTheAssistant=Wat u de assistent kunt vragen
 ;Things to ask the assistant
 ThisComputer=Deze computer:
@@ -3604,12 +4056,18 @@ ThisFileAlreadyExistsDoYou=Dit bestand bestaat al. Wilt u het echt overschrijven
 ;This file already exists. Do you really want to overwrite it?
 ThisIsAAbsoluteOffsetIn=Dit is een absolute verschuiving in de x-richting van de gedraaide bulb.
 ;This is a absolute offset in x direction of the rotated bulb.
+ThisIsANewCopyOf=Dit is een nieuwe kopie van mb3d-rs. Ernaast staat de kopie die u eerder gebruikte, in de map "{}".\n\nElke kopie van mb3d-rs bewaart uw spullen in een eigen map: uw instellingen, de Geschiedenis van uw afbeeldingen, de opgeslagen parameters, toegevoegde maps, uw grote renders en meshes. Daarom lijken ze hier te ontbreken.\n\nOverzetten: uw instellingen worden gekopieerd en alles wat u gemaakt hebt, wordt naar deze kopie verplaatst. De oude kopie start nog steeds, zonder uw bestanden; de map kunt u later verwijderen.\nAndere map…: kies zelf de map van uw vorige kopie.\nZonder starten: deze kopie start zonder ze, en dit wordt niet opnieuw gevraagd.
+;This is a new copy of mb3d-rs. Next to it is the copy you used before, in the folder "{}".\n\nEvery copy of mb3d-rs keeps your things in its own folder: your settings, the History of your pictures, the parameters you saved, the maps you added, your Big renders and meshes. That is why they seem to be missing here.\n\nBring them over: your settings are copied, and everything you made moves into this copy. The old copy still starts, without your files; you can delete its folder later.\nAnother folder…: choose the folder of your earlier copy yourself.\nStart without them: this copy starts without them, and you will not be asked again.
+ThisIsMyFirst=Dit is mijn eerste
+;This is my first
 ThisRenderIsRunningRightNow=Deze rendering loopt op dit moment.
 ;This render is running right now.
 ThisRenderKeepsNoImage=Deze rendering bewaart geen afbeelding.
 ;This render keeps no image.
 ThisRenderKeptNoParameters=Deze rendering heeft geen parameters bewaard.
 ;This render kept no parameters.
+ThisSceneMixesTwoKindsOf=Deze scène mengt twee soorten formules in één formuleketen:\n- dIFS-formules ({}) bouwen een vorm direct uit afstanden,\n- de andere ({}) zijn fractals die stap voor stap geïtereerd worden (escape time).\nEén keten kan niet beide soorten tegelijk berekenen.\n\nOm beide te tonen voegt u ze samen met een DE-combinatie: het eerste deel berekent de ene soort, het tweede deel de andere, en de twee objecten worden samengevoegd (min: beide objecten, max: alleen waar ze overlappen, smooth: met een zachte naad). Dat is het tabblad "DEcombinate" bovenaan het formulevenster.
+;This scene mixes two kinds of formulas in one formula chain:\n- dIFS formulas ({}) build a shape straight from distances,\n- the others ({}) are fractals iterated step by step (escape time).\nOne chain cannot calculate both kinds at once.\n\nTo show both, join them with a DE combination: the first part calculates one kind, the second part the other, and the two objects are joined (min: both objects, max: only where they overlap, smooth: with a soft seam). It is the "DEcombinate" tab at the top of the Formula window.
 ThisSessionLive=Deze sessie (live)
 ;This session (live)
 ThreadPriority=Thread-\nprioriteit
@@ -3620,6 +4078,8 @@ ThreadsForJobs0AllCores=Threads voor taken (0 = alle kernen):
 ;Threads for jobs (0 = all cores):
 ThresholdTo0=Drempel naar 0:
 ;Threshold to 0:
+TickRepeatThePictureIn=Vink „De afbeelding in zichzelf herhalen” aan om het effect op de berekende afbeelding te zien.
+;Tick "Repeat the picture in itself" to see the effect on the calculated picture.
 TilNextUpdate=..tot volgende update
 ;..til next update
 TileCountHorizontal=Aantal tegels,  horizontaal:
@@ -3638,6 +4098,8 @@ TileXYLower=tegel X={} Y={}
 ;tile X={} Y={}
 TileXYSaved=Tegel X={} Y={} opgeslagen.
 ;Tile X={} Y={} saved.
+TileableMirroredToTwiceTheSize=Tegelbaar: gespiegeld tot dubbele grootte, naadloos aan elke rand
+;Tileable: mirrored to twice the size, seamless at every edge
 Tiles=tegels
 ;tiles
 Tiles2=Tegels
@@ -3652,6 +4114,8 @@ Tiling=Tegelindeling:
 ;Tiling:
 TimeNeeded=Benodigde tijd:
 ;Time needed:
+Title=Titel:
+;Title:
 ToCalculateABetterHardShadow=Voor een betere harde schaduw, alleen als 1 HS is geselecteerd!
 ;To calculate a better hard shadow, only if 1 HS selected!
 ToClipboard=Naar klembord
@@ -3688,12 +4152,16 @@ TracingObject=Object wordt getraceerd...
 ;Tracing object...
 TrackRenderingStatusAcrossTheFile=De renderstatus via het bestandssysteem bijhouden, zodat meerdere instanties dezelfde reeks bestanden kunnen renderen zonder het werk van de andere nodes te overschrijven
 ;Track rendering status across the file system so that multiple instances can render the same sequence of files without overwriting the work of the other nodes
+TransformationsOnlyInCombination=Transformaties (alleen in combinatie)
+;Transformations (only in combination)
 Transparency=Transparantie
 ;Transparency
 TransparencyIntensity=Transparantie-intensiteit
 ;Transparency intensity
 TransparencySpecular=Transparantie + speculair
 ;Transparency + Specular
+Transparent=Transparant
+;Transparent
 TransparentBackground=Transparante achtergrond
 ;Transparent background
 TrigonometricFunctions={ Goniometrische functies }
@@ -3704,8 +4172,14 @@ TurnOnOffTheJuliaMode=Julia-modus in-/uitschakelen
 ;Turn on/off the julia mode
 Turned=Gedraaid:
 ;Turned:
+TurnsOfTheSpiralPerStep=Omwentelingen van de spiraal per verkleiningsstap: 0 concentrische kopieën, 1 Eschers spiraal, 2 een steilere, negatief andersom
+;Turns of the spiral per shrink step: 0 concentric copies, 1 Escher's spiral, 2 a steeper one, negative the other way round
 Turntable=Draaitafel
 ;Turntable
+TweakOfParametersBy=Bewerking van parameters van {}
+;Tweak of parameters by {}
+TwistTurns=Draaiing (omwentelingen):
+;Twist (turns):
 Type=Type:
 ;Type:
 Type2=Type
@@ -3728,6 +4202,8 @@ UncheckToNotOverwriteImagesThat=Vink uit om al berekende afbeeldingen niet te ov
 ;Uncheck to not overwrite images that has already been calculated.\nThe filename must be equal (same output format, index and 'left' or 'right'\nsuffix in stereo mode).
 UnderWay=, {} bezig
 ;, {} under way
+Undo=Ongedaan maken:
+;Undo:
 UnfinishedCalculation=Onvoltooide berekening
 ;Unfinished calculation
 UnfinishedRender=Onvoltooide rendering
@@ -3756,6 +4232,8 @@ UseAmbientShadowsFromOriginalM3I=Omgevingsschaduwen uit origineel M3I-bestand ge
 ;Use ambient shadows from original M3I file
 UseDefaultOrientation=Standaardoriëntatie gebruiken
 ;Use default orientation
+UseInTheFormulasWindow=Gebruiken in het venster Formules
+;Use in the Formulas window
 UseItInAnimationsToFix=Gebruik dit in animaties om de lichten aan de scène te koppelen.
 ;Use it in animations to fix the lights to the scenery.
 UseOnlyAsSecondOptionIf=Gebruik dit alleen als tweede optie wanneer de normalen (de oppervlakterichting voor de belichting) er slecht uitzien.
@@ -3784,6 +4262,8 @@ Value=Waarde:
 ;Value:
 ValueNotGuilty=Ongeldige waarde
 ;Value not guilty
+Values=Waarden:
+;Values:
 ValuesHaveAFractionFieldThat=// waarden is het fractieveld niet 0.
 ;// values have a fraction field that is not 0.
 VaryDEstopOnFOV=DEstop variëren met FOV:
@@ -3844,6 +4324,10 @@ WarningMustRecalculateTheWholeImage=Waarschuwing: om dit ongedaan te maken moet 
 ;Warning: Must recalculate the whole image to undo it!
 WarningsAndErrors=Waarschuwingen en fouten
 ;Warnings and errors
+WasCopiedIntoTheMapsFolder={} is als map {} naar de map met maps gekopieerd: {}
+;{} was copied into the maps folder as map {}: {}
+WatchThe4DRotationFormulasWindow=Let op de 4D-rotatie (venster Formules): ze verandert de vorm volledig.
+;Watch the 4D rotation (Formulas window): it changes the shape completely.
 Water=Water:
 ;Water:
 WavefrontOBJObj=Wavefront OBJ (*.obj)
@@ -3876,6 +4360,10 @@ White=wit
 ;white
 WhiteOutside=Wit buiten
 ;White outside
+WhoseParametersYouStartedFromGroups=Van wie de parameters zijn waarmee u begon: groepen vragen om de artiest te vermelden (bijvoorbeeld: Bewerking van "Pipe Organ" van Marije)
+;Whose parameters you started from: groups ask to credit the artist (for example: Tweak of "Pipe Organ" by Marije)
+WhyTheCalculationCannotStart=Waarom de berekening niet kan starten
+;Why the calculation cannot start
 Width=Breedte:
 ;Width:
 Windows=Vensters
@@ -3894,10 +4382,14 @@ Wrap1=wrap1
 ;wrap1
 Wrap2=wrap2
 ;wrap2
+WriteTheMaps=Kaarten schrijven
+;Write the maps
 WritesTheEnglishTextsAsA=Schrijft de Engelse teksten als een nieuw taalbestand met deze naam; vertaal ze met een teksteditor en druk daarna op Opnieuw laden
 ;Writes the English texts as a new language file of this name; translate them with a text editor, then press Reload
 WritesThePictureAsItIs=Schrijft de afbeelding zoals ze nu is (de nog niet gedane rijen als achtergrond) als .m3i-bestand
 ;Writes the picture as it is now (the rows not done as background) as a .m3i file
+Written0=Geschreven: {0}
+;Written: {0}
 WrittenTranslateTheTextsRightOf=Geschreven: {}\nVertaal de teksten rechts van de "=" met een teksteditor en druk daarna op Opnieuw laden.
 ;Written: {}\nTranslate the texts right of the "=" with a text editor, then press Reload.
 XAngle=X-hoek:
@@ -3946,6 +4438,8 @@ YouWantToDelete=Je wilt verwijderen:\n{}
 ;You want to delete:\n{}
 YourAuthorNameStoredInThe=Uw auteursnaam (opgeslagen in de parameters):
 ;Your author name (stored in the parameters):
+YourFilesFromTheEarlierVersion=Uw bestanden uit de vorige versie
+;Your files from the earlier version
 YourOwnLanguageItsName=Uw eigen taal (de naam ervan):
 ;Your own language (its name):
 Ypos=Ypos
@@ -3984,6 +4478,8 @@ Zoom=Zoom:
 ;Zoom:
 Zoom2=Zoom
 ;Zoom
+ZoomsThroughOneShrinkStep=Zoomt door één verkleiningsstap: 1 ziet eruit als 0. Animeer van 0 tot 1 voor een eindeloze zoom
+;Zooms through one shrink step: 1 looks as 0. Animate it from 0 to 1 for an endless zoom
 Zpos=Zpos
 ;Zpos
 Zrot=Zrot

@@ -30,6 +30,14 @@ code = ES
 [Labels]
 A360DegreeAnimationForVR=Una animación de 360 grados para visores de RV: cada fotograma un panorama esférico, el doble de ancho que de alto; con 'Renderizar animación estéreo' el vídeo tiene los ojos uno encima del otro, y el comando de ffmpeg marca el MP4 para reproductores de RV
 ;A 360 degree animation for VR headsets: every frame a spherical panorama, twice as wide as high; with 'Render stereo animation' the video has the eyes one above the other, and the ffmpeg command marks the MP4 for VR players
+A3DEscapeTimeFormulaWith=Una fórmula 3D de tiempo de escape con estimación numérica de distancia: la forma funciona sola y se combina con otras; más lenta que la DE analítica.
+;A 3D escape-time formula with a numerical distance estimate: the shape works alone and combines with others; slower than analytic DE.
+A3DEscapeTimeFormulaWith2=Una fórmula 3D de tiempo de escape con estimación analítica de distancia: rápida y robusta; una buena primera fórmula.
+;A 3D escape-time formula with an analytic distance estimate: fast and robust; a good first formula.
+A4DFormulaTheFourthCoordinate=Una fórmula 4D: actúan la cuarta coordenada y la rotación 4D de la ventana Fórmulas; DE numérica, así que es lenta.
+;A 4D formula: the fourth coordinate and the 4D rotation of the Formulas window apply; numerical DE, so it is slow.
+A4DFormulaWithAnAnalytic=Una fórmula 4D con estimación analítica de distancia: actúa la rotación 4D y se renderiza rápido.
+;A 4D formula with an analytic distance estimate: the 4D rotation applies, and it renders fast.
 A4dQuaternionFormulaOneIteration=Una fórmula de cuaternión 4D, una iteración:\n\nx' = x*x - y*y - z*z - w*w + Cx\ny' = 2*(y*x + z*w) + Cy\nz' = 2*(z*x + YW_multiplier*y*w) + Cz\nw' = 2*(w*x + y*z) + W_add + Cw
 ;A 4d quaternion formula, one iteration:\n\nx' = x*x - y*y - z*z - w*w + Cx\ny' = 2*(y*x + z*w) + Cy\nz' = 2*(z*x + YW_multiplier*y*w) + Cz\nw' = 2*(w*x + y*z) + W_add + Cw
 ABulbFormulaAsSuggestedBy=Una fórmula de bulbo sugerida por Aexion:\nhttp://www.fractalforums.com/the-3d-mandelbulb/iterating-c/\n\nSe añadieron dos opciones para rotar por potencia la constante según la distancia entre los vectores actuales de Z y C (Cond Phi=1),\ny las siguientes opciones de Mode:\n(Bits del valor de Mode)\nBit1: invertir los componentes atan de theta\nBit2: invertir los componentes atan de phi\nBit3: invertir theta y phi\nBit4: invertir CyCz para el cálculo del ángulo\nBit5: multiplicar powerC por la distancia entre los vectores Z y C
@@ -38,6 +46,12 @@ ACalculationIsRunningStopIt=Hay un cálculo en curso: deténgalo primero.
 ;A calculation is running: stop it first.
 ACoarseRayPerBlockOf=Un rayo grueso por bloque de 16, luego de 4 píxeles avanza con la extensión del bloque restada de la estimación de distancia, y la marcha de cada píxel empieza a su profundidad. Hasta un 60 % más rápido por el espacio abierto; las partes finas pueden perderse donde la estimación se aleja mucho.
 ;A coarse ray per block of 16, then of 4 pixels marches with the block's spread taken off the distance estimate, and every pixel's march starts at its depth. Up to 60 % faster through open space; thin parts can be lost where the estimate is far off.
+AConstantAddedEachIterationIt=una constante sumada en cada iteración; mueve la forma y rompe su simetría
+;a constant added each iteration; it moves the shape and breaks its symmetry
+ADIFSShapeADistanceEstimated=Una forma dIFS: un sólido con estimación de distancia (esfera, caja, tubo ...). Combínala solo con otras fórmulas dIFS; mezclada con fórmulas de tiempo de escape da el error 'formula option is not valid'.
+;A dIFS shape: a distance-estimated solid (sphere, box, tube ...). Combine it only with other dIFS formulas; mixing it with escape-time formulas gives the error 'formula option is not valid'.
+ADIFSTransformationItBendsRepeats=Una transformación dIFS: dobla, repite o corta las formas dIFS de las ranuras siguientes.
+;A dIFS transformation: it bends, repeats or cuts the dIFS shapes in the slots after it.
 AFasterMethodThanBinsearchBut=Un método más rápido que la búsqueda binaria, pero puede fallar si los DE son malos
 ;A faster method than binsearch, but can lead to failures if DE's are bad
 AFewSecondsLeft=quedan unos segundos
@@ -60,10 +74,22 @@ AMultiplierThatDefinesTheMiximal=Un multiplicador que define la longitud máxima
 ;A multiplier that defines the miximal length of the hard shadow calculation,\nrelative to some image size parameters (default = 1).\nIncrease the value if shadows of far objects are missing.
 AOCalcTime=Tiempo cálc. AO:
 ;AO calc time:
+APlanarOpticWithAField=Una óptica plana con 1 grado de campo de visión: casi ortográfica, sin perspectiva en el mapa de altura. Calcula de nuevo después.
+;A planar optic with a field of view of 1 degree: nearly orthographic, no perspective in the height map. Calculate again afterwards.
+ARotationAppliedEachIterationIn=una rotación aplicada en cada iteración, en grados
+;a rotation applied each iteration, in degrees
 ASineIntegerPowerBulbWith=Un bulbo seno de potencia entera con pliegues previos, como en la Amazing Box.
 ;A sine integer power bulb with foldings before, like in the amazing box.
+ASphereInversionOfTheSpace=una inversión esférica del espacio; su centro y radio deciden qué parte se vuelve del revés
+;a sphere inversion of the space; its centre and radius decide which part is turned inside out
+ASphericalPanoramaGetsTheEXIF=Un panorama esférico recibe la cámara EXIF de una cámara 360 (RICOH THETA S) además de las etiquetas Photo Sphere, para que Facebook lo muestre como foto 360. Para cada imagen 360 que guarda el programa.
+;A spherical panorama gets the EXIF camera of a 360 camera (RICOH THETA S) besides the Photo Sphere tags, so Facebook shows it as a 360 photo. For every 360 picture the program saves.
 AStoppedOrInterruptedRenderKeeps=Un render detenido o interrumpido conserva lo calculado; Calcular 3D con los mismos parámetros lo continúa.
 ;A stopped or interrupted render keeps what it calculated; Calculate 3D of the same parameters continues it.
+ATransformationItChangesThePoint=Una transformación: solo cambia el punto y no tiene forma propia. Úsala en una ranura antes o entre fórmulas que dan forma, nunca sola.
+;A transformation: it changes the point only and has no shape of its own. Use it in a slot before or between shaping formulas, never alone.
+ATransformationShowsNothingAlonePut=Una transformación sola no muestra nada: pon una forma en la ranura 1 y esta en la 2, o al revés.
+;A transformation shows nothing alone: put a shape in slot 1 and this in slot 2, or the other way round.
 ATransparentBackgroundNeedsPNGFrames=Un fondo transparente necesita fotogramas PNG: elija PNG como formato de salida.
 ;A transparent background needs PNG frames: choose PNG as the output format.
 AVideoNeedsImagesChooseBMP=Un vídeo necesita imágenes: elija BMP, PNG o JPG como formato de salida.
@@ -86,6 +112,8 @@ AboutHMinLeft=quedan unas {} h {} min
 ;about {} h {} min left
 AboutMinLeft=quedan unos {} min
 ;about {} min left
+AboutThisFormula=Acerca de esta fórmula...
+;About this formula...
 AbsoluteAbsorptionAmountInsideTheMaterial=Cantidad absoluta de absorción dentro del material (los zooms grandes necesitan valores grandes). El color difuso del objeto se usa también para el interior.
 ;Absolute absorption amount inside the material (high zooms need big values). The diffuse object color is also for inside.
 AbsoluteDistanceOfTheSmoothCombine=Distancia absoluta de las funciones de combinación suave,\npuede usar notación científica como 3e-5 para valores pequeños.\nPruebe 1/zoom para acercarse a un valor útil.
@@ -154,6 +182,8 @@ AllFiles=Todos los archivos
 ;All files
 AllFilesParen=Todos los archivos (*.*)
 ;All files (*.*)
+AllFormulas=Todas las fórmulas
+;All formulas
 AllKinds=Todos los tipos
 ;All kinds
 AllRealworldUnitsInMeter=Todas las unidades reales en metros.
@@ -180,6 +210,8 @@ AmbientLower=ambiente
 ;ambient
 AmbientOcclusion=oclusión ambiental
 ;ambient occlusion
+AmbientOcclusion16Bit=Oclusión ambiental (16 bits)
+;Ambient occlusion (16 bit)
 AmbientRaysDepth=Profundidad rayos amb.:
 ;Ambient rays depth:
 AmbientShadow=Sombra ambiental
@@ -194,6 +226,8 @@ Amount=Cantidad:
 ;Amount:
 AnAIAssistantOnThisComputer=Un asistente de IA en este equipo puede usar Mandelbulb 3D: pídale con palabras sencillas, o por voz, que describa, cambie y renderice sus imágenes, que cree variaciones o que renderice lo último en que trabajó. Mandelbulb 3D sigue sin conexión: la aplicación del asistente lo inicia en este equipo.
 ;An AI assistant on this computer can use Mandelbulb 3D: ask it in plain words, or by voice, to describe, change and render your pictures, to make variations or to render what you worked on last. Mandelbulb 3D stays offline: the assistant's app starts it on this computer.
+AnInterpolationHybridTheInterpolateTab=Un híbrido de interpolación (la pestaña "Interpolar" de la ventana de fórmulas) mezcla dos fórmulas de fractal paso a paso; las fórmulas dIFS no se pueden mezclar. Para ellas use "Alterna" o "DEcombinar".
+;An interpolation hybrid (the "Interpolate" tab of the Formula window) blends two fractal formulas step by step; dIFS formulas cannot be blended. Use "Alternate" or "DEcombinate" for them.
 AnUnfinishedCalculationOfThisPicture=Se conservó un cálculo sin terminar de esta imagen ({}).\n\n¿Continuarlo?  "No" la calcula de nuevo desde el principio.
 ;An unfinished calculation of this picture was kept ({}).\n\nContinue it?  "No" calculates it again from the start.
 AnUnfinishedMonteCarloRenderOf=Se conservó un render Monte Carlo sin terminar de estos parámetros ({}).\n\n¿Continuarlo?  "No" lo renderiza de nuevo desde el principio.
@@ -218,6 +252,8 @@ Animation2=Animación: {}
 ;Animation: {}
 AnimationCurves=Curvas de animación
 ;Animation curves
+AnimationFramesRendered=Animación: los {} fotogramas están calculados.
+;Animation: all {} frames rendered.
 AnimationLower=animación
 ;animation
 AnimationMaker=Creador de animaciones
@@ -244,6 +280,8 @@ AnimationVideoWritten=Animación: vídeo escrito: {}
 ;Animation: video written: {}
 Animations=Animaciones
 ;Animations
+AnotherFolder=Otra carpeta…
+;Another folder…
 AntiAliasing=Antialiasing:
 ;Anti aliasing:
 Antialiasing=Antialiasing:
@@ -252,6 +290,8 @@ Aperture=Apertura:
 ;Aperture:
 Appearance=Apariencia
 ;Appearance
+ApplyTheRecommendedSetting=Aplicar el ajuste recomendado
+;Apply the recommended setting
 ApplyToImage=Aplicar a la imagen
 ;Apply to image
 ApplyYourChangedValuesBecauseEdits=Aplique los valores cambiados, porque las casillas solo muestran resultados
@@ -264,6 +304,8 @@ Around=Alrededor de:
 ;Around:
 AroundTheMiddleAnObject=Alrededor del centro (un objeto)
 ;Around the middle (an object)
+Artist=Artista:
+;Artist:
 AsFullBackgroundSphere=Como esfera de fondo completa:
 ;As full background sphere:
 Aspect=Aspecto:
@@ -280,6 +322,8 @@ Author2=Autor
 ;Author
 Auto=Auto
 ;Auto
+AutoRecommended=Auto (recomendado)
+;Auto (recommended)
 AutoRenderAllFollowingTiles=Renderizar auto. todas las teselas siguientes
 ;Auto render all following tiles
 AutoSavingTheM3cFile=Autoguardado del archivo m3c:
@@ -340,6 +384,10 @@ BatchProcessing=Procesamiento por lotes
 ;Batch processing
 BatchProcessingPictureOf=Procesamiento por lotes: imagen {} de {}
 ;Batch processing: picture {} of {}
+Benchmark=Prueba de rendimiento...
+;Benchmark...
+Benchmark2=Prueba de rendimiento
+;Benchmark
 Between=entre:
 ;between:
 Big=grande
@@ -380,12 +428,18 @@ Box=Caja
 ;Box
 BoxSharpGoodAAGaussBit=Caja: nítido, buen AA\nGauss: algo borroso, muy buen AA
 ;Box: sharp, good AA\nGauss: bit blurry, very good AA
+BringOverFromTheFolder=¿Traer sus ajustes y archivos de la copia en la carpeta "{}"?\n\nSus ajustes se copian y todo lo que hizo se mueve a esta copia. La copia antigua sigue arrancando, sin sus archivos; puede borrar su carpeta más tarde.
+;Bring over your settings and files from the copy in the folder "{}"?\n\nYour settings are copied, and everything you made moves into this copy. The old copy still starts, without your files; you can delete its folder later.
+BringThemOver=Traerlos
+;Bring them over
 BringsTheWindowToTheFront=Trae la ventana al frente desde cualquier ventana, o cierra la actual. Haga clic en un campo y pulse las teclas; Retroceso quita el atajo.
 ;Brings the window to the front from any window, or closes the current one. Click a field and press the keys; Backspace takes the hotkey away.
 Browse=Examinar...
 ;Browse...
 BuiltIn=integrado
 ;built in
+BuiltInFormula=Fórmula integrada
+;Built-in formula
 BuiltWithoutIntelOpenImageDenoise=compilado sin Intel Open Image Denoise
 ;built without Intel Open Image Denoise
 BulbTracer2=Bulb Tracer2
@@ -396,6 +450,8 @@ BulbTracer2SettingsBtrace2=Ajustes de BulbTracer2 (*.btrace2)
 ;BulbTracer2 settings (*.btrace2)
 By=Por
 ;By
+By2={} de {}
+;{} by {}
 ByOfDone={} ({}, por {}): {} de {} {} hechos
 ;{} ({}, by {}): {} of {} {} done
 CPU=CPU
@@ -412,8 +468,14 @@ Calculate3D=Calcular 3D
 ;Calculate 3D
 Calculate3DAndTheBatchWindow=Calcular 3D y la ventana Lotes con el enjambre, en
 ;Calculate 3D and the Batch window with the swarm, in
+Calculate3DStop=Calcular 3D / Detener:
+;Calculate 3D / Stop:
 CalculateAFast8x8BlockyImage=Calcula una imagen rápida en bloques de 8x8 sin iluminación correcta
 ;Calculate a fast 8x8 blocky image without proper lighting
+CalculateAPictureFirst=Calcula una imagen primero.
+;Calculate a picture first.
+CalculateAPictureFirstOrUntick=Calcule primero una imagen o desmarque la imagen.
+;Calculate a picture first, or untick the picture.
 CalculateASAutomatically=Calcular S.A. automáticamente
 ;Calculate A.S. automatically
 CalculateColors=Calcular colores
@@ -484,6 +546,8 @@ Camera=Cámara
 ;Camera
 CameraColon=Cámara:
 ;Camera:
+CameraForTextures=Cámara para texturas
+;Camera for textures
 CameraLense=Lente de cámara:
 ;Camera lense:
 Cancel=Cancelar
@@ -510,12 +574,18 @@ CautionTheProcessingsBelowMustBe=Atención:  los procesos de abajo deben calcula
 ;Caution:  The processings below must be calculated\nfrom top to bottom and light changes will reset\nthese calculations!
 CeilSmallestIntegerXXMaxInt={ Ceil: menor entero >= X, |X| < MaxInt }
 ;{ Ceil: Smallest integer >= X, |X| < MaxInt }
+CentreX=Centro x:
+;Centre x:
+CentreY=Centro y:
+;Centre y:
 Change=Cambiar
 ;Change
 ChangeParams=Cambiar parám.
 ;Change Params
 ChangeTheJuliaValuesWithRadius=Cambiar los valores julia con radio, longitud y latitud
 ;Change the julia values with radius, longitude and latitude
+ChangesTheColouringOnlyNotThe=cambia solo el coloreado, no la forma
+;changes the colouring only, not the shape
 CheckColors=Comprobar colores
 ;Check colors
 CheckThisIfYouWantTo=Marque esto si quiere hacer una animación en bucle.\nLa interpolación se comporta como si tras el último fotograma clave\nviniera de nuevo el primero, y viceversa.
@@ -532,8 +602,14 @@ ChooseAMap=Elija un mapa
 ;Choose a map
 ChooseASharedFolderFirstOne=elija primero una carpeta compartida (que todos los equipos del enjambre puedan ver)
 ;choose a shared folder first (one every computer of the swarm can see)
+ChooseAnotherFolder=Elegir otra carpeta…
+;Choose another folder…
 ChooseOption=Elegir opción:
 ;Choose Option:
+ChooseTheFolder=Elegir la carpeta…
+;Choose the folder…
+ChoosesAVariantOfTheFormula=elige una variante de la fórmula; solo números enteros
+;chooses a variant of the formula; whole numbers only
 ChoseTheme=Elegir tema:
 ;Chose Theme:
 ClaudeCodeInATerminal=Claude Code (en un terminal)
@@ -550,6 +626,8 @@ ClearTheWholeList=Vaciar toda la lista
 ;Clear the whole list
 ClickAButtonToChangeA=(Haga clic en un botón para cambiar una carpeta)
 ;(Click a button to change a directory)
+ClickAColourEsc=Pulse un color (Esc)
+;Click a color (Esc)
 ClickAColumnHeaderToSort=Haga clic en un encabezado de columna para ordenar.
 ;Click a column header to sort.
 ClickALanguageToSwitchThe=Haga clic en un idioma para cambiar las ventanas a él
@@ -574,8 +652,14 @@ ClickOnTheButtonAndAfterwards3=Haga clic en el botón y después en el objeto de
 ;Click on the button and afterwards on the object in the image to get\nthe non shifted object distance.\nThe object part would appear in the real distance of the screen.
 ClickOnTheObjectInThe=Haga clic en el objeto de la imagen que quiera centrar.\nLa dirección de la cámara no cambia; use las opciones\nde rotación para girar alrededor del punto medio.
 ;Click on the object in the image to be centered.\nThe camera direction will not be changed, use the rotation\noptions to rotate around the midpoint.
+ClickOrDragOnThePreview=Haga clic o arrastre en la vista previa para fijar el centro; la rueda del ratón sobre ella cambia el radio exterior, con Mayús el interior.\n\nEl anillo entre los dos radios se repite hacia el centro y hacia fuera, cada vez más pequeño y cada vez más grande. Un giro de 1 une las copias a lo largo de la espiral de Escher, 0 da copias concéntricas. La fase avanza un paso: una animación de 0 a 1 es un zoom sin fin.
+;Click or drag on the preview to set the centre; the mouse wheel over it changes the outer radius, with Shift the inner one.\n\nThe ring between the two radii is repeated towards the centre and outwards, ever smaller and ever larger. A twist of 1 joins the copies along Escher's spiral, 0 gives concentric copies. The phase zooms through one step: an animation from 0 to 1 is an endless zoom.
+ClickThenClickAnyPixelIn=Pulse aquí y luego cualquier píxel de las ventanas del programa (la imagen, un mapa, una paleta, otra ventana) para tomar su color. Esc lo detiene.
+;Click, then click any pixel in the program's windows (the picture, a map, a palette, another window) to take its color. Esc stops.
 ClickToChangeBetweenDynfogOn=Clic para alternar entre Dynfog en its y Color en its
 ;Click to change between Dynfog on its and Color on its
+ClickToChooseAPicture=Haga clic para elegir una imagen de la carpeta de mapas.
+;Click to choose a picture from the maps folder.
 ClickToChooseTheOutputFile=Clic para elegir el archivo de salida
 ;Click to choose the output file
 ClickToChooseTheOutputFolder=Clic para elegir la carpeta de salida
@@ -658,6 +742,10 @@ ColorStart=Color inicial
 ;Color start
 Coloring=Coloreado
 ;Coloring
+ColorsFromFile=Colores de archivo...
+;Colors from file...
+ColorsTakenFrom=Colores tomados de {}
+;Colors taken from {}
 Colour0Grey1AsIt=Color: 0 gris, 1 tal cual, 2 el doble de colorido
 ;Colour: 0 grey, 1 as it is, 2 twice as colourful
 ColourFringes=Franjas color
@@ -722,6 +810,12 @@ CopyParamsToClipboard=Copiar parám. al portapapeles
 ;Copy Params to Clipboard
 CopyTheCommandToPasteIt=Copiar el comando para pegarlo en un terminal
 ;Copy the command, to paste it into a terminal
+CopyTheName=Copiar el nombre
+;Copy the name
+CopyThePostText=Copiar el texto
+;Copy the post text
+CopyTheResult=Copiar el resultado
+;Copy the result
 CopyTheSelectedLineOrAll=Copiar la línea seleccionada, o todas las líneas visibles si no hay ninguna seleccionada
 ;Copy the selected line, or all the lines shown when none is selected
 CopyTheValues=Copiar los valores
@@ -780,10 +874,14 @@ CreateLanguageFile=Crear archivo de idioma
 ;Create language file
 CreateMeshes=Crear mallas
 ;Create Meshes
+Credit=Crédito:
+;Credit:
 CrossEyedPreview=Vista previa ojos cruzados
 ;Cross-eyed preview
-Ctrl1ToCtrl7In=Ctrl+1 a Ctrl+7 en el orden de la lista, Ctrl+W para cerrar
-;Ctrl+1 to Ctrl+7 in the order of the list, Ctrl+W to close
+Crossfade=Fundido:
+;Crossfade:
+Ctrl1ToCtrl7In2=Ctrl+1 a Ctrl+7 en el orden de la lista, Ctrl+W para cerrar; en la ventana principal Ctrl+O, Ctrl+S, Ctrl+Mayús+S, F5, Ctrl+Z y Ctrl+Y
+;Ctrl+1 to Ctrl+7 in the order of the list, Ctrl+W to close; in the main window Ctrl+O, Ctrl+S, Ctrl+Shift+S, F5, Ctrl+Z and Ctrl+Y
 Curves=Curvas
 ;Curves
 CustomPreset1=preajuste propio 1
@@ -832,6 +930,8 @@ DEOcclusionAtHalfResolution=Oclusión DE a media resolución
 ;DE occlusion at half resolution
 DEStop=DE stop:
 ;DE stop:
+DEStopOfThePostPasses=DE stop de las pasadas posteriores:
+;DE stop of the post passes:
 DEcombinate=DEcombinar
 ;DEcombinate
 DEstop=DEstop:
@@ -842,8 +942,16 @@ DFog=d.Niebla
 ;d.Fog
 DIFS=dIFS
 ;dIFS
+DIFSDepthHandling=Tratamiento de la profundidad dIFS
+;dIFS depth handling
+DIFSGlowShell=Envoltura luminosa dIFS
+;dIFS glow shell
+DIFSGlowShellNeedsADIFS=La envoltura luminosa dIFS necesita una forma dIFS. Elija Auto o Rastros de órbita para esta fórmula.
+;dIFS glow shell needs a dIFS shape. Choose Auto or Orbit trails for this formula.
 DIFSShapes=Formas dIFS
 ;dIFS shapes
+DIFSThickness=Grosor dIFS
+;dIFS thickness
 DIFSTransformations=Transformaciones dIFS
 ;dIFS transformations
 DOUBLEIMAGESIZE=DOBLE TAMAÑO DE IMAGEN
@@ -928,6 +1036,8 @@ Depth=Profund.
 ;Depth
 DepthColon=Profundidad:
 ;Depth:
+DepthColour=Color de profundidad
+;Depth colour
 DepthGradientFunctionWorksOnlyIf=Función de degradado por profundidad; solo funciona si no está 'Relativo al objeto'.
 ;Depth gradient function, works only if not 'Relative to object'.
 DepthOfField=\sProfundidad de campo
@@ -1034,6 +1144,8 @@ Done2={} hecho ({}).
 ;{} done ({}).
 DoneOf=Hecho: {} de {}{}
 ;Done: {} of {}{}
+DoneYourSettingsAndFilesAre=Listo: sus ajustes y archivos están ahora en esta copia. Cierre mb3d-rs y vuelva a abrirlo para que se usen sus ajustes.
+;Done: your settings and files are in this copy now. Close mb3d-rs and start it again so that your settings are used.
 Double=Double
 ;Double
 DoubleClickToChangeTheNavi=Doble clic para cambiar el modo del navegador
@@ -1048,6 +1160,16 @@ DownscaleDiffuseKeepReflections=Reducir difuso, mantener reflejos
 ;Downscale diffuse, keep reflections
 DownscaleSpecular=Reducir especular
 ;Downscale specular
+DrawsTheSceneAsGlowingLight=Dibuja la escena como luz brillante en lugar de una superficie sólida (experimental)
+;Draws the scene as glowing light instead of a solid surface (experimental)
+DrawsTheSceneAsGlowingLight2=Dibuja la escena como puntos de luz en lugar de una superficie sólida. Rastros de órbita dibuja los puntos que visita cada órbita de la fórmula (un Buddhabrot 3D); la envoltura luminosa dIFS dibuja una envoltura de puntos brillantes alrededor de una forma dIFS. Auto elige la que encaja con la escena.
+;Draws the scene as glowing points of light instead of a solid surface. Orbit trails draws the points each orbit of the formula visits (a 3D Buddhabrot); dIFS glow shell draws a glowing shell of points around a dIFS shape. Auto picks the one that fits the scene.
+DropTheLoosePiecesSmallerThan=Descartar las piezas sueltas menores que esta parte de los triángulos de la pieza mayor (porcentaje); 0 conserva todas
+;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
+DrosteEffect=Efecto Droste
+;Droste effect
+DrosteEffect2=Efecto Droste...
+;Droste effect...
 Ds=Ds:
 ;Ds:
 DunnoDoNothing=Ni idea, no hacer nada
@@ -1068,6 +1190,8 @@ DynamicFogOrVolumetricLightParams=Parám. de niebla dinámica o luz volumétrica
 ;Dynamic fog or volumetric light params. See 'Coloring' tab for options!
 DynamicFogTheLowerTheNumber=Niebla dinámica:\nCuanto menor el número, más lejos del objeto aparece la niebla.\nCon dIFS, la niebla rodea la parte del objeto calculada en esta iteración.\nCero para desactivar esta función y hacer la niebla dinámica sobre el número de pasos de rayo, como siempre.\nConsejo: marque la opción 'Primer paso aleatorio' para evitar escalones.\nLuz volumétrica:\nElija el nº de la luz desde la que se calcula la dispersión de luz.
 ;Dynamic fog:\nThe lower the number the farer away from the object the fog shows up.\nWith dIFS, the fog is around the object part calculated at this iteration.\nZero to disable this feature and do the dynamic fog on raystep count as usual.\nHint: Check the 'First step random' option to prevent steps.\nVolumetric light:\nChoose the light nr from which lightscattering will be calculated.
+EachMapIsAPNGOf=Cada mapa es un PNG propio junto a los demás: <nombre>_color, _height, _normal, _ao. La altura es la profundidad de la superficie, las normales siguen la convención OpenGL, la oclusión es la sombra ambiental de la imagen.
+;Each map is a PNG of its own next to the others: <name>_color, _height, _normal, _ao. The height is the depth of the surface, the normals are in the OpenGL convention, the occlusion is the ambient shadow of the picture.
 EdgesColor=Color de aristas
 ;Edges color
 Edit=Editar
@@ -1094,6 +1218,8 @@ Elapsed=Transcurrido
 ;Elapsed
 ElapsedTimeS=Tiempo transcurrido: {} s
 ;Elapsed time: {} s
+EmissionLightLower=luz de emisión
+;emission light
 Enable=Activar
 ;Enable
 EnableGeneratingZBufferThisMode=Activar la generación del búfer Z. Este modo requiere datos adicionales que lo hacen incompatible con versiones anteriores, por lo que los archivos MC con este ajuste no se pueden guardar ni restaurar. Para guardar el búfer Z, basta con guardar la imagen normal: el búfer Z se guarda automáticamente también.
@@ -1134,6 +1260,12 @@ EveryNewPictureOfTheMain=Se filtra cada imagen nueva de la ventana principal (ta
 ;Every new picture of the main window is filtered (the saved one too).
 Everything=Todo
 ;Everything
+Example0=Ejemplo: {0}
+;Example: {0}
+ExampleFiles=Archivos de ejemplo
+;Example files
+ExampleFilesUsingIt0=Archivos de ejemplo que la usan: {0}
+;Example files using it: {0}
 ExchangeAdd=Intercambiar, añadir
 ;Exchange, add
 ExchangeThisFormulaWithTheNext=Intercambiar esta fórmula con la siguiente
@@ -1168,12 +1300,18 @@ ExtractingAmbientInformationFromTheOriginal=Extrayendo la información ambiental
 ;Extracting ambient information from the original M3I file, please wait:
 ExtremeTesting={ Pruebas de extremos }
 ;{ Extreme testing }
+Eyedropper=Cuentagotas
+;Eyedropper
 FFmpegCommand=Comando FFmpeg
 ;FFmpeg command
 FNr=Nº F:
 ;F.nr:
 FOVy=FOVy:
 ;FOVy:
+FacebookSize2048Px360Photos=Tamaño Facebook (2048 px, fotos 360 de 6000 px)
+;Facebook size (2048 px, 360 photos 6000 px)
+FacebookTurnsParametersPastedIntoA=Facebook convierte en enlaces los parámetros pegados en una publicación, y los grupos los piden como archivo de texto: publique este archivo con la imagen o súbalo a los archivos del grupo.
+;Facebook turns parameters pasted into a post into links, and groups ask for them as a text file: post this file with the picture or put it into the group's files.
 FailedToImportFractalParametersAll=No se pudieron importar los parámetros del fractal. ¿Se importaron todos los demás ajustes?
 ;Failed to import fractal parameters. All other settings where imported?
 FarDepthFog=Niebla de profundidad lejana
@@ -1208,6 +1346,8 @@ Filmic=Fílmico
 ;Filmic
 FilmicToneMappingBrightLightRolls=Mapeo tonal fílmico: la luz intensa se atenúa suavemente en lugar de volverse blanco plano
 ;Filmic tone mapping: bright light rolls off softly instead of turning flat white
+Filter=Filtro
+;Filter
 FilterNewPicturesAutomatically=Filtrar imágenes nuevas automáticamente
 ;Filter new pictures automatically
 FilterNow=Filtrar ahora
@@ -1218,6 +1358,8 @@ Fine=fino
 ;fine
 FineTuneThePositionsWithThe=ajuste fino de las posiciones con los botones de flecha
 ;fine tune the positions with the arrow buttons
+FineTuningOfTheDistanceEstimate=ajuste fino de la estimación de distancia: súbelo si la superficie muestra agujeros, bájalo si parece hinchada
+;fine-tuning of the distance estimate: raise it when the surface shows holes, lower it when it looks swollen
 FinishThePicture=Acabar la imagen
 ;Finish the picture
 FinishedRenderingSlices=Render de los cortes terminado.
@@ -1226,6 +1368,8 @@ FinishedTracingObject=Trazado del objeto terminado.
 ;Finished tracing object.
 Finishing=Acabado
 ;Finishing
+First=primera
+;first
 First4RaysNoisy=primeros 4 rayos (con ruido)
 ;first 4 rays (noisy)
 FirstCalculationOfThisFormulaCombination=Primer cálculo de esta combinación de fórmulas: se están compilando los shaders de la tarjeta gráfica (10-30 s, solo una vez: el controlador los conserva). Mientras tanto calcula la CPU; la tarjeta se une cuando estén listos.
@@ -1262,6 +1406,8 @@ FogOffset=Desplaz. niebla
 ;Fog offset
 Folder=Carpeta
 ;Folder
+Folder2=Carpeta:
+;Folder:
 FolderOfTheLanguageFiles=Carpeta de los archivos de idioma:
 ;Folder of the language files:
 FollowTheNewest=Seguir lo más nuevo
@@ -1276,10 +1422,14 @@ Formula1=Fórmula1 •
 ;Formula1 •
 Formula12=Fórmula1
 ;Formula1
+FormulaBook=Libro de fórmulas
+;Formula book
 FormulaCombinationsInThisBatchThat=Combinaciones de fórmulas de este lote nuevas para la tarjeta gráfica (sus shaders se compilan primero, de 10 a 30 s cada uno; la CPU calcula mientras tanto, y una compilación espera mientras falte memoria):
 ;Formula combinations in this batch that are new to the graphics card (their shaders compile first, 10 to 30 s each; the CPU calculates meanwhile, and a compile waits while memory is short):
 FormulaEditor=Editor de fórmulas
 ;Formula editor
+FormulaFile0=Archivo de fórmula: {0}
+;Formula file: {0}
 FormulaLower=fórmula
 ;formula
 FormulaM3f=Fórmula (*.m3f)
@@ -1288,20 +1438,24 @@ FormulaName=Nombre de fórmula:
 ;Formula name:
 FormulaNotFound=No se encontró la fórmula '{}'.
 ;Formula '{}' not found.
+FormulaNotInstalled=Fórmula no instalada
+;Formula not installed
 FormulaNrWhereThe2ndPart=Nº de fórmula donde empieza la 2ª parte del híbrido
 ;Formula nr where the 2nd part of the hybrid starts
 FormulaValues=Valores de fórmula:
 ;Formula values:
 Formulas=Fórmulas
 ;Formulas
+Formulas2=Fórmulas: {}
+;Formulas: {}
 FormulasColon=Fórmulas:
 ;Formulas:
 Forward=Hacia delante
 ;Forward
 FoundOnThisComputerNotConnected=Encontrado en este equipo, aún no conectado.
 ;Found on this computer, not connected yet.
-FoundOnThisComputerRunThis=Encontrado en este equipo. Ejecute este comando una vez en un terminal y luego inicie una nueva sesión de Claude Code:
-;Found on this computer. Run this command once in a terminal, then start a new Claude Code session:
+FoundOnThisComputerRunThis=Encontrado en este equipo. Ejecute este comando una vez en un terminal (en Windows: PowerShell o el Símbolo del sistema, no la ventana Ejecutar) y luego inicie una nueva sesión de Claude Code:
+;Found on this computer. Run this command once in a terminal (on Windows: PowerShell or Command Prompt, not the Run box), then start a new Claude Code session:
 FpName=nombre fp:
 ;fp name:
 Fpow=Fpow:
@@ -1322,12 +1476,16 @@ Fresnel=Fresnel:
 ;Fresnel:
 Fresnel0To1MoreReflection=Fresnel (0 a 1): más reflejo donde la superficie se aparta de la vista, como en el vidrio, el agua y la laca (se ve mejor con los reflejos)
 ;Fresnel (0 to 1): more reflection where the surface turns away from the view, as with glass, water and lacquer (shows best with the reflections)
+FromAnEarlierVersion=De una versión anterior…
+;From an earlier version…
 FromClipboard=Del portapapeles
 ;From Clipboard
 FromTheCameraAllAroundA=Desde la cámara, en todas direcciones (una escena vista desde dentro)
 ;From the camera, all around (a scene seen from inside)
 FullM3IImageFiles=Archivos de imagen M3I completos:
 ;Full M3I image files:
+FullSize=Tamaño completo
+;Full size
 FunctionArcCosConstXDoubleDouble=function ArcCos(const X : Double) : Double;
 ;function ArcCos(const X : Double) : Double;
 FunctionArcCoshConstXDoubleDouble=function ArcCosh(const X: Double): Double;
@@ -1486,12 +1644,20 @@ Glow2=Resplandor
 ;Glow
 GlowAroundBrightLightStrengthReach=Resplandor alrededor de la luz intensa: intensidad, alcance (una parte de la diagonal de la imagen) y a partir de qué brillo resplandece (0 a 1 del blanco)
 ;Glow around bright light: strength, reach (a part of the picture's diagonal), and from which brightness it glows (0 to 1 of white)
+GlowPoints=Puntos luminosos...
+;Glow points...
+GlowPointsExperimental=Puntos luminosos (experimental)
+;Glow points (experimental)
+GlowPointsRenderFailed=Falló el render de los puntos luminosos: {}
+;Rendering the glow points failed: {}
 GlueSliders=Unir deslizadores
 ;Glue sliders
 GoToNext=Ir al siguiente
 ;Go to next
 GoneLastSeenSAgo=desaparecido (visto hace {} s)
 ;gone (last seen {} s ago)
+GoodFirstFormulaFewValuesFast=Buena primera fórmula: pocos valores, rápida, y archivos de ejemplo para empezar.
+;Good first formula: few values, fast, and example files to start from.
 Grain=Grano
 ;Grain
 GraphicsCard=Tarjeta gráfica
@@ -1518,14 +1684,22 @@ HardShadows=\sSombras duras
 ;\sHard Shadows
 HardShadowsLower=sombras duras
 ;hard shadows
+HaveYouUsedMb3dRsBefore=¿Ha usado mb3d-rs antes?\n\nCada copia de mb3d-rs guarda sus cosas en su propia carpeta: sus ajustes, el Historial de sus imágenes, los parámetros que guardó, los mapas que añadió, sus renders grandes y sus mallas. Una copia nueva empieza sin ellos.\n\nElegir la carpeta…: elija la carpeta de la copia que usaba antes. Sus ajustes se copian y todo lo que hizo se mueve a esta copia.\nEs mi primera: esta copia empieza desde cero. Puede traer sus archivos más tarde: pestaña {}, {}, "De una versión anterior…".
+;Have you used mb3d-rs before?\n\nEvery copy of mb3d-rs keeps your things in its own folder: your settings, the History of your pictures, the parameters you saved, the maps you added, your Big renders and meshes. A new copy starts without them.\n\nChoose the folder…: pick the folder of the copy you used before. Your settings are copied, and everything you made moves into this copy.\nThis is my first: this copy starts fresh. You can still bring your files over later: the {} tab, {}, "From an earlier version…".
 Height=Altura:
 ;Height:
+Height16BitNearestPointWhite=Altura (16 bits, el punto más cercano blanco)
+;Height (16 bit, nearest point white)
 HeightMapGenerator=Generador de mapas de altura
 ;HeightMap Generator
 HeightMapGeneratorPreview=Vista previa del generador de mapas de altura
 ;HeightMap Generator Preview
 HelpfulIfYouWantToRedo=Útil si quiere rehacer, por ejemplo, un dibujo no deseado.
 ;Helpful if you want to redo an unwanted drawing for example.
+HereTheDIFSFormulasAndThe=Aquí las fórmulas dIFS y las demás se alternan en las casillas: primero mueva las fórmulas dIFS detrás de las demás (un clic derecho en una pestaña de fórmula de la ventana de fórmulas desplaza y copia fórmulas) y luego use "DEcombinar".
+;Here the dIFS formulas and the others take turns in the slots: move the dIFS formulas after the others first (a right click on a formula tab of the Formula window shifts and copies formulas), then use "DEcombinate".
+Hex=Hex:
+;Hex:
 HiQual=AltaCal
 ;HiQual
 HiQual1=AltaCal 1
@@ -1540,6 +1714,8 @@ High=alto
 ;high
 HighlightsMoveAsInThePictures=Los brillos se mueven como en las imágenes. Un splat ocupa unos 160 bytes con 2, 68 desactivado.
 ;Highlights move as in the pictures. A splat takes about 160 bytes at 2, 68 when off.
+Hints=Consejos:
+;Hints:
 History=Historial
 ;History
 HistoryThePicturesCalculatedTheFiles=Historial: las imágenes calculadas, los archivos abiertos y guardados (clic para explorar)
@@ -1548,6 +1724,8 @@ HoldShiftKeyForFinerSteps=(Mantenga Mayús para pasos más finos)
 ;(Hold Shift key for finer steps)
 Hotkeys=Atajos
 ;Hotkeys
+HowManyCopiesWithinCopiesThe=cuántas copias dentro de copias tiene la forma; cada nivel cuesta tiempo
+;how many copies within copies the shape has; each level costs time
 HowMuchLightTheWaterLets=Cuánta luz deja pasar el agua (0 a 1, 0: opaca): con los reflejos (Postprocesado) o en Monte Carlo el fractal se ve bajo la superficie, desviado por la refracción y desvaneciéndose con la profundidad
 ;How much light the water lets through (0 to 1, 0: opaque): with the reflections (Post processing) or in Monte Carlo the fractal shows under the surface, bent by the refraction and fading with depth
 HowMuchThePlaneReflects0=Cuánto refleja el plano (0 a 1): sus brillos y su espejo cuando se calculan los reflejos (Postprocesado)
@@ -1560,6 +1738,8 @@ HowMurkyTheWaterIsHow=Lo turbia que es el agua: lo rápido que se apaga la luz e
 ;How murky the water is: how fast light fades in it, per fractal unit (0: perfectly clear; 1: you see about one fractal unit deep; 3: murky). In blue-green water red fades first.
 HowStrongTheNoiseIsThat=Intensidad del ruido que se elimina (1 a 30, como "Denoise DCT" de GIMP).\nUn valor más alto elimina más ruido y más detalle fino.
 ;How strong the noise is that is removed (1 to 30, as GIMP's "Denoise DCT").\nHigher removes more noise, and more fine detail.
+HowTheValueChangesWithThe=cómo cambia el valor con el número de iteraciones; 0 lo mantiene constante
+;how the value changes with the iteration count; 0 keeps it constant
 HowThickTheCloudsAre1=Cuán densas son las nubes (1: una capa completa deja pasar un 2 % de la luz) y cuánto cielo cubren (0 a 1)
 ;How thick the clouds are (1: a full layer lets about 2 % of the light through) and how much of the sky they cover (0 to 1)
 HowThisComputerIsListedIn=Cómo aparece este equipo en el enjambre
@@ -1648,6 +1828,8 @@ InOut=Dentro+Fuera
 ;In+Out
 InOutOption=Opción dentro/fuera:
 ;In/out option:
+InTheMainWindow=En la ventana principal:
+;In the main window:
 InTheSwarm=En el enjambre:
 ;In the swarm:
 InThisModeRightAndLeft=En este modo se renderizan las imágenes de ojo derecho e izquierdo para cada subfotograma.
@@ -1684,6 +1866,8 @@ Infos=Info
 ;Infos
 IniDirs=Carpetas
 ;Ini Dirs
+InnerRadius=Radio interior:
+;Inner radius:
 Input=Entrada
 ;Input
 InputTheHeightDivisor=Introduzca el divisor de altura:
@@ -1718,6 +1902,8 @@ InsideColor=Color interior
 ;Inside color
 InsideRender=Render interior
 ;Inside render
+InstalledFormulasWithASimilarName=Fórmulas instaladas con un nombre parecido: {}
+;Installed formulas with a similar name: {}
 Int=Int.:
 ;Int.:
 Int64=Int64
@@ -1752,10 +1938,16 @@ Iridescence=Iridiscencia:
 ;Iridescence:
 Iridescence0To1TheColours=Iridiscencia (0 a 1): los colores de una película fina, que cambian con el ángulo de visión, y su desplazamiento (0 a 1)
 ;Iridescence (0 to 1): the colours of a thin film, changing with the angle of view, and their shift (0 to 1)
+IsNotAPositionFile={} no es un archivo de posición.
+;{} is not a position file.
+IsNotARotationFile={} no es un archivo de rotación.
+;{} is not a rotation file.
 IsNotAValidFloatingPoint='{}' no es un valor de coma flotante válido
 ;'{}' is not a valid floating point value
 IsNotAValidIntegerValue='{}' no es un valor entero válido
 ;'{}' is not a valid integer value
+Islands=Islas %
+;Islands %
 Iteration=Iteración
 ;Iteration
 IterationCount=Nº de iteraciones
@@ -1804,6 +1996,8 @@ JuliaOn=Julia act.
 ;Julia On
 JuliaValuesXYZ=Valores Julia (x,y,z):
 ;Julia values (x,y,z):
+Keep=Conservar %
+;Keep %
 KeepAspect=mantener aspecto
 ;keep aspect
 KeepLights=Mantener luces
@@ -1838,6 +2032,8 @@ KeysThatBringAWindowTo=Teclas que traen una ventana al frente desde cualquier ve
 ;Keys that bring a window to the front from any window
 Kind=Tipo
 ;Kind
+Kind0=Tipo: {0}
+;Kind: {0}
 LGamma05=L-Gamma:  0.5
 ;L-Gamma:  0.5
 LIGHTSTROKES=TRAZOS DE LUZ
@@ -1956,6 +2152,10 @@ LoadTheParametersOfTheSelected=Cargar los parámetros del render seleccionado y 
 ;Load the parameters of the selected render and continue its calculation
 LoadTheParametersOfTheSelected2=Cargar solo los parámetros del render seleccionado
 ;Load the parameters of the selected render only
+LoadTheViewSRotationFrom=Carga la rotación de la vista desde un archivo. El resto de la escena no cambia.
+;Load the view's rotation from a file. The rest of the scene stays as it is.
+LoadXYAndZMid=Carga X, Y y Z centrales, Z inicial, Z final y zoom desde un archivo. El resto de la escena no cambia.
+;Load X, Y and Z mid, Z start, Z end and zoom from a file. The rest of the scene stays as it is.
 LoadingAndSavingInitialDirectories=Carpetas iniciales para cargar y guardar
 ;Loading and saving initial directories
 Log=Registro
@@ -2002,6 +2202,10 @@ M3DMonteCarloFileM3c=Archivo monte carlo M3D (*.m3c)
 ;M3D monte carlo file (*.m3c)
 M3DParameterM3p=Parámetros M3D (*.m3p)
 ;M3D Parameter (*.m3p)
+M3DPositionM3xyz=Posición M3D (*.m3xyz)
+;M3D position (*.m3xyz)
+M3DRotationM3r=Rotación M3D (*.m3r)
+;M3D rotation (*.m3r)
 M3DVoxelProjectM3v=Proyecto vóxel M3D (*.m3v)
 ;M3D voxel project (*.m3v)
 M3FFormulaFilesLoad=Carga de fórmulas M3F:
@@ -2030,6 +2234,8 @@ MMBWheelZoom=BCR/Rueda: zoom
 ;MMB/Wheel: zoom
 MRelObj=M.rel.obj.
 ;M.rel.obj.
+MadeWithMb3dRsMandelbulb3DFor=Hecho con mb3d-rs {} (Mandelbulb3D para Windows, Linux y macOS)
+;Made with mb3d-rs {} (Mandelbulb3D for Windows, Linux and macOS)
 MainCalcTime=Tiempo cálc. principal:
 ;Main calc time:
 MainParas=parám. principales
@@ -2046,6 +2252,8 @@ MakeSureThatNoLightWill=Asegura que no se reste luz en modo sin mezcla
 ;Make sure that no light will be subtracted in non-blend mode
 MakeSureThatTheCalcAutomatic=Asegúrese de que las opciones 'Calc... automático' de las sombras\nduras y ambientales están activadas, si quiere tenerlas en cuenta.
 ;Make sure that the 'Calc... automatic.' options for the hard\nand ambient shadows are set, if you wish to consider them.
+MakeTheFiles=Crear los archivos
+;Make the files
 MakeTheLightOfThatPicture=Haz la luz de esa imagen más cálida y renderízala de nuevo.
 ;Make the light of that picture warmer and render it again.
 MakeTheTopBottomGradientOf=Hace el degradado de arriba abajo de los colores ambiente y de fondo\nrelativo al sistema de coordenadas del objeto.\nÚselo en animaciones para fijar las luces al escenario.
@@ -2056,6 +2264,10 @@ MakesReflectionsALittleDiffuseValue=Hace los reflejos algo difusos; rango de val
 ;Makes reflections a little diffuse, value range from 0 to 2.5
 MakingTheVideo=Creando el vídeo...
 ;Making the video...
+MandelbulberSettingsFract=Ajustes de Mandelbulber (*.fract)
+;Mandelbulber settings (*.fract)
+ManyValuesChangeOneAtA=Muchos valores: cambia uno a la vez y conserva lo que te guste con la ventana Historial.
+;Many values: change one at a time and keep what you like with the History window.
 MapNotFound=Mapa no\nencontrado
 ;Map not\nfound
 MapNumber=Número de mapa
@@ -2064,12 +2276,32 @@ MapNumber2=Número de mapa:
 ;Map Number:
 MapNumberColon=Número de mapa:
 ;Map number:
+MapNumberRightClickToChoose=Número de mapa. Clic derecho para elegir una imagen: cualquier nombre, cualquier carpeta (se copia en la carpeta de mapas con un número, para que los parámetros la encuentren la próxima vez y en MB3D)
+;Map number. Right-click to choose a picture: any name, any folder (it is copied into the maps folder with a number, so the parameters find it next time and in MB3D)
 MapOnOutputVector=Mapa en vector de salida
 ;Map on output vector
 MapSequences=Secuencias de mapas
 ;Map Sequences
 MapType=Tipo de mapa:
 ;Map Type:
+MapsOfTheCalculatedPicture=Mapas de la imagen calculada:
+;Maps of the calculated picture:
+MatEmission=Emisión:
+;Emission:
+MatEmissionHint=Diez números, uno por cada color de la paleta de izquierda a derecha (0 o más): donde la superficie tiene ese color, brilla con él.\nEjemplo: 20 0 0 0 0 0 0 0 0 0 hace brillar el primer color.
+;Ten numbers, one for each colour of the palette from left to right (0 and up): where the surface has that colour it shines in it.\nExample: 20 0 0 0 0 0 0 0 0 0 lets the first colour shine.
+MatLightRays=Rayos de luz:
+;Light rays:
+MatLightRaysHint=Los rayos que envía cada píxel para la luz que las partes brillantes proyectan sobre lo que las rodea (0 = ninguno, lo habitual es de 8 a 16, como máximo 64).\nMás rayos: menos ruido, más tiempo.
+;The rays each pixel sends for the light the shining parts cast on what is around them (0 = none, 8 to 16 is usual, at most 64).\nMore rays: less noise, more time.
+MatSubsurface=Subsuperficie:
+;Subsurface:
+MatSubsurfaceDepth=Profundidad:
+;Depth:
+MatSubsurfaceDepthHint=Cuánto entra la luz en el material, como parte del ancho de la imagen (lo habitual es 0.03; más: la luz atraviesa partes más gruesas).
+;How far light goes into the material, as a part of the picture's width (0.03 is usual; more: light comes through thicker parts).
+MatSubsurfaceHint=Diez números, uno por cada color de la paleta de izquierda a derecha (de 0 a 1): donde la superficie tiene ese color, la luz entra en ella y sale suavizada y teñida, y las partes finas brillan iluminadas desde atrás (cera, jade, mármol).\nEjemplo: 0 1 0 0 0 0 0 0 0 0 para el segundo color.
+;Ten numbers, one for each colour of the palette from left to right (0 to 1): where the surface has that colour, light goes into it and comes out softened and tinted, and thin parts glow when lit from behind (wax, jade, marble).\nExample: 0 1 0 0 0 0 0 0 0 0 for the second colour.
 Material=Material
 ;Material
 Max=Max
@@ -2194,6 +2426,8 @@ MonteCarloRendering2=Render Monte Carlo\s
 ;Monte carlo rendering\s
 MoreOptionsSendParasToMain=Más opciones: enviar parám. al principal, ajustar e importar.
 ;More options: send paras to main, adjust and import.
+MoreSamplesShowMoreDetailAnd=Más muestras dan más detalle y menos ruido. La imagen aparece aquí; la ventana principal conserva la suya.
+;More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
 MotionBlur=Desenfoque mov.:
 ;Motion blur:
 MotionBlurThePicturesAveragedFor=Desenfoque de movimiento: las imágenes promediadas por fotograma, para que lo que se mueve se difumine (1 = desactivado); el renderizado tarda tantas veces más
@@ -2232,8 +2466,12 @@ Mutation=Mutación {}
 ;Mutation {}
 MutationType=Tipo de mutación
 ;Mutation type
+N0IsAutomaticOtherwiseAPart=0 es automático; si no, una parte de la altura visible.
+;0 is automatic; otherwise a part of the visible height.
 N0No255FullTransparency=0: ninguna, 255: transparencia total
 ;0: no, 255: Full transparency
+N0Of1Formulas={0} de {1} fórmulas
+;{0} of {1} formulas
 N0To1DarkerCorners=0 a 1: esquinas más oscuras
 ;0 to 1: darker corners
 N0To1RedAndBlue=0 a 1: franjas rojas y azules hacia las esquinas, como las muestra un objetivo
@@ -2266,18 +2504,30 @@ N360Orbit=Órbita de 360°
 ;360° orbit
 N360Panorama=Panorama 360
 ;360 Panorama
+N360PhotoTaggedForFacebookRICOH=Foto 360: etiquetada para Facebook (cámara RICOH THETA, XMP Photo Sphere)
+;360 photo: tagged for Facebook (RICOH THETA camera, Photo Sphere XMP)
+N360PhotosTheCameraTagFacebook=Fotos 360: la etiqueta de cámara que busca Facebook
+;360 photos: the camera tag Facebook looks for
 N360VR=RV 360°
 ;360° VR
 N3DAnalyticFormula=Fórmula 3D analítica
 ;3D analytic formula
+N3DEscapeTimeFormulas=Fórmulas 3D de tiempo de escape
+;3D escape-time formulas
 N3DFormula=Fórmula 3D
 ;3D formula
+N3DFormulasWithAnalyticDEFast=Fórmulas 3D con DE analítica (rápidas)
+;3D formulas with analytic DE (fast)
 N3Da=3Da
 ;3Da
 N4DAnalyticFormula=Fórmula 4D analítica
 ;4D analytic formula
 N4DFormula=Fórmula 4D
 ;4D formula
+N4DFormulas=Fórmulas 4D
+;4D formulas
+N4DFormulasWithAnalyticDE=Fórmulas 4D con DE analítica
+;4D formulas with analytic DE
 N4DRotationOfTheWholeBulb=Rotación 4D de todo el bulbo:
 ;4D rotation of the whole bulb:
 N4Da=4Da
@@ -2292,20 +2542,12 @@ Name2=Nombre
 ;Name
 NamedParams=Parám. con nombre:
 ;Named Params:
-NaviExpBright=Brillo real
-;True brightness
-NaviExpBrightHint=Muestra la imagen tal como se calculó: no se aplica el control de brillo.
-;Shows the picture as calculated: the brightness slider is not applied.
-NaviExpDetail=Detalle de la ventana principal
-;Main window's detail
-NaviExpDetailHint=Calcula con el paso de rayo, la parada DE y los pasos de búsqueda binaria de la ventana principal en lugar de los ajustes más rápidos del navegador.\nMás lento, pero el detalle de la superficie se ve como en la imagen principal.
-;Calculates with the main window's raystep, DE stop and binary search steps instead of the navigator's faster settings.\nSlower, but the surface detail looks like the main picture.
-NaviExpLight=Iluminación de la ventana principal
-;Main window's lighting
-NaviExpLightHint=Usa la iluminación de la ventana principal y sigue sus cambios en la ventana Iluminación.\nElegir aquí un preajuste de luz o la niebla dinámica lo desactiva.
-;Uses the main window's lighting and follows its changes in the Lighting window.\nChoosing a light preset or the dynamic fog here turns it off.
 NaviExperimental=Experimental: igual que la ventana principal
 ;Experimental: match the main window
+NaviMainLook=Aspecto de la ventana principal
+;Main window's look
+NaviMainLookHint=Usa la iluminación y el brillo de la ventana principal.\nCuando la cámara descansa, la vista se calcula como la mostraría la ventana principal: con su detalle, sombras, oclusión ambiental, reflejos y profundidad de campo.\nMoverse la detiene al instante.\nDesactivado, la imagen se dibuja más rápido, para explorar.\nElegir aquí un preajuste de luz o la niebla dinámica lo desactiva.
+;Uses the main window's lighting and brightness.\nWhen the camera rests, the view is calculated as the main window would show it: with its detail, shadows, ambient occlusion, reflections and depth of field.\nMoving on stops it at once.\nOff, the picture is drawn faster, for exploring.\nChoosing a light preset or the dynamic fog here turns it off.
 Navigator=Navegador
 ;Navigator
 Navigator2=Navegador: {}
@@ -2336,8 +2578,16 @@ No=no
 ;no
 No2=No
 ;No
+No360TagsTheCalculatedPicture=Sin etiquetas 360: la imagen calculada no es un panorama esférico el doble de ancho que de alto ({0} x {1}). Ajusta la óptica y el tamaño y calcula de nuevo.
+;No 360 tags: the calculated picture is not a spherical panorama twice as wide as high ({0} x {1}). Set the optic, the size and calculate again.
+NoCopyOfMb3dRsInTheFolder=En la carpeta "{}" no hay ninguna copia de mb3d-rs que se haya usado.\n\nElija la carpeta de la copia que usaba antes: la que contiene el programa Mandelbulb3D.
+;There is no copy of mb3d-rs that was used in the folder "{}".\n\nChoose the folder of the copy you used before: the one with the program Mandelbulb3D in it.
+NoDescriptionFromTheAuthor=Sin descripción del autor.
+;No description from the author.
 NoDoFOnTiles=Sin DoF en teselas.
 ;No DoF on tiles.
+NoExampleFileUsesItTry=Ningún archivo de ejemplo la usa; pruébala primero sola, luego en la ranura 2 detrás de una Amazing Box.
+;No example file uses it; try it alone first, then in slot 2 behind an Amazing Box.
 NoFacesInTheFile=no hay caras en el archivo
 ;no faces in the file
 NoFileAdded=No se añadió ningún archivo
@@ -2378,6 +2628,8 @@ Noise=-ruido
 ;-noise
 NoiseAI=-ruido IA
 ;-noise AI
+NoiseDoctor=Doctor del ruido
+;Noise doctor
 NoiseFilter=\sFiltro de ruido
 ;\sNoise Filter
 NoiseFilterOnTheShownPicture=Filtro de ruido sobre la imagen mostrada (eliminación de ruido DCT como "Denoise DCT" de GIMP),\nsu intensidad se estima a partir de los rayos. El render en sí no cambia;\nla siguiente actualización la muestra de nuevo sin filtrar.
@@ -2386,8 +2638,12 @@ NoiseFilterStrength=Filtro de ruido: intensidad {}
 ;Noise filter: strength {}
 None=ninguno
 ;none
+NoneOfTheFormulaSlotsHolds=Ninguna casilla de fórmula contiene una fórmula que forme un fractal: cada una está vacía, tiene 0 iteraciones o contiene una fórmula que solo cambia el espacio ({}).\n\nPonga una fórmula de fractal, como Integer Power o Amazing Box, en una casilla y dele al menos 1 iteración.
+;None of the formula slots holds a formula that makes a fractal: each one is empty, has 0 iterations, or holds a formula that only changes space ({}).\n\nPut a fractal formula, such as Integer Power or Amazing Box, into a slot and give it at least 1 iteration.
 Normal=Normal
 ;Normal
+NormalMap=Mapa de normales
+;Normal map
 NormalStatusForThisFormula=Estado normal para esta fórmula
 ;Normal status for this formula
 NormalsOnDE=Normales en DE:
@@ -2406,8 +2662,10 @@ NotAvailableForLinuxUseClaude=No disponible para Linux: use Claude Code, abajo.
 ;Not available for Linux: use Claude Code below.
 NotEnoughMemoryAvailable=No hay suficiente memoria disponible
 ;Not enough memory available
-NotFoundIfYouUseIt=No encontrado. Si lo usa, ejecute este comando una vez en un terminal:
-;Not found. If you use it, run this command once in a terminal:
+NotFoundIfYouUseIt=No encontrado. La aplicación de escritorio de Claude solo necesita el botón «Conectar» de arriba. Para usar Claude Code, instálelo en PowerShell (no en la ventana Ejecutar) con  {}  luego abra una nueva ventana de PowerShell y ejecute este comando una vez:
+;Not found. Claude's desktop app needs only the Connect button above. To use Claude Code, install it in PowerShell (not the Run box) with  {}  then open a new PowerShell window and run this command once:
+NotFoundToUseClaudeCode=No encontrado. Para usar Claude Code, instálelo en un terminal con  {}  luego abra un terminal nuevo y ejecute este comando una vez:
+;Not found. To use Claude Code, install it in a terminal with  {}  then open a new terminal and run this command once:
 NotInstalledGetItFromClaude=No instalado. Descárguelo de claude.ai/download, inícielo una vez y vuelva aquí.
 ;Not installed. Get it from claude.ai/download, start it once, then come back here.
 NotSelected=No seleccionado
@@ -2418,6 +2676,8 @@ NotSharingTickShareThisComputer2=Sin compartir: marque "Compartir este equipo" p
 ;Not sharing: tick "Share this computer" to render together with {}
 NoteToPreviewVertexColorsChoose=Nota: para ver los colores de vértice, elija el modo puntos en la ventana de vista previa
 ;Note: to preview vertex colors, choose point-mode in the preview-window
+NothingCalculatedThePictureSWidth=No se calculó nada: el ancho y el alto de la imagen deben ser números enteros de al menos 1.
+;Nothing calculated: the picture's width and height must be whole numbers of at least 1.
 NothingRenderedYet={}: aún no se ha renderizado nada
 ;{}: nothing rendered yet
 NothingToSave=nada que guardar
@@ -2486,6 +2746,8 @@ OnlyToTheActualKeyframe=Solo al fotograma clave actual
 ;Only to the actual keyframe
 OnlyWorkingIfSmoothNormalsWas=Solo funciona si 'Normales suaves' era mayor que cero en el cálculo.
 ;Only working if 'Smooth normals' was set bigger than zero on calculation.
+OpaqueDepth=Profundidad opaca
+;Opaque depth
 Open=Abrir
 ;Open
 Open2=&Abrir
@@ -2528,12 +2790,18 @@ OpenParameter=Abrir parámetros
 ;Open parameter
 OpenParameterFromClipboardTextSelect=Abrir parámetros desde texto del portapapeles:\nseleccione el texto de parámetros incluido 'Mandel...{..}',\npulse ctrl+c y después el botón de abrir texto.
 ;Open parameter from Clipboard text:\nSelect parameter text including 'Mandel...{..}',\npress ctrl+c and afterwards the open-txt button.
+OpenParameters=Abrir parámetros:
+;Open parameters:
 OpenProject=Abrir proyecto
 ;Open project
 OpenTextParameters=Abrir parámetros de texto
 ;Open text parameters
 OpenTheAnimationMaker=Abrir el creador de animaciones
 ;Open the animation maker
+OpenTheExample=Abrir el ejemplo
+;Open the example
+OpenTheFolder=Abrir la carpeta
+;Open the folder
 OpenTheFolderOfTheFile=Abrir la carpeta del archivo
 ;Open the folder of the file
 OpenTheFolderOfTheLog=Abrir la carpeta de los archivos de registro (uno por día, se conservan 30 días)
@@ -2562,6 +2830,8 @@ OrMousewheel=(o rueda del ratón)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// o negativos, lo que indica el bit de signo de orden superior.
 ;// or negative, which is specified in the high-order, sign bit.
+OrbitTrails=Rastros de órbita
+;Orbit trails
 OrbitTrapMindistTo0=Orbit trap (dist. mín. a 0)
 ;Orbit trap (mindist. to 0)
 Orig=Orig:
@@ -2570,6 +2840,8 @@ OriginalParameterSizeWidthHeight=Tamaño original de los parámetros (ancho, alt
 ;Original parameter size (width, height):
 OtherFiles=Otros archivos
 ;Other files
+OuterRadius=Radio exterior:
+;Outer radius:
 OutputFile=Archivo de salida:
 ;Output file:
 OutputFolder=Carpeta de salida:
@@ -2594,6 +2866,8 @@ OverwriteExistingImages=Sobrescribir imágenes existentes
 ;Overwrite existing images
 OverwriteExistingM3IFiles=Sobrescribir archivos M3I existentes
 ;Overwrite existing M3I files
+OwnStepSettingsForThePasses=Ajustes de paso propios para las pasadas posteriores a la principal (sombras, oclusión, luz volumétrica, reflejos)
+;Own step settings for the passes after the main one (shadows, occlusion, volumetric light, reflections)
 PGM16BitPgm=PGM 16 bits (*.pgm)
 ;PGM 16 bit (*.pgm)
 PNG=PNG
@@ -2620,6 +2894,8 @@ PaintingAPreview=pintando una vista previa
 ;painting a preview
 PaintsThePictureAgainWithThe=Pinta la imagen de nuevo con las nubes tal como están aquí
 ;Paints the picture again with the clouds as set here
+PaletteShiftDegrees=Desplazamiento de paleta (grados)
+;Palette shift (degrees)
 Pano=pano.
 ;pano.
 PanoramaModeTheFOVIsChoosen=Modo panorama:\n- El FOV se elige automáticamente\n- Use SSAO de 24 bits o DEAO para las sombras ambientales\n- Se recomienda una relación de aspecto 2:1, aunque no es necesaria.
@@ -2632,6 +2908,12 @@ Parameter=Parámetros
 ;Parameter
 Parameters=Parámetros
 ;Parameters
+ParametersAndLights=Parámetros y luces
+;Parameters and lights
+ParametersAsATextFileTxt=Parámetros como archivo de texto (.txt)
+;Parameters as a text file (.txt)
+ParametersAttached=Parámetros: {} (adjunto)
+;Parameters: {} (attached)
 ParametersCopiedToTheClipboard=Parámetros copiados al portapapeles.
 ;Parameters copied to the clipboard.
 ParametersLoadedPressCalculate3DTo=Parámetros cargados; pulse "Calcular 3D" para renderizar.
@@ -2648,6 +2930,8 @@ Pass=pasada {}
 ;pass {}
 Passes=Pasadas
 ;Passes
+PatienceA4DFormulaWithNumerical=Paciencia: una fórmula 4D con DE numérica se renderiza despacio; empieza en pequeño y sube el detalle después.
+;Patience: a 4D formula with numerical DE renders slowly; start small and raise the detail later.
 PauseRendering=Pausar render
 ;Pause rendering
 PausedPressToContinue=En pausa, pulse para continuar
@@ -2656,8 +2940,14 @@ PausingOnNextFrame=Pausando en el siguiente fotograma...
 ;Pausing on next frame...
 PercentOfLocalDE=Porcentaje del DE local
 ;Percent of local DE
+Phase=Fase:
+;Phase:
 Picture=imagen
 ;picture
+PictureJPEG=Imagen (JPEG)
+;Picture (JPEG)
+PictureSizePerEye=Tamaño de la imagen (por ojo)
+;Picture size (per eye)
 Pictures=imágenes
 ;pictures
 PicturesAndFilesTheAssistantMakes=Las imágenes y archivos que crea el asistente van a {}; no se elimina nada. Las imágenes mayores de 4K solo se hacen tras su aprobación, y un cálculo se detiene a los 10 minutos. Todo lo que hace queda en el registro.
@@ -2676,10 +2966,14 @@ Png=Png
 ;Png
 PngPar=par png:
 ;png par:
+PointRadiusInPixelsSmallerIs=Radio del punto en píxeles: más pequeño es más nítido, más grande es más suave
+;Point radius in pixels: smaller is sharper, larger is smoother
 Points=Puntos
 ;Points
 PointsColor=Color de puntos
 ;Points color
+PointsInS={}: {} puntos en {} s
+;{}: {} points in {} s
 PortableGrayMap=Portable Gray Map
 ;Portable Gray Map
 PortableNetworkGraphic=Portable Network Graphic
@@ -2702,6 +2996,8 @@ PostProcessingColon=Posprocesado:
 ;Post processing:
 PostProcessingLower=posprocesado
 ;post processing
+PostText=Texto de la publicación:
+;Post text:
 Postprocess=Posprocesar
 ;Postprocess
 PowerRaiseBaseToAnyPower={ Power: eleva la base a cualquier potencia.
@@ -2810,6 +3106,8 @@ Range=Rango
 ;Range
 RawValuesMappedValuesClampedValues=Valores brutos:\n  {}..\n  {}\nValores mapeados:\n  {}..\n  {}\nValores limitados:\n  {}..\n  {}\n
 ;Raw Values:\n  {}..\n  {}\nMapped Values:\n  {}..\n  {}\nClamped Values:\n  {}..\n  {}\n
+RayStepOfThePostPasses=Paso del rayo de las pasadas posteriores:
+;Ray step of the post passes:
 Rays=Rayos:
 ;Rays:
 RaystepDivisor=Divisor paso de rayo:
@@ -2818,6 +3116,8 @@ RaystepMultiplier=Multiplic. paso de rayo:
 ;Raystep multiplier:
 RaystepSubDEstop=Paso de rayo sub DEstop:
 ;Raystep sub DEstop:
+ReadingTheExampleFiles=Leyendo los archivos de ejemplo ...
+;Reading the example files ...
 ReadingTheHistoryEntries=Leyendo el historial... {} entradas
 ;Reading the history... {} entries
 ReadsTheLanguageFilesAgainAfter=Vuelve a leer los archivos de idioma tras editar uno
@@ -2828,6 +3128,8 @@ RecalculateASelection=\sRecalcular una selección
 ;\sRecalculate a Selection
 RecalculatingTheSelection=recalculando la selección
 ;recalculating the selection
+RecentColours=Colores recientes:
+;Recent colors:
 RecordedSKeyframesOfTheFlight=Se grabaron {} fotogramas clave del vuelo
 ;Recorded {} keyframes of the flight
 RecordsAFlightWhileTheButton=Graba un vuelo: mientras el botón está pulsado, cada nueva vista del navegador (como mucho dos por segundo) se convierte en el siguiente fotograma clave de la animación
@@ -2838,6 +3140,10 @@ RectLower=rect.
 ;rect.
 Rectilinear=Rectilínea
 ;Rectilinear
+Redo=Rehacer:
+;Redo:
+ReduceTheMeshToThisShare=Reducir la malla a esta parte de sus vértices (porcentaje, agrupación de vértices); 100 la deja como se trazó
+;Reduce the mesh to this share of its vertices (percent, vertex clustering); 100 keeps it as traced
 ReducesBlockyArtifactsNoMoreThat=Reduce los artefactos de bloques; ya no es tan importante gracias a la interpolación spline.
 ;Reduces blocky artifacts, no more that important due to spline interpolation.
 ReducesTheRaystepMultiplierToAvoid=Reduce el multiplicador de paso de rayo para evitar pasos excesivos.\nHace el render más lento.
@@ -2888,6 +3194,8 @@ Remove=Quitar
 ;Remove
 RemoveThisFormulaFromTheLocal=Quitar esta fórmula de la carpeta local appdata
 ;Remove this formula from the local appdata folder
+Render=Renderizar
+;Render
 RenderAllTilesIncludedInThe=Renderizar todas las teselas de las líneas:
 ;Render all tiles included in the lines:
 RenderBothEyeImagesAndShow=Renderiza las imágenes de ambos ojos y muestra una vista previa estéreo lado a lado sin guardarla.
@@ -2920,12 +3228,24 @@ RenderThisTile=Renderizar esta tesela
 ;Render this tile
 RenderThisTileAgain=Renderizar esta tesela de nuevo
 ;Render this tile again
+Renderer=Renderizador
+;Renderer
+Rendering=Renderizando...
+;Rendering...
 RenderingNow=renderizando ahora
 ;rendering now
 RenderingSliceOf=Renderizando corte: {} de {}
 ;Rendering slice: {} of {}
+RendersBothEyesWithTheDistances=Renderiza ambos ojos con las distancias y el ajuste de visión cruzada de la pestaña Estéreo
+;Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
+RendersTheFixedBenchmarkSceneInteger=Renderiza la escena fija de prueba (Integer Power, 640 x 512, 120 iteraciones, pasada principal) en el procesador y en la tarjeta gráfica, para que los resultados de distintos equipos se comparen. Publica el texto tal cual.
+;Renders the fixed benchmark scene (Integer Power, 640 x 512, 120 iterations, the main pass) on the processor and on the graphics card, so results from different computers compare. Post the text as it is.
+RendersTheMiddleOfThePicture=Renderiza el centro de la imagen solo con la pasada principal bajo tres ajustes de paso y cuenta las motas y agujeros de cada uno. El ajuste recomendado puede aplicarse a la escena.
+;Renders the middle of the picture with the main pass alone under three step settings and counts the specks and holes in each. The recommended setting can be applied to the scene.
 RepeatFromHere=Repetir desde aquí
 ;Repeat from here
+RepeatThePictureInItself=Repetir la imagen dentro de sí misma (efecto Droste)
+;Repeat the picture in itself (the Droste effect)
 RerenderAllKeyframePreviewImages=Volver a renderizar todas las vistas previas de fotogramas clave
 ;Rerender all keyframe preview images
 Reset=restab.
@@ -2994,6 +3314,8 @@ RoughImage=imagen aproximada
 ;rough image
 Roughness=Rugosidad
 ;Roughness
+RoundsTheEdgesSmallValuesKeep=redondea las aristas; valores pequeños conservan la forma, grandes la derriten
+;rounds the edges; small values keep the shape, large ones melt it
 RoutAngleOfXY=Ángulo rout de X, Y
 ;Rout angle of X, Y
 RoutAngleOfXZ=Ángulo rout de X, Z
@@ -3004,6 +3326,14 @@ Rows=Filas
 ;Rows
 RowsOfTiles=Filas de teselas
 ;Rows of tiles
+RunTheBenchmark=Ejecutar la prueba
+;Run the benchmark
+RunTheNoiseDoctor=Ejecutar el doctor del ruido
+;Run the noise doctor
+Running0=En marcha: {0} ...
+;Running: {0} ...
+RunningTheNoiseDoctor=El doctor del ruido está trabajando ...
+;Running the noise doctor ...
 SLeft=quedan {} s
 ;{} s left
 SSAO15=SSAO15
@@ -3014,6 +3344,8 @@ SSAO24=SSAO24
 ;SSAO24
 SSAO24r=SSAO24r
 ;SSAO24r
+SamplesMillions=Muestras (millones)
+;Samples (millions)
 SartTheMainRenderingOfThe=Inicia el render principal de la imagen.
 ;Sart the main rendering of the image.
 Saturation=Saturación
@@ -3042,6 +3374,8 @@ SaveAsImageAtTheLocation=Guardar como imagen en la ubicación que indique
 ;Save as image at the location you specify
 SaveBtrace2=Guardar btrace2...
 ;Save btrace2...
+SaveColors=Guardar colores...
+;Save colors...
 SaveCompleteM3I=Guardar M3I completo
 ;Save complete M3I
 SaveExit=Guardar + salir
@@ -3056,20 +3390,30 @@ SaveM3iFiles=Guardar archivos m3i
 ;Save m3i files
 SaveM3iFilesIncludingTheInternal=Guardar archivos m3i con el búfer de imagen interno, guardando reflejos, etc.
 ;Save m3i files including the internal image buffer, saving reflections etc.
+SaveParameters=Guardar parámetros:
+;Save parameters:
 SaveParametersOnly=Guardar solo los parámetros
 ;Save parameters only
 SaveParametersToClipboardAsText=Guardar los parámetros en el portapapeles como texto;\ndespués puede pulsar ctrl+v para insertar el texto en otro lugar.
 ;Save parameters to Clipboard as text,\nafterwards you can press ctrl+v to insert the text somewhere else.
 SavePic=Guardar imagen
 ;Save pic
+SavePicture=Guardar imagen:
+;Save picture:
+SavePicture2=Guardar imagen...
+;Save picture...
 SaveProject=Guardar proyecto
 ;Save project
+SaveStereoSettings=Guardar ajustes estéreo
+;Save stereo settings
 SaveTextParametersInThePNG=Si está marcado, guarda los parámetros de texto en el archivo PNG.\nPuede verlos, por ejemplo, en gimp en\n'Propiedades de la imagen' -> Comentario.
 ;Save text parameters in the PNG file, if selected.\nYou can see these for example in gimp under\n'Image Properties' -> Comment.
 SaveTheAnimationParameters=Guardar los parámetros de animación
 ;Save the animation parameters
 SaveTheCodeF5=Guardar el código <F5>
 ;Save the code <F5>
+SaveTheCurrentStereoPreviewLayoutAndDistances=Guarda Vista previa ojos cruzados, Ancho de imagen, Distancia a pantalla y Distancia mínima como valores por defecto para el próximo inicio del programa.
+;Save Cross-eyed Preview, Image Width, Screen Distance, and Minimal Distance as the defaults for the next program start.
 SaveTheImageAsBMPOr=Guardar la imagen como archivo BMP o PNG, escalada como la vista actual.
 ;Save the image as BMP or PNG file, scaled like the current view.
 SaveTheImageAsBMPOr2=Guardar la imagen como archivo BMP o PNG. Si está activada la opción 'Con búfer Z', también se guarda el búfer Z.
@@ -3078,10 +3422,14 @@ SaveTheImageAsJPEGFile=Guardar la imagen como archivo JPEG, escalada como la vis
 ;Save the image as JPEG file, scaled like the current view.
 SaveTheM3CFileEveryUpdate=Guardar el archivo M3C en cada actualización cuando hayan pasado 5 minutos
 ;Save the M3C file every update and 5 minutes passed
+SaveTheViewSRotationIn=Guarda la rotación de la vista en un archivo, para usarla en otra escena.
+;Save the view's rotation in a file, to use it in another scene.
 SaveThisVoxelProject=Guardar este proyecto vóxel
 ;Save this voxel project
 SaveType=Tipo de guardado:
 ;Save type:
+SaveXYAndZMid=Guarda X, Y y Z centrales, Z inicial, Z final y zoom en un archivo, para usarlos en otra escena.
+;Save X, Y and Z mid, Z start, Z end and zoom in a file, to use them in another scene.
 SaveZBufferPng=Guardar búfer Z (png)
 ;Save Z buffer (png)
 SaveZBufferToo=Guardar también el búfer Z
@@ -3096,8 +3444,12 @@ SavedLower=guardado
 ;saved
 SavedOpenEXRFloatingPointColoursAnd=Guardado {} (OpenEXR, colores en coma flotante y capas)
 ;Saved {} (OpenEXR, floating point colours and layers)
+SavedStereoSettings=Ajustes estéreo guardados.
+;Stereo settings saved.
 SavedTransparentBackground=Guardado {} (fondo transparente)
 ;Saved {} (transparent background)
+SavesTheLightingWithTheseColors=Guarda la iluminación con estos colores como archivo de luz (.m3l, también para MB3D); "Colores de archivo" vuelve a tomar los colores de él.
+;Saves the lighting with these colors as a light file (.m3l, also for MB3D); "Colors from file" takes the colors back from it.
 Saving=Guardado:
 ;Saving:
 SavingSucceeded=Guardado correctamente
@@ -3116,6 +3468,8 @@ ScaleTheValuesByTheSelected=Escala los valores por el porcentaje seleccionado.
 ;Scale the values by the selected percentage.
 ScaleValueOfTheBeginningFormula=Valor de escala de la fórmula inicial; afecta a la precisión del DE
 ;Scale value of the beginning formula, affects the DE accuracy
+ScalesOneCoordinateEachIteration1=escala una coordenada en cada iteración; -1 la refleja, 0 la aplana
+;scales one coordinate each iteration; -1 mirrors it, 0 flattens it
 ScalesTheMaximumLengthOfThe=Escala la longitud máxima de los rayos ambientales a calcular.\nUse un valor mayor que 1 para dar más profundidad a las sombras;\nvalores menores que 1 dan sombras más locales.
 ;Scales the maximum length of the ambient rays to be calculated.\nUse a value bigger than 1 to give more depth to the shadows,\nvalues below 1 gives more local shadows.
 ScanPreview=Vista previa del escaneo
@@ -3134,6 +3488,8 @@ SecantSearchForTheSurface=Búsqueda de la superficie por secante
 ;Secant search for the surface
 SecantSearchmode=Búsqueda secante:
 ;Secant searchmode:
+Second=segunda
+;second
 SecondFocusPointIfDifferentFrom=Segundo punto de enfoque; si difiere del primero,\nse obtiene una línea de enfoque en lugar de un punto.\n(físicamente poco realista, pero útil)\s
 ;Second focus point, if different from the first one\nyou get a focus line instead of a focus point.\n(physically not very realistic, but good to have)\s
 SeeAlsoTheMapColoringOptions=Vea también las opciones de coloreado por mapa en la pestaña 'Coloreado' de la ventana principal.
@@ -3176,6 +3532,8 @@ SessionsAndCrashes=Sesiones y cierres inesperados
 ;Sessions and crashes
 Set=Fijar
 ;Set
+SetItUpNowTheFormulas=¿Configurarla ahora? Las fórmulas se quedan en sus casillas: la primera parte toma {}, la segunda {}, unidas con min (ambos objetos).
+;Set it up now? The formulas stay in their slots: the first part takes {}, the second part {}, joined with min (both objects).
 SetLightfuncToCosine=Poner función de luz en coseno
 ;Set lightfunc to cosine
 SetTheMapsOrientationRelativeTo=Fija la orientación del mapa relativa al objeto.\nÚselo en animaciones para fijar las luces al escenario.
@@ -3184,6 +3542,8 @@ SetTheVisualThemeOfThe=Definir el tema visual de la aplicación
 ;Set the visual theme of the application
 SetTo0=poner a 0
 ;set to 0
+SetUpDECombination=Crear combinación DE
+;Set up DE combination
 SetsAutomaticallyTheCorrespondendingLightFunctio=Pone automáticamente la función de luz correspondiente en coseno\ncuando se calcula la sombra.\nLas funciones coseno y coseno cuadrático funcionan bien con la sombra.
 ;Sets automatically the correspondending light function to cosine,\nwhen the shadow is calculated.\nThe cosine and the quadratic cosine function works well with the shadow.
 SettingTheVisualTheme=Tema visual
@@ -3192,12 +3552,18 @@ ShadersCompiling=compilando shaders
 ;shaders compiling
 ShadowsAndAO=sombras y AO
 ;shadows and AO
+Share=Compartir
+;Share
 ShareRenderingBetweenYourComputersThrough=Repartir el render entre sus equipos mediante una carpeta compartida
 ;Share rendering between your computers through a shared folder
+ShareThePictureItsParametersAs=Compartir: la imagen, sus parámetros como archivo de texto y el texto de una publicación, listos para un grupo
+;Share: the picture, its parameters as a text file and the text of a post, ready for a group
 ShareThisComputerRenderTheJobs=Compartir este equipo: renderizar las tareas de la carpeta y dar las mías al enjambre
 ;Share this computer: render the jobs of the folder, and give mine to the swarm
 SharedFolder=Carpeta compartida:
 ;Shared folder:
+SharedInThePostTextIs=Guardado en la carpeta "{}"; el texto de la publicación está en el portapapeles.
+;Saved in the folder "{}"; the post text is on the clipboard.
 SharingButNoOtherComputerIs=Compartiendo, pero aún no hay otro equipo en el enjambre: los renders se hacen solo en este equipo
 ;Sharing, but no other computer is in the swarm yet: renders run on this computer alone
 SharingStopped=compartición detenida: {}
@@ -3264,6 +3630,10 @@ Sliding=Deslizar
 ;Sliding
 SlidingWalkingStep=Paso deslizar+caminar:
 ;Sliding+Walking step:
+Slot=casilla {}
+;slot {}
+SlotsTo=casillas {} a {}
+;slots {} to {}
 SmoothDEcomb=DEcomb suave:
 ;Smooth DEcomb:
 SmoothImageOnLoad=Suavizar imagen al cargar
@@ -3278,6 +3648,10 @@ SmoothSolidWithEdges=Sólido suave con aristas
 ;Smooth Solid with Edges
 SoftClipping=Recorte suave:
 ;Soft clipping:
+SoftDepthKeepsTheGlowSee=La profundidad suave mantiene el brillo transparente pero muestra qué superficie está delante
+;Soft depth keeps the glow see-through but shows which surface is in front
+SoftDepthRecommended=Profundidad suave (recomendado)
+;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=Suaviza las sombras duras. El valor es relativo al tamaño de la fuente de luz; un valor mayor da una sombra más suave.
 ;Softens the hard shadows. The value is relative to the size of the lightsource, a bigger value leads to a softer shadow.
 SofterHS=SD más suave
@@ -3316,6 +3690,8 @@ StartBatchRendering=Iniciar render por lotes
 ;Start batch rendering
 StartFrom=Empezar desde
 ;Start from
+StartFromAnExampleOpenOne=Empieza por un ejemplo: ábrelo y cambia los valores poco a poco.
+;Start from an example: open one and change the values a little at a time.
 StartIndex=Índice inicial:
 ;Start index:
 StartRendering=Iniciar render
@@ -3328,6 +3704,8 @@ StartRenderingAnimationImages=Iniciar render de las imágenes de animación
 ;Start rendering animation images
 StartRenderingSlices=Iniciar render de cortes
 ;Start rendering slices
+StartWithoutThem=Empezar sin ellos
+;Start without them
 StartsRenderingAllSelectedM3PFiles=Inicia el render de todos los archivos M3P seleccionados
 ;Starts rendering all selected M3P files
 Statistics=Estadísticas
@@ -3338,18 +3716,28 @@ StepRelax=Paso alargado:
 ;Step relax:
 StepcountForBinarySearch=Nº de pasos para\nbúsqueda binaria:
 ;Stepcount for \nbinary search:
+StepsAndNoise=Pasos y ruido
+;Steps and noise
+StepsAndNoise2=Pasos y ruido...
+;Steps and noise...
 StepwidthLimiter=Limitador de paso:
 ;Stepwidth limiter:
 Stereo=Estéreo
 ;Stereo
 StereoComposingPreview=estéreo: componiendo vista previa
 ;stereo: composing preview
+StereoCurrentSettings=Estéreo (ajustes actuales)
+;Stereo (current settings)
 StereoPairsCannotBeRenderedWith=Los pares estéreo no se pueden renderizar con teselas. Desactive primero las teselas.
 ;Stereo pairs cannot be rendered with tiles. Turn tiling off first.
+StereoPointsInS=Estéreo {}: {} puntos en {} s
+;Stereo {}: {} points in {} s
 StereoRenderingLeftEye=estéreo: renderizando ojo izquierdo
 ;stereo: rendering left eye
 StereoRenderingRightEye=estéreo: renderizando ojo derecho
 ;stereo: rendering right eye
+StereoSettingsMustBePositiveNumbers=Ancho de imagen, Distancia a pantalla y Distancia mínima deben ser números positivos para poder guardar los ajustes estéreo.
+;Image Width, Screen Distance, and Minimal Distance must be positive numbers before the stereo settings can be saved.
 StickThisWindowToTheLeft=Fijar esta ventana al lado izquierdo
 ;Stick this window to the left side
 StickThisWindowToTheRight=Fijar esta ventana al lado derecho
@@ -3366,6 +3754,8 @@ StopRenderingTheAnimation=Detener el render de la animación.
 ;Stop rendering the animation.
 StopTheCurrentCalculation=Detener el cálculo actual.
 ;Stop the current calculation.
+Stopped=Detenido.
+;Stopped.
 Stopping=Deteniendo...
 ;Stopping...
 StoppingThisComputerFinishesThePart=Deteniendo: este equipo termina la parte que está renderizando
@@ -3386,6 +3776,8 @@ StrengthOfDynamicFog=Intensidad de la niebla dinámica.
 ;Strength of dynamic fog.
 StrengthSizeFractalUnitsAndFineness=Intensidad, tamaño (unidades del fractal) y finura (0.2 liso a 0.8 granuloso) del relieve
 ;Strength, size (fractal units) and fineness (0.2 smooth to 0.8 grainy) of the relief
+StretchesTheSpaceEachIterationAround=estira el espacio en cada iteración; alrededor de 2 o 3 da la forma clásica, un signo menos la refleja, valores entre 1 y 1,5 la derriten
+;stretches the space each iteration; around 2 or 3 gives the classic shape, a minus sign mirrors it, values between 1 and 1.5 melt it
 StretchesUpperAndLowerPartsMaybe=Estira las partes superior e inferior; quizá útil para una imagen normal con la opción de esfera completa.
 ;Stretches upper and lower parts, maybe useful for a common image in full sphere option.
 SubframeCountMultiplicator=Multiplicador del\nnº de subfotogramas:
@@ -3396,6 +3788,8 @@ SubframesToRender=Subfotogramas a renderizar
 ;Subframes to render
 SubframesToRenderBetween=Subfotogramas a  \nrenderizar entre:
 ;Subframes to  \nrender between:
+SubsurfaceLightLower=luz subsuperficial
+;subsurface light
 SubtractAnAmountOfDEstopFrom=Resta una cantidad de DEstop del siguiente paso de rayo; recomendado con valores altos de DEstop.
 ;Subtract an amount of DEstop from next raystep, recommended on high DEstop values.
 SupportNetworkRendering=Admitir render en red
@@ -3430,12 +3824,22 @@ SwitchBackToTheDefaultTheme=Volver al tema predeterminado
 ;Switch back to the default theme
 TakeTheEntryOutOfThe=Quitar la entrada del historial (se eliminan los parámetros y la miniatura de una imagen calculada; los demás archivos se quedan donde están)
 ;Take the entry out of the history (a calculated picture's parameters and thumbnail are deleted; other files stay where they are)
+TakesOnlyTheColorsFromThe=Toma solo los colores de los parámetros del portapapeles (copiados de una publicación, por ejemplo).
+;Takes only the colors from the parameters on the clipboard (copied from a post, for example).
+TakesOnlyTheColorsTheSurface=Toma solo los colores (la paleta de la superficie, su transparencia y los colores interiores) de un archivo de parámetros (.m3p, .m3i, texto) o de un archivo de luz (.m3l): las luces, el fractal y la vista quedan como están.
+;Takes only the colors (the surface palette, its transparency and the inside colors) from a parameter file (.m3p, .m3i, text) or a light file (.m3l): the lights, the fractal and the view stay as they are.
 TargetMapSlot=Ranura de mapa destino
 ;Target Map Slot
 TargetMapSlotUseThisNumber=Ranura de mapa destino. Use este número como mapa en su fractal, p. ej. como mapa de altura, para tener un mapa animado
 ;Target Map Slot. Use this number as map in your fractal, e. g. as heightmap, in order to have an animated map
 Template=Plantilla:
 ;Template:
+TextureExport=Exportar texturas...
+;Texture export...
+TextureExport2=Exportar texturas
+;Texture export
+ThatIsThisCopysOwnFolder=Esa es la carpeta de esta copia. Elija la carpeta de la copia que usaba antes.
+;That is the folder of this copy. Choose the folder of the copy you used before.
 TheAmazingBoxAkaMandboxFormula=La fórmula 'Amazing Box' alias Mandbox, inventada por TGlad en fractalforums.com.\n\nLa fórmula de una iteración es así:\n\nx = abs(x+Fold) - abs(x-Fold) - x\ny = abs(y+Fold) - abs(y-Fold) - y\nz = abs(z+Fold) - abs(z-Fold) - z\nrr = x*x + y*y + z*z\nif rr < sqr(Min_R) then m = Scale/sqr(Min_R) else\nif rr < 1 then m = Scale/rr else m = Scale\nx = x * m + Cx\ny = y * m + Cy\nz = z * m + Cz
 ;The 'Amazing Box' aka Mandbox formula, invented by TGlad at fractalforums.com.\n\nThe formula for one iteration looks like this:\n\nx = abs(x+Fold) - abs(x-Fold) - x\ny = abs(y+Fold) - abs(y-Fold) - y\nz = abs(z+Fold) - abs(z-Fold) - z\nrr = x*x + y*y + z*z\nif rr < sqr(Min_R) then m = Scale/sqr(Min_R) else\nif rr < 1 then m = Scale/rr else m = Scale\nx = x * m + Cx\ny = y * m + Cy\nz = z * m + Cz
 TheAmountOfAddedDiffuseAnd=La suma de los colores difusos y especulares es mayor que 1;\n¿reducirlos para un coloreado más realista?
@@ -3454,10 +3858,14 @@ TheBTracer2CacheFormatIsNot2=El formato de caché de BTracer2 no está admitido;
 ;The BTracer2 cache format is not supported, the mesh was not saved.
 TheBackgroundImageCouldNotBe=No se pudo cargar la imagen de fondo.
 ;The background image could not be loaded.
+TheBackgroundPictureWasCopiedInto=La imagen de fondo {} se copió en la carpeta de mapas: {}
+;The background picture {} was copied into the maps folder: {}
 TheBailoutValueForEscapetimeFormulas=El valor de bailout para las fórmulas de tiempo de escape.\nSi el valor 3d supera este valor al iterar,\nel punto actual no pertenece al objeto.
 ;The bailout value for escapetime formulas.\nIf the 3d value exceeds this value while iterating,\nthe current point does not belong to the object.
 TheBlurRadiusWillBeLimited=El radio de desenfoque se limita a este valor.\nPuede acelerar el render cuando el radio se hace enorme en algunas partes de la imagen.
 ;The blur radius will be limited at this value.\nCan speedup rendering when the radius becomes very huge in some image parts.
+TheBoxFoldSLimitWhat=el límite del pliegue de caja: lo que queda más allá se refleja de vuelta; 1 es la caja clásica, menor pliega más
+;the box fold's limit: what lies beyond is mirrored back; 1 is the classic box, smaller folds more
 TheCalculationFailed=El cálculo falló: {}
 ;The calculation failed: {}
 TheCalculationFailedLower=el cálculo falló
@@ -3468,12 +3876,18 @@ TheCameraFliesOnIntoThe=La cámara sigue volando hacia el interior del fractal, 
 ;The camera flies on into the fractal, the zoom following the distance to it, and steers through its gaps; a keyframe every half second (Catmull-Rom). It ends early at a dead end, at the limit of double precision or when it leaves the fractal
 TheCameraLeftTheFractal=la cámara salió del fractal
 ;the camera left the fractal
+TheCentreAsAPartOf=El centro como fracción del ancho y del alto de la imagen; 0,5 es el medio
+;The centre as a part of the picture's width and height; 0.5 is the middle
 TheChosenValueOverAllFrames=El valor elegido en todos los fotogramas de la animación: arrastre el cuadrado de un fotograma clave hacia arriba o abajo, o haga clic y escriba su valor
 ;The chosen value over all frames of the animation: drag a keyframe's square up or down, or click it and type its value
+TheColourAsHexadecimalRGBAs=El color en RGB hexadecimal, como #RRGGBB (el # es opcional; #RGB también vale)
+;The color as hexadecimal RGB, as #RRGGBB (the # is optional; #RGB works too)
 TheColourOfDeepWaterThe=El color del agua profunda: la luz propia del agua y el color que toma lo que está debajo con la profundidad (clic para cambiar)
 ;The colour of deep water: the water's own light, and the colour what lies under it turns to with depth (click to change)
 TheCommandLineProgramMb3dWas=No se encontró el programa de línea de comandos mb3d junto a este programa: vuelva a instalar el programa.
 ;The command line program mb3d was not found next to this program: install the program again.
+TheDIFSFormulasHereOnlyTransform=Las fórmulas dIFS de aquí ({}) solo transforman el espacio: lo mueven, lo giran, lo pliegan o lo repiten. Una cadena dIFS necesita además, después de ellas, una fórmula de forma dIFS que dibuje algo, como boxIFS, cylinderIFS o HeightMapIFS.
+;The dIFS formulas here ({}) only transform space: they move, turn, fold or repeat it. A dIFS chain also needs a dIFS shape formula after them that draws something, such as boxIFS, cylinderIFS or HeightMapIFS.
 TheDefaultNumberingIncludes2Numbers=La numeración predeterminada incluye 2 números, separados en X e Y.\nSi elige esta opción, la numeración es un solo número\nque aumenta en cada columna y sigue en la fila siguiente.
 ;The default numbering includes 2 numbers, seperated in X and Y.\nIf you choose this option, the numbering is only one number,\nincreasing in each column and follows on the next row.
 TheDefaultOutputIsWhiteFor=La salida predeterminada es blanca para el objeto y negra para el exterior.\nElija esta opción para invertir los colores.
@@ -3492,6 +3906,8 @@ TheEntriesUnderTheirDaysA=Las entradas bajo sus días; las entradas e imágenes 
 ;The entries under their days; a day's entries and pictures show when it is opened (a click on it)
 TheEntryCouldNotBeRemoved=No se pudo quitar la entrada.
 ;The entry could not be removed.
+TheExponentOfTheBulb8=el exponente del bulbo; 8 da el Mandelbulb clásico, 2 es suave, valores mayores dan más pliegues
+;the exponent of the bulb; 8 gives the classic Mandelbulb, 2 is smooth, higher values give more folds
 TheFileIsNotThereAny=El archivo ya no está.
 ;The file is not there any more.
 TheFileM3fAlreadyExistsDo=El archivo <{}.m3f> ya existe. ¿Quiere sobrescribirlo?
@@ -3502,10 +3918,20 @@ TheFirstFocusPointTheValue=El (primer) punto de enfoque.\nEl valor es relativo a
 ;The (first) focus point.\nThe value is relative to the viewers Zstart value,\nnormalized to the imagewidth.
 TheFlyThroughCannotStartHere=El vuelo a través no puede empezar aquí: {}
 ;The fly-through cannot start here: {}
+TheFoldSOffsetOnOne=el desplazamiento del pliegue en un eje; 1 es la forma pura, otros valores desplazan las copias
+;the fold's offset on one axis; 1 is the plain shape, other values shift the copies
 TheFolderDoesNotExistOr=la carpeta no existe (o no es accesible)
 ;the folder does not exist (or is not reachable)
+TheFolderOfYourEarlierCopy=La carpeta de su copia anterior de mb3d-rs
+;The folder of your earlier copy of mb3d-rs
+TheFormulaAloneAtItsDefault=La fórmula sola, con sus valores predeterminados
+;The formula alone, at its default values
+TheFormulaBookEveryFormulaIn=El libro de fórmulas: cada fórmula en palabras, con una imagen, sus valores explicados y archivos de ejemplo
+;The formula book: every formula in words, with a picture, its values explained and example files
 TheFormulaNameShouldStartWith=El nombre de la fórmula debe empezar por "JIT" para distinguir esas fórmulas de las basadas en ASM
 ;The formula name should start with "JIT" in order to distinguish those formulas from the ASM-based formulas
+TheFourthCoordinateThisStartsIt=la cuarta coordenada: esto la inicia lejos de 0; la rotación 4D la gira
+;the fourth coordinate: this starts it away from 0; the 4D rotation turns it
 TheFractalIsInNoneOf=El fractal no está en ninguna de las vistas.
 ;The fractal is in none of the views.
 TheFractalOfTheMainWindow=El fractal de la ventana principal como splats gaussianos, para verlo desde todos los lados en Blender (5.3 o posterior) y otros visores de splats. Se calcula desde varias direcciones y cada píxel se convierte en un splat con su color.
@@ -3526,6 +3952,8 @@ TheImageSizeChangedCalculateThe=el tamaño de imagen cambió: calcule la imagen 
 ;the image size changed: calculate the image again
 TheItsTrapModeDependsOn=El modo its.trap depende de la opción calculada en la pestaña "Coloreado".
 ;The its.trap mode depends on the calculated option in the "Coloring" tab.
+TheJuliaConstantOfThisFormula=la constante de Julia solo de esta fórmula; el modo Julia de la escena está en la ventana Fórmulas
+;the Julia constant of this formula alone; the scene's Julia mode is in the Formulas window
 TheLastKeyframe=El último fotograma clave
 ;The last keyframe
 TheLastSessionCrashed=La última sesión se cerró de forma inesperada: {}. Más en la ventana Registro (el icono de la barra de título).
@@ -3534,6 +3962,8 @@ TheLastSessionDidNotEnd=La última sesión no terminó correctamente (se bloque�
 ;The last session did not end properly (it froze, was killed or crashed): {}. What it did last is in the log (the Log window, the icon in the title bar).
 TheMainEditorIsStillRendering=El editor principal sigue renderizando. Deténgalo primero o espere a que termine.
 ;The main editor is still rendering. Please stop it first or wait until it is done.
+TheMainPassCanMarchWith=La pasada principal puede avanzar con un paso muy fino mientras las sombras, la oclusión y los reflejos mantienen uno normal: el paso fino solo cuesta tiempo donde se nota. Se guarda con los parámetros.
+;The main pass can march with a very fine ray step while the shadows, the occlusion and the reflections keep a normal one: the fine step then costs time only where it shows. Kept with the parameters.
 TheMainWindowSView=La vista de la ventana principal
 ;The main window's view
 TheMapOptionsCalculatesXY=Las opciones de mapa calculan coordenadas x,y a partir del vector\nespecífico para mapas esféricos; esto cambia también la primera elección\nde color, que suele basarse en iteraciones suaves.\nTiene que recalcular la imagen para ver el resultado de los\ncambios de estas opciones.
@@ -3550,12 +3980,24 @@ TheNewestJobSoFarRendered=La tarea más reciente hasta ahora: partes renderizada
 ;The newest job so far: rendered parts, parts under way (with their progress), missing parts
 TheParametersDoNotMatchThe=Los parámetros ya no coinciden con el cálculo sin terminar: pulse "Calcular 3D" para calcularlos.
 ;The parameters do not match the unfinished calculation any more: press "Calculate 3D" to calculate them.
+ThePartOfAStepOverWhich=De 0 a 1: la parte de un paso en la que las copias vecinas se funden; 0 deja bordes duros
+;0 to 1: the part of a step over which neighbouring copies crossfade; 0 leaves hard edges
+ThePartOfTheDECombination=La {} parte de la combinación de DE mezcla fórmulas dIFS ({}) con otras ({}). Cada parte calcula un solo tipo: ponga las fórmulas dIFS en una parte y las demás en la otra (la pestaña "DEcombinar" de la ventana de fórmulas fija dónde empieza la segunda parte).
+;The {} part of the DE combination mixes dIFS formulas ({}) with others ({}). Each part calculates one kind only: put the dIFS formulas in one part and the others in the other part (the "DEcombinate" tab of the Formula window sets where the second part starts).
 ThePictureDoesNotMatchIts=La imagen no coincide con su cálculo: calcúlela de nuevo.
 ;The picture does not match its calculation: calculate it again.
+ThePictureRepeatedInItself=La imagen repetida dentro de sí misma, como en la Galería de grabados de Escher: un último paso sobre toda la imagen, guardado con los parámetros
+;The picture repeated in itself, as in Escher's Print Gallery: a last pass over the whole picture, saved with the parameters
 ThePictureSFinishingAfterAll=El acabado de la imagen tras todas las demás pasadas: exposición, resplandor alrededor de la luz intensa, mapeo tonal fílmico, corrección de color, una viñeta y franjas de color
 ;The picture's finishing after all other passes: exposure, glow around bright light, filmic tone mapping, colour grading, a vignette and colour fringes
 ThePlaneSColourClickTo=El color del plano (clic para cambiarlo)
 ;The plane's colour (click to change)
+ThePreviewIsTheCalculatedPicture=La vista previa es la imagen calculada a tamaño reducido. Pintar ahora pinta el efecto a tamaño completo; se guarda con los parámetros y se usa en los fotogramas de animación.
+;The preview is the calculated picture at a reduced size. Paint now paints the effect at full size; it is saved with the parameters and used for animation frames.
+TheRadiiAsPartsOfThe=Los radios como fracciones del lado más corto de la imagen: el anillo entre ellos es la parte de la imagen que se conserva
+;The radii as parts of the picture's shorter side: the ring between them is the part of the picture kept
+TheRadiusOfTheSphericalFold=el radio de la esfera interior del pliegue esférico; lo que queda dentro se infla; 0,5 es el valor clásico, 0 lo apaga
+;the radius of the spherical fold's inner sphere; what lies inside is blown up; 0.5 is the classic value, 0 switches it off
 TheRotationIsPerformedAroundThe=La rotación se hace alrededor del punto medio (Xmid, Ymid, Zmid)
 ;The rotation is performed around the Midpoint (Xmid, Ymid, Zmid)
 TheRotationsArePerformedInA=Las rotaciones se hacen en serie, primero el plano XW, por último el ZW.
@@ -3566,10 +4008,14 @@ TheSelectionMustBeBiggerThan=La selección debe medir más de 2 píxeles de anch
 ;The selection must be bigger than 2 pixels in width and height.
 TheSelectionMustBeBiggerThanLower=la selección debe medir más de 2 píxeles de ancho y de alto
 ;the selection must be bigger than 2 pixels in width and height
+TheSettingsBackToTheirStart=Los ajustes vuelven a sus valores iniciales
+;The settings back to their starting values
 TheSharedFolderOfTheSwarm=La carpeta compartida del enjambre
 ;The shared folder of the swarm
 TheSineBulbWhereArbitraryPower=El bulbo seno donde se pueden usar valores de potencia arbitrarios; el cálculo es más lento que con potencias enteras.\n\nr  = sqrt(x*x + y*y + z*z)\nth = ArcTan2(y, x) * Float_power\nph = ArcSin(z/r) * Float_power\nr  = Power(r, Float_power)\nx  = r * cos(ph) * cos(th) + Cx\ny  = r * cos(ph) * sin(th) + Cy\nz  = Z_multiplier * r * sin(ph) + Cz
 ;The sine bulb where arbitrary power values can be used, the calculation is slower than of integer powers.\n\nr  = sqrt(x*x + y*y + z*z)\nth = ArcTan2(y, x) * Float_power\nph = ArcSin(z/r) * Float_power\nr  = Power(r, Float_power)\nx  = r * cos(ph) * cos(th) + Cx\ny  = r * cos(ph) * sin(th) + Cy\nz  = Z_multiplier * r * sin(ph) + Cz
+TheSizeOfTheBaseShape=el tamaño de la forma base, en unidades de la escena
+;the size of the base shape, in scene units
 TheSizeOfTheCloudsFeatures=El tamaño de las formas de las nubes en unidades del fractal, y su color (clic)
 ;The size of the clouds' features in fractal units, and their colour (click)
 TheSizeOfTheTiles=El tamaño de las miniaturas
@@ -3590,10 +4036,16 @@ TheViewIsFilledWithThe=la vista está llena del fractal
 ;the view is filled with the fractal
 TheViewShowsOnlySky=la vista muestra solo cielo
 ;the view shows only sky
+TheWallThicknessOfAHollow=el grosor de pared de una forma hueca
+;the wall thickness of a hollow shape
 Themes=Temas
 ;Themes
 ThereIsAFileAlready=Ya existe un archivo {}.
 ;There is a file {} already.
+TheseCouldNotBeMovedAnd=Esto no se pudo mover y sigue en la carpeta antigua "{}": {}
+;These could not be moved and are still in the old folder "{}": {}
+TheseParametersUseTheFormulaWhich=Estos parámetros usan la fórmula "{}", que no está instalada aquí.\n\nLas fórmulas son archivos que terminan en .m3f. Consiga {}.m3f (a menudo se comparte junto con los parámetros, en los archivos de un grupo o en un paquete de fórmulas) y póngalo en una de las carpetas de fórmulas:\n{}\n\nLuego abra o pegue de nuevo los parámetros.
+;These parameters use the formula "{}", which is not installed here.\n\nFormulas are files ending in .m3f. Get {}.m3f (it is often shared together with the parameters, in a group's files or in a formula pack) and put it into one of the formula folders:\n{}\n\nThen open or paste the parameters again.
 ThingsToAskTheAssistant=Cosas que pedir al asistente
 ;Things to ask the assistant
 ThisComputer=Este equipo:
@@ -3604,12 +4056,18 @@ ThisFileAlreadyExistsDoYou=Este archivo ya existe. ¿Seguro que quiere sobrescri
 ;This file already exists. Do you really want to overwrite it?
 ThisIsAAbsoluteOffsetIn=Es un desplazamiento absoluto en la dirección x del bulbo girado.
 ;This is a absolute offset in x direction of the rotated bulb.
+ThisIsANewCopyOf=Esta es una copia nueva de mb3d-rs. Junto a ella está la copia que usaba antes, en la carpeta "{}".\n\nCada copia de mb3d-rs guarda sus cosas en su propia carpeta: sus ajustes, el Historial de sus imágenes, los parámetros que guardó, los mapas que añadió, sus renders grandes y sus mallas. Por eso parece que aquí faltan.\n\nTraerlos: sus ajustes se copian y todo lo que hizo se mueve a esta copia. La copia antigua sigue arrancando, sin sus archivos; puede borrar su carpeta más tarde.\nOtra carpeta…: elija usted mismo la carpeta de su copia anterior.\nEmpezar sin ellos: esta copia empieza sin ellos y no se le volverá a preguntar.
+;This is a new copy of mb3d-rs. Next to it is the copy you used before, in the folder "{}".\n\nEvery copy of mb3d-rs keeps your things in its own folder: your settings, the History of your pictures, the parameters you saved, the maps you added, your Big renders and meshes. That is why they seem to be missing here.\n\nBring them over: your settings are copied, and everything you made moves into this copy. The old copy still starts, without your files; you can delete its folder later.\nAnother folder…: choose the folder of your earlier copy yourself.\nStart without them: this copy starts without them, and you will not be asked again.
+ThisIsMyFirst=Es mi primera
+;This is my first
 ThisRenderIsRunningRightNow=Este render está en curso ahora mismo.
 ;This render is running right now.
 ThisRenderKeepsNoImage=Este render no conserva imagen.
 ;This render keeps no image.
 ThisRenderKeptNoParameters=Este render no conservó parámetros.
 ;This render kept no parameters.
+ThisSceneMixesTwoKindsOf=Esta escena mezcla dos tipos de fórmulas en una sola cadena:\n- las fórmulas dIFS ({}) construyen una forma directamente a partir de distancias,\n- las demás ({}) son fractales iterados paso a paso (tiempo de escape).\nUna cadena no puede calcular los dos tipos a la vez.\n\nPara mostrar ambos, únalos con una combinación de DE: la primera parte calcula un tipo, la segunda el otro, y los dos objetos se unen (min: ambos objetos, max: solo donde se solapan, smooth: con una unión suave). Es la pestaña "DEcombinar" arriba en la ventana de fórmulas.
+;This scene mixes two kinds of formulas in one formula chain:\n- dIFS formulas ({}) build a shape straight from distances,\n- the others ({}) are fractals iterated step by step (escape time).\nOne chain cannot calculate both kinds at once.\n\nTo show both, join them with a DE combination: the first part calculates one kind, the second part the other, and the two objects are joined (min: both objects, max: only where they overlap, smooth: with a soft seam). It is the "DEcombinate" tab at the top of the Formula window.
 ThisSessionLive=Esta sesión (en vivo)
 ;This session (live)
 ThreadPriority=Prioridad\nde hilos
@@ -3620,6 +4078,8 @@ ThreadsForJobs0AllCores=Hilos para tareas (0 = todos los núcleos):
 ;Threads for jobs (0 = all cores):
 ThresholdTo0=Umbral a 0:
 ;Threshold to 0:
+TickRepeatThePictureIn=Marque «Repetir la imagen dentro de sí misma» para ver el efecto sobre la imagen calculada.
+;Tick "Repeat the picture in itself" to see the effect on the calculated picture.
 TilNextUpdate=..hasta la próxima actualización
 ;..til next update
 TileCountHorizontal=Nº de teselas,  horizontal:
@@ -3638,6 +4098,8 @@ TileXYLower=tesela X={} Y={}
 ;tile X={} Y={}
 TileXYSaved=Tesela X={} Y={} guardada.
 ;Tile X={} Y={} saved.
+TileableMirroredToTwiceTheSize=Repetible: reflejado al doble de tamaño, sin costuras en cada borde
+;Tileable: mirrored to twice the size, seamless at every edge
 Tiles=teselas
 ;tiles
 Tiles2=Miniaturas
@@ -3652,6 +4114,8 @@ Tiling=Teselas:
 ;Tiling:
 TimeNeeded=Tiempo necesario:
 ;Time needed:
+Title=Título:
+;Title:
 ToCalculateABetterHardShadow=Para calcular una sombra dura mejor, ¡solo si hay 1 SD seleccionada!
 ;To calculate a better hard shadow, only if 1 HS selected!
 ToClipboard=Al portapapeles
@@ -3688,12 +4152,16 @@ TracingObject=Trazando el objeto...
 ;Tracing object...
 TrackRenderingStatusAcrossTheFile=Sigue el estado del render en el sistema de archivos para que varias instancias puedan renderizar la misma secuencia de archivos sin sobrescribir el trabajo de los otros nodos
 ;Track rendering status across the file system so that multiple instances can render the same sequence of files without overwriting the work of the other nodes
+TransformationsOnlyInCombination=Transformaciones (solo en combinación)
+;Transformations (only in combination)
 Transparency=Transparencia
 ;Transparency
 TransparencyIntensity=Intensidad de transparencia
 ;Transparency intensity
 TransparencySpecular=Transparencia + especular
 ;Transparency + Specular
+Transparent=Transparente
+;Transparent
 TransparentBackground=Fondo transparente
 ;Transparent background
 TrigonometricFunctions={ Funciones trigonométricas }
@@ -3704,8 +4172,14 @@ TurnOnOffTheJuliaMode=Activar/desactivar el modo julia
 ;Turn on/off the julia mode
 Turned=Girada:
 ;Turned:
+TurnsOfTheSpiralPerStep=Vueltas de la espiral por paso de reducción: 0 copias concéntricas, 1 la espiral de Escher, 2 una más cerrada, negativo en sentido contrario
+;Turns of the spiral per shrink step: 0 concentric copies, 1 Escher's spiral, 2 a steeper one, negative the other way round
 Turntable=Plato giratorio
 ;Turntable
+TweakOfParametersBy=Retoque de parámetros de {}
+;Tweak of parameters by {}
+TwistTurns=Giro (vueltas):
+;Twist (turns):
 Type=Tipo:
 ;Type:
 Type2=Tipo
@@ -3728,6 +4202,8 @@ UncheckToNotOverwriteImagesThat=Desmárquelo para no sobrescribir imágenes ya c
 ;Uncheck to not overwrite images that has already been calculated.\nThe filename must be equal (same output format, index and 'left' or 'right'\nsuffix in stereo mode).
 UnderWay=, {} en curso
 ;, {} under way
+Undo=Deshacer:
+;Undo:
 UnfinishedCalculation=Cálculo sin terminar
 ;Unfinished calculation
 UnfinishedRender=Render sin terminar
@@ -3756,6 +4232,8 @@ UseAmbientShadowsFromOriginalM3I=Usar sombras ambientales del archivo M3I origin
 ;Use ambient shadows from original M3I file
 UseDefaultOrientation=Usar orientación predeterminada
 ;Use default orientation
+UseInTheFormulasWindow=Usar en la ventana Fórmulas
+;Use in the Formulas window
 UseItInAnimationsToFix=Úselo en animaciones para fijar las luces al escenario.
 ;Use it in animations to fix the lights to the scenery.
 UseOnlyAsSecondOptionIf=Úselo solo como segunda opción si las normales (la dirección de la superficie para la iluminación) parecen malas.
@@ -3784,6 +4262,8 @@ Value=Valor:
 ;Value:
 ValueNotGuilty=Valor no válido
 ;Value not guilty
+Values=Valores:
+;Values:
 ValuesHaveAFractionFieldThat=// los valores tienen un campo de fracción que no es 0.
 ;// values have a fraction field that is not 0.
 VaryDEstopOnFOV=Variar DEstop con FOV:
@@ -3844,6 +4324,10 @@ WarningMustRecalculateTheWholeImage=Aviso: ¡para deshacerlo hay que recalcular 
 ;Warning: Must recalculate the whole image to undo it!
 WarningsAndErrors=Avisos y errores
 ;Warnings and errors
+WasCopiedIntoTheMapsFolder={} se copió en la carpeta de mapas como mapa {}: {}
+;{} was copied into the maps folder as map {}: {}
+WatchThe4DRotationFormulasWindow=Atención a la rotación 4D (ventana Fórmulas): cambia la forma por completo.
+;Watch the 4D rotation (Formulas window): it changes the shape completely.
 Water=Agua:
 ;Water:
 WavefrontOBJObj=Wavefront OBJ (*.obj)
@@ -3876,6 +4360,10 @@ White=blanco
 ;white
 WhiteOutside=Exterior blanco
 ;White outside
+WhoseParametersYouStartedFromGroups=De quién son los parámetros de los que partió: los grupos piden dar crédito al artista (por ejemplo: Retoque de "Pipe Organ" de Marije)
+;Whose parameters you started from: groups ask to credit the artist (for example: Tweak of "Pipe Organ" by Marije)
+WhyTheCalculationCannotStart=Por qué no puede empezar el cálculo
+;Why the calculation cannot start
 Width=Ancho:
 ;Width:
 Windows=Ventanas
@@ -3894,10 +4382,14 @@ Wrap1=wrap1
 ;wrap1
 Wrap2=wrap2
 ;wrap2
+WriteTheMaps=Escribir los mapas
+;Write the maps
 WritesTheEnglishTextsAsA=Escribe los textos en inglés como un archivo de idioma nuevo con este nombre; tradúzcalos con un editor de texto y pulse Recargar
 ;Writes the English texts as a new language file of this name; translate them with a text editor, then press Reload
 WritesThePictureAsItIs=Escribe la imagen tal como está ahora (las filas no hechas, como fondo) en un archivo .m3i
 ;Writes the picture as it is now (the rows not done as background) as a .m3i file
+Written0=Escrito: {0}
+;Written: {0}
 WrittenTranslateTheTextsRightOf=Escrito: {}\nTraduzca los textos a la derecha del "=" con un editor de texto y pulse Recargar.
 ;Written: {}\nTranslate the texts right of the "=" with a text editor, then press Reload.
 XAngle=Ángulo X:
@@ -3946,6 +4438,8 @@ YouWantToDelete=Quiere eliminar:\n{}
 ;You want to delete:\n{}
 YourAuthorNameStoredInThe=Su nombre de autor (se guarda en los parámetros):
 ;Your author name (stored in the parameters):
+YourFilesFromTheEarlierVersion=Sus archivos de la versión anterior
+;Your files from the earlier version
 YourOwnLanguageItsName=Su propio idioma (su nombre):
 ;Your own language (its name):
 Ypos=Ypos
@@ -3984,6 +4478,8 @@ Zoom=Zoom:
 ;Zoom:
 Zoom2=Zoom
 ;Zoom
+ZoomsThroughOneShrinkStep=Avanza un paso de reducción: 1 se ve como 0. Anímelo de 0 a 1 para un zoom sin fin
+;Zooms through one shrink step: 1 looks as 0. Animate it from 0 to 1 for an endless zoom
 Zpos=Zpos
 ;Zpos
 Zrot=Zrot

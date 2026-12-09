@@ -1,5 +1,6 @@
 //! The main window (Mand.pas, `TMand3DForm`).
 
+use crate::sync::Locked;
 use crate::vcl::lang::{tr, trf};
 use super::engine::Job;
 use super::eta::RateEma;
@@ -8,7 +9,7 @@ use super::{Mb3d, MAIN};
 use crate::math::{build_rot_matrix, mat_mul, matrix_to_angles, normalise_matrix_to, rotate_vector_reverse};
 use crate::scene::{CameraOptic, Scene};
 use crate::vcl::bitmap::Bitmap;
-use crate::vcl::form::{MouseButton, MR_CANCEL, MR_NO, MR_YES, SS_LEFT};
+use crate::vcl::form::{MouseButton, MR_CANCEL, MR_IGNORE, MR_NO, MR_OK, MR_YES, SS_LEFT};
 use crate::vcl::{DialogResult, Ev, Event, Ui};
 use std::path::PathBuf;
 use std::time::Instant;
@@ -38,6 +39,9 @@ pub const ACC_PRESETS: [Preset; 4] = [
 const PRESET_FILES: [&str; 4] = ["preset_preview.txt", "preset_video.txt", "preset_mid.txt", "preset_high.txt"];
 
 pub struct State {
+    /// the fix offered with an explained calculation error (the question
+    /// is open)
+    pub explain_fix: Option<super::explain::Fix>,
     pub image_scale: i32,
     pub presets: [Preset; 4],
     pub slice_calc: u8,
@@ -164,6 +168,14 @@ pub struct State {
     pub image_text: bool,
     /// full size image (for saving)
     pub rgb: Option<(std::sync::Arc<Vec<u8>>, usize, usize)>,
+    /// a picture being encoded and written on a background thread, so the
+    /// interface stays live (MB3D's save never blocked it).  The thread
+    /// drops its result (the "Saved …" message, or an error) into
+    /// [`State::save_slot`] and wakes the event loop; [`idle`] shows it.
+    pub saving: bool,
+    pub save_slot: std::sync::Arc<std::sync::Mutex<Option<Result<String, String>>>>,
+    /// the file a finished save takes the window's name from
+    pub save_after: Option<std::path::PathBuf>,
     /// the parameter file History keeps of the running calculation: its
     /// thumbnail is written beside it when the calculation ends
     pub history_file: Option<std::path::PathBuf>,
@@ -176,6 +188,12 @@ pub struct State {
     /// the calculation that waits for the answer whether to continue its
     /// unfinished one: its scene and 2D slice
     pub resume_ask: Option<(Scene, u8)>,
+    /// the earlier version's folder whose files the start-up question is
+    /// about (crate::earlier)
+    pub earlier_ask: Option<crate::earlier::Earlier>,
+    /// the earlier version's settings came (crate::earlier): the exit
+    /// keeps the settings file as it is, the next start uses them
+    pub settings_came: bool,
     /// the question whether to calculate a picture that does not fit into
     /// the free memory is open
     pub memory_ask: bool,
@@ -191,9 +209,9 @@ pub struct State {
     /// session (MB3D's dialogs keep their own `InitialDir`, `ChangeFName`;
     /// the folders of the Ini-dirs window stay as they are)
     pub last_dirs: std::collections::HashMap<String, PathBuf>,
-    /// the lighting History kept last (`LHPSLight`) and when Timer2 looked
-    /// (every minute)
-    pub history_light: String,
+    /// the parameters History kept last (MB3D: the lighting, `LHPSLight`)
+    /// and when Timer2 looked (every minute)
+    pub history_scene: String,
     pub history_tick: Instant,
     /// the controls of other windows greyed while a calculation runs, with
     /// whether they were enabled before (`DisableButtons`)
@@ -208,6 +226,7 @@ pub struct State {
 impl Default for State {
     fn default() -> Self {
         State {
+            explain_fix: None,
             image_scale: 1,
             presets: ACC_PRESETS,
             slice_calc: 2,
@@ -277,17 +296,22 @@ impl Default for State {
             waker_set: false,
             image_text: false,
             rgb: None,
+            saving: false,
+            save_slot: Default::default(),
+            save_after: None,
             history_file: None,
             last_history: Instant::now(),
             sticky: [1, 1, 1],
             stick_it: 0,
             resume_ask: None,
+            earlier_ask: None,
+            settings_came: false,
             memory_ask: false,
             resume_key: None,
             ground_color: crate::scene::Ground::default().color,
             ground_water_color: crate::scene::Ground::default().water_color,
             last_dirs: Default::default(),
-            history_light: String::new(),
+            history_scene: String::new(),
             history_tick: Instant::now(),
             greyed: Vec::new(),
             ani_stick: false,
@@ -330,12 +354,13 @@ pub fn start(app: &mut Mb3d, ui: &mut Ui) {
     app.message(ui, "");
     set_language_badge(ui);
     ui.fm(F).history_hint = tr("@MB:HistoryThePicturesCalculatedTheFiles");
+    ui.fm(F).share_hint = tr("@MB:ShareThePictureItsParametersAs");
     ui.fm(F).log_hint = tr("@MB:LogEverythingTheProgramDidIts");
     // a session before this one that never ended (see log.rs)
     if let Some(u) = crate::log::take_unclean() {
         match &u.crash {
-            Some(c) => app.message(ui, &trf("@MB:TheLastSessionCrashed", &[c])),
-            None => app.message(ui, &trf("@MB:TheLastSessionDidNotEnd", &[&u.sessions])),
+            Some(c) => app.notify(ui, &trf("@MB:TheLastSessionCrashed", &[c])),
+            None => app.notify(ui, &trf("@MB:TheLastSessionDidNotEnd", &[&u.sessions])),
         }
     }
     ui.set_caption(F, "Label3", &version_str());
@@ -446,15 +471,19 @@ pub fn start(app: &mut Mb3d, ui: &mut Ui) {
                     start_timer = false;
                 }
             }
-            Err(e) => app.message(ui, &e),
+            Err(e) => app.notify(ui, &e),
         }
     }
     if let Some((cross, screen)) = app.ini.get_extra(STEREO_SETTINGS).and_then(parse_stereo_settings) {
-        app.scene.stereo_screen = screen;
         ui.set_checked(F, "StereoCrossCheck", cross);
-        set(ui, "Edit15", &fts_single(screen[0] as f64));
-        set(ui, "Edit18", &fts_single(screen[1] as f64));
-        set(ui, "Edit13", &fts_single(screen[2] as f64));
+        // (a parameter file of the command line keeps its own distances:
+        // the saved ones are the defaults, as over Default.m3p)
+        if app.startup_file.is_none() {
+            app.scene.stereo_screen = screen;
+            set(ui, "Edit15", &fts_single(screen[0] as f64));
+            set(ui, "Edit18", &fts_single(screen[1] as f64));
+            set(ui, "Edit13", &fts_single(screen[2] as f64));
+        }
     }
     app.main.intern_aspect = app.scene.width.max(1) as f64 / app.scene.height.max(1) as f64;
     // (Mand.pas:3126: LastHisParSaveTime, LHPSLight)
@@ -470,6 +499,25 @@ pub fn start(app: &mut Mb3d, ui: &mut Ui) {
         } else {
             super::tools_forms::load_big(app, ui, &p);
         }
+    }
+    // a new version unpacked beside the one used before: bring over the
+    // settings and the user's files? (crate::earlier, asked once)
+    if let Some(e) = crate::earlier::find() {
+        ui.message_box_with(
+            "main:earlier",
+            &tr("@MB:YourFilesFromTheEarlierVersion"),
+            &trf("@MB:ThisIsANewCopyOf", &[&e.name()]),
+            &[(MR_YES, tr("@MB:BringThemOver")), (MR_IGNORE, tr("@MB:AnotherFolder")), (MR_NO, tr("@MB:StartWithoutThem"))],
+        );
+        app.main.earlier_ask = Some(e);
+    } else if crate::earlier::first_start() {
+        // none beside it: perhaps one elsewhere (asked once)
+        ui.message_box_with(
+            "main:firststart",
+            &tr("@MB:YourFilesFromTheEarlierVersion"),
+            &trf("@MB:HaveYouUsedMb3dRsBefore", &[&tr("@MB:Prefs"), &tr("@MB:IniDirs")]),
+            &[(MR_YES, tr("@MB:ChooseTheFolder")), (MR_NO, tr("@MB:ThisIsMyFirst"))],
+        );
     }
     if start_timer && app.eng.base().is_none() {
         // Timer1: a first 2D calculation of the start parameters
@@ -511,7 +559,10 @@ fn save_acc_preset(app: &Mb3d, i: usize) {
         p.image_scale,
         fts_single(p.ray_limiter)
     );
-    let _ = std::fs::write(crate::appdirs::config_folder().join(PRESET_FILES[i]), t);
+    let p = crate::appdirs::config_folder().join(PRESET_FILES[i]);
+    if let Err(e) = std::fs::write(&p, t) {
+        crate::log::error("save", &format!("{}: {e}", p.display()));
+    }
 }
 
 /// Where the calculations run (not in MB3D): on the graphics card when the
@@ -569,10 +620,7 @@ pub fn show_led(ui: &mut Ui, led: Led, blinking: bool) {
 }
 
 /// Shown when a calculation starts on the CPU while the card's shaders
-/// compile.
-pub const COMPILE_NOTE: &str = "First calculation of this formula combination: the graphics card's shaders are being compiled (10-30 s, only once - the driver keeps them). The CPU calculates meanwhile, the card joins when they are ready.";
-
-/// [`COMPILE_NOTE`] in the current language.
+/// compile, in the current language.
 pub fn compile_note() -> String {
     tr("@MB:FirstCalculationOfThisFormulaCombination")
 }
@@ -678,6 +726,8 @@ pub fn set_edits_from_header(app: &mut Mb3d, ui: &mut Ui) {
     super::experimental_form::apply_saved(app);
     let sc = app.scene.clone();
     super::experimental_form::show_values(app, ui);
+    super::steps_form::show_values(app, ui);
+    super::droste_form::show_values(app, ui);
     // the statistics of the calculation the parameters come from (none
     // known: the labels stay empty, as at MB3D's start)
     let st = sc.stats;
@@ -760,6 +810,7 @@ pub fn set_edits_from_header(app: &mut Mb3d, ui: &mut Ui) {
 /// `MakeHeader` (the main window's part).
 pub fn make_header(app: &mut Mb3d, ui: &mut Ui) {
     super::experimental_form::read_values(app, ui);
+    super::steps_form::read_values(app, ui);
     let sc = &mut app.scene;
     let w = pti(&t(ui, "Edit11"));
     let h = pti(&t(ui, "Edit12"));
@@ -1156,6 +1207,11 @@ fn store_undo(app: &mut Mb3d) {
 
 /// `CalcMand`: starts the calculation (3D or the 2D slice of `slice_calc`).
 pub fn calc_mand(app: &mut Mb3d, ui: &mut Ui, calc3d: bool) {
+    // not while a picture is being written (the g-buffer it reads must not
+    // change under it); the save buttons are greyed then too
+    if app.main.saving {
+        return;
+    }
     // a new calculation: only the automatic post processings
     app.post.new_calc();
     app.make_scene(ui);
@@ -1163,6 +1219,9 @@ pub fn calc_mand(app: &mut Mb3d, ui: &mut Ui, calc3d: bool) {
         store_undo(app);
     }
     if app.scene.width < 1 || app.scene.height < 1 {
+        // (a size field that is no number reads as 0: said, not a silent
+        // nothing)
+        app.notify(ui, &tr("@MB:NothingCalculatedThePictureSWidth"));
         app.main.auto_m3i = None;
         return;
     }
@@ -1272,18 +1331,18 @@ fn parse_stereo_settings(text: &str) -> Option<(bool, [f32; 3])> {
 fn save_stereo_settings(app: &mut Mb3d, ui: &mut Ui) {
     let parsed = ["Edit15", "Edit18", "Edit13"].map(|edit| parse_float(&t(ui, edit)).map(|v| v as f32));
     let [Some(width), Some(distance), Some(minimum)] = parsed else {
-        return app.message(ui, &tr("@MB:StereoSettingsMustBePositiveNumbers"));
+        return app.notify(ui, &tr("@MB:StereoSettingsMustBePositiveNumbers"));
     };
     let screen = [width, distance, minimum];
     if screen.iter().any(|v| !v.is_finite() || *v <= 0.0) {
-        return app.message(ui, &tr("@MB:StereoSettingsMustBePositiveNumbers"));
+        return app.notify(ui, &tr("@MB:StereoSettingsMustBePositiveNumbers"));
     }
     app.scene.stereo_screen = screen;
     let cross = ui.checked(F, "StereoCrossCheck");
     app.ini.set_extra(STEREO_SETTINGS, &format!("{} {} {} {}", cross as u8, screen[0], screen[1], screen[2]));
     match app.ini.save() {
         Ok(()) => app.message(ui, &tr("@MB:SavedStereoSettings")),
-        Err(e) => app.message(ui, &trf("@MB:CouldNotWrite", &[&"Mandelbulb3D.ini", &e])),
+        Err(e) => app.notify(ui, &trf("@MB:CouldNotWrite", &[&"Mandelbulb3D.ini", &e])),
     }
 }
 
@@ -1295,7 +1354,7 @@ fn start_calc(app: &mut Mb3d, ui: &mut Ui, sc: Scene, slice: u8) {
             run_calc(app, sc, slice, crate::checkpoint::Policy::Continue);
         } else {
             not_started(app, ui);
-            app.message(ui, &tr("@MB:TheParametersDoNotMatchThe"));
+            app.notify(ui, &tr("@MB:TheParametersDoNotMatchThe"));
         }
         return;
     }
@@ -1329,7 +1388,7 @@ fn not_started(app: &mut Mb3d, ui: &mut Ui) {
 /// calculation of `key` (the Unfinished renders window).
 pub fn continue_calc(app: &mut Mb3d, ui: &mut Ui, key: &str) {
     if app.eng.running() {
-        app.message(ui, &tr("@MB:ACalculationIsRunningStopIt"));
+        app.notify(ui, &tr("@MB:ACalculationIsRunningStopIt"));
         return;
     }
     app.main.resume_key = Some(key.to_string());
@@ -1567,6 +1626,8 @@ fn short_stage(stage: &str) -> String {
         "post calculations" => tr("@MB:PostCalculations"),
         "post processing" => tr("@MB:PostProcessingLower"),
         "reflections" => tr("@MB:ReflectionsLower"),
+        "emission light" => tr("@MB:EmissionLightLower"),
+        "subsurface light" => tr("@MB:SubsurfaceLightLower"),
         "reflections of the selection" => tr("@MB:ReflectionsOfTheSelection"),
         "depth of field" => tr("@MB:DepthOfFieldLower"),
         "painting a preview" => tr("@MB:PaintingAPreview"),
@@ -1957,8 +2018,12 @@ fn stage_ended(app: &mut Mb3d, stage: &str, secs: f64, base: f64, next: Option<&
 
 /// Polls the engine (MB3D's Timer4 / WM_ThreadReady).
 pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
+    // a background save that finished: its message and the buttons back
+    if app.main.saving {
+        save_done(app, ui);
+    }
     let (ver, finished, running, stage, base, kept, err, stats, cancelled) = {
-        let o = app.eng.0.out.lock().unwrap();
+        let o = app.eng.0.out.locked();
         (o.ver, o.finished, o.running, o.stage.clone(), o.stage_base, o.kept_secs, o.error.clone(), o.stats, o.cancelled)
     };
     // the status line pulses while the card's shaders compile
@@ -2103,7 +2168,11 @@ pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
                 crate::log::info("calc", &format!("stopped after {:.1} s", app.main.calc_start.elapsed().as_secs_f64()));
             } else if !err.is_empty() {
                 crate::log::error("calc", &err);
-                app.message(ui, &err);
+                app.notify(ui, &err);
+                // the errors beginners meet, in words (and the fix offered)
+                if let Some(ex) = super::explain::calc_error(&app.scene, &err) {
+                    show_explained(app, ui, ex);
+                }
             } else if app.main.calc3d {
                 let secs = app.main.calc_start.elapsed().as_secs_f64();
                 // the last stage's time, and the later stages that did not
@@ -2182,7 +2251,6 @@ pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
                 let ao = if stats.stages.ao_with_shadows { tr("@MB:WithHS") } else { stage(stats.stages.ao) };
                 ui.set_caption(F, "Label48", &ao);
                 ui.set_caption(F, "Label50", &stage(stats.stages.reflections.map(Some)));
-                let _ = secs;
                 // (always with the picture, Mand.pas:2321)
                 if let Some(p) = auto_m3i {
                     save_m3i(app, ui, &p);
@@ -2205,35 +2273,41 @@ pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
         m_buttons_up(ui);
     }
     // Timer2 (every minute, Mand.pas:4122): the history keeps the
-    // parameters after the lighting changed, at most every 5 minutes, not
-    // while animating or batch rendering
+    // parameters after they changed, at most every 5 minutes, not while
+    // animating or batch rendering
     if app.main.history_tick.elapsed().as_secs() >= 60 {
         app.main.history_tick = Instant::now();
-        history_timer(app);
+        history_timer(app, ui);
     }
 }
 
-/// `Timer2Timer`: the parameters into History when the lighting changed
-/// since History kept it last.
-fn history_timer(app: &mut Mb3d) {
-    let animating = app.anim.job.lock().unwrap().running;
+/// `Timer2Timer`: the parameters into History when they changed since
+/// History kept them last. MB3D looked at the lighting only; here the
+/// parameters as the windows show them now (a formula or the camera changed
+/// without a calculation too), so a crash loses at most five minutes of
+/// work. The current scene stays as it is.
+fn history_timer(app: &mut Mb3d, ui: &mut Ui) {
+    let animating = app.anim.job.locked().running;
     if app.main.calculating || animating || app.batch.status != 0 || app.main.last_history.elapsed().as_secs() <= 300 {
         return;
     }
-    let light = format!("{:?}", app.scene.lighting);
-    if light == app.main.history_light {
+    let saved = app.scene.clone();
+    app.make_scene(ui);
+    let shown = std::mem::replace(&mut app.scene, saved);
+    let text = shown.to_text();
+    if text == app.main.history_scene {
         return;
     }
-    crate::appdirs::store_history(&app.scene, &stem(&app.title));
+    crate::appdirs::store_history(&shown, &stem(&app.title));
     app.main.last_history = Instant::now();
-    app.main.history_light = light;
+    app.main.history_scene = text;
 }
 
 /// History kept the parameters now (`StoreHistoryPars`, a file loaded:
 /// `LastHisParSaveTime`, `LHPSLight`).
 pub fn history_kept(app: &mut Mb3d) {
     app.main.last_history = Instant::now();
-    app.main.history_light = format!("{:?}", app.scene.lighting);
+    app.main.history_scene = app.scene.to_text();
 }
 
 /// `MButtonsUp`: zoom, move and Z of the image released.
@@ -2246,7 +2320,7 @@ fn m_buttons_up(ui: &mut Ui) {
 /// Shows the engine's image at the viewing scale (`UpdateScaledImage`).
 pub fn show_image(app: &mut Mb3d, ui: &mut Ui) {
     let (rgb, w, h) = {
-        let o = app.eng.0.out.lock().unwrap();
+        let o = app.eng.0.out.locked();
         (o.rgb.clone(), o.w, o.h)
     };
     match rgb {
@@ -2276,7 +2350,7 @@ fn denoised(rgb: &[u8], w: usize, h: usize, sigma: f32) -> Vec<u8> {
 /// ([`crate::denoise`]) on the shown picture, which is also the saved one.
 pub fn denoise_picture(app: &mut Mb3d, ui: &mut Ui, sigma: f32) {
     let Some((rgb, w, h)) = app.main.rgb.clone() else {
-        return app.message(ui, &tr("@MB:CalculateTheImageFirst"));
+        return app.notify(ui, &tr("@MB:CalculateTheImageFirst"));
     };
     let out = std::sync::Arc::new(denoised(&rgb, w, h, sigma));
     app.main.rgb = Some((out.clone(), w, h));
@@ -2420,6 +2494,7 @@ pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
             };
             ui.save_dialog("main:autom3i", &o);
         }
+        "SavePositionClick" | "SaveRotationClick" | "LoadPositionClick" | "LoadRotationClick" => camera_file_dialog(app, ui, h),
         "PositionBtnClick" => {
             let v = !ui.visible(F, "PositionPnl");
             ui.set_visible(F, "PositionPnl", v);
@@ -2662,20 +2737,10 @@ pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
         "Edit34Change" => app.main.authors[1] = t(ui, "Edit34"),
         "SpeedButton9MouseUp" => {
             if let Ev::MouseUp { button, .. } = e.ev {
-                let n = app.main.undo.len();
                 match button {
-                    MouseButton::Left if app.main.undo_pos > 1 => app.main.undo_pos -= 1,
-                    MouseButton::Right if app.main.undo_pos < n => app.main.undo_pos += 1,
-                    _ => return,
-                }
-                if let Some((s, title)) = app.main.undo.get(app.main.undo_pos.saturating_sub(1)).cloned() {
-                    app.scene = s;
-                    // the window title of the step too (SetM3DUndo, Undo.pas:50)
-                    app.title = title;
-                    set_caption(app, ui);
-                    app.scene_to_forms(ui);
-                    paras_changed(app, ui);
-                    all_presets_up(ui);
+                    MouseButton::Left => undo_step(app, ui, true),
+                    MouseButton::Right => undo_step(app, ui, false),
+                    _ => {}
                 }
             }
         }
@@ -2703,14 +2768,19 @@ pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
         "LanguageBadgeClick" => ui.show("LanguageFrm"),
         "HistoryIconClick" => super::history_form::open(app, ui),
         "LogIconClick" => super::log_form::open(app, ui),
+        "ShareIconClick" => super::share_form::open(app, ui),
         "AiBtnClick" => super::ai_form::open(app, ui),
         "ExpBtnClick" => super::experimental_form::open(app, ui),
+        "StepsBtnClick" => super::steps_form::open(app, ui),
+        "BenchBtnClick" => super::bench_form::open(app, ui),
+        "TexBtnClick" => super::texture_form::open(app, ui),
         "SwarmBtnClick" => ui.show("SwarmFrm"),
+        "GlowBtnClick" => super::glow_form::open(app, ui),
         "ResumeBtnClick" => ui.show("UnfinishedFrm"),
         // ---- files
         "Button5Click" => {
             let o = crate::vcl::dialogs::FileOptions {
-                filter: format!("{}|*.m3p|{}|*.*", tr("@MB:M3DParameterM3p"), tr("@MB:AllFilesParen")),
+                filter: format!("{}|*.m3p|{}|*.fract|{}|*.*", tr("@MB:M3DParameterM3p"), tr("@MB:MandelbulberSettingsFract"), tr("@MB:AllFilesParen")),
                 initial_dir: Some(dlg_dir(app, "openm3p", super::ini::DIR_M3P)),
                 preview: true,
                 ..Default::default()
@@ -2738,7 +2808,7 @@ pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
         }
         "Button8Click" => {
             if app.eng.base().is_none() {
-                app.message(ui, &tr("@MB:CalculateTheImageFirst"));
+                app.notify(ui, &tr("@MB:CalculateTheImageFirst"));
                 return;
             }
             let o = crate::vcl::dialogs::FileOptions {
@@ -2770,13 +2840,21 @@ pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
                     }
                 }
                 Err(e) if e.starts_with(crate::m3p::TEXT_DAMAGED) => {
-                    app.message(ui, &tr("@MB:TheTextParametersOnTheClipboard"));
+                    app.notify(ui, &tr("@MB:TheTextParametersOnTheClipboard"));
+                }
+                // parameters fine, a formula of them not installed (it said
+                // "no text parameters found" before)
+                Err(e) if super::explain::missing_formula_name(&e).is_some() => {
+                    app.notify(ui, &e);
+                    if let Some(ex) = super::explain::missing_formula(&e) {
+                        show_explained(app, ui, ex);
+                    }
                 }
                 Err(_) => {
                     if ui.has_form("FTextBox") {
                         ui.show("FTextBox");
                     } else {
-                        app.message(ui, &tr("@MB:NoTextParametersFoundInThe"));
+                        app.notify(ui, &tr("@MB:NoTextParametersFoundInThe"));
                     }
                 }
             }
@@ -2832,10 +2910,17 @@ pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
         "FormResize" => {
             place_sticky(app, ui, None, false);
             place_ani(app, ui);
+            if ui.visible(F, "ToastPanel") {
+                position_toast(ui);
+            }
             let ph = ui.c(F, "Panel1").height;
             let mt = ui.c(F, "Memo1").top;
             let p4 = ui.c(F, "Panel4").height;
             ui.cm(F, "Memo1").height = (ph - mt - p4 - 1).clamp(80, 240);
+        }
+        "ToastTimer" => {
+            ui.set_visible(F, "ToastPanel", false);
+            ui.set_enabled(F, "ToastTimer", false);
         }
         "FormCloseQuery" => {
             // (also while the Monte Carlo window renders, Mand.pas:2979)
@@ -2856,11 +2941,37 @@ pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
 /// the program reads or writes (the title is a file's name without one,
 /// as MB3D shows it, which may itself contain a dot).
 pub(crate) fn stem(title: &str) -> String {
-    const TYPES: [&str; 11] = ["m3p", "m3i", "m3a", "big", "txt", "png", "jpg", "jpeg", "bmp", "exr", "m3c"];
+    const TYPES: [&str; 12] = ["m3p", "m3i", "m3a", "big", "txt", "png", "jpg", "jpeg", "bmp", "exr", "m3c", "fract"];
     let p = std::path::Path::new(title);
     let known = p.extension().is_some_and(|e| TYPES.iter().any(|t| e.eq_ignore_ascii_case(t)));
     let name = if known { p.file_stem() } else { p.file_name() };
     name.map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()
+}
+
+/// Brings the settings and files of an earlier copy into this one
+/// (crate::earlier) and tells what came; the settings are used from the
+/// next start.
+pub(crate) fn bring_over(app: &mut Mb3d, ui: &mut Ui, e: crate::earlier::Earlier) {
+    let r = crate::earlier::bring_over(&crate::appdirs::app_folder(), &e);
+    crate::log::info("file", &format!("brought over the settings and files of {}: {} moved, {} left", e.dir.display(), r.moved, r.left.len()));
+    // (the settings as they came: a save before the exit keeps them,
+    // the next start uses them; the program is not started again by
+    // itself: no process is launched)
+    app.ini = super::ini::Ini::load();
+    app.main.settings_came = true;
+    let mut text = tr("@MB:DoneYourSettingsAndFilesAre");
+    if !r.left.is_empty() {
+        text.push_str("\n\n");
+        text.push_str(&trf("@MB:TheseCouldNotBeMovedAnd", &[&e.name(), &r.left.join(", ")]));
+    }
+    ui.message_box("", &tr("@MB:YourFilesFromTheEarlierVersion"), &text, &[MR_OK]);
+}
+
+/// Asks for the folder of an earlier copy (the folder this copy is in to
+/// begin with).
+pub(crate) fn choose_earlier(_app: &mut Mb3d, ui: &mut Ui) {
+    let here = crate::appdirs::app_folder();
+    ui.folder_dialog("main:earlierdir", &tr("@MB:TheFolderOfYourEarlierCopy"), here.parent().map(|p| p.to_path_buf()));
 }
 
 fn form_close(app: &mut Mb3d, ui: &mut Ui) {
@@ -2872,6 +2983,11 @@ fn form_close(app: &mut Mb3d, ui: &mut Ui) {
     super::swarm_form::stop_worker(app, true);
     app.make_scene(ui);
     crate::appdirs::store_history(&app.scene, &stem(&app.title));
+    // (the settings of the earlier version stay as they came, for the
+    // next start)
+    if app.main.settings_came {
+        return;
+    }
     let f = ui.f(F);
     let (w, h) = f.outer_size(&ui.theme);
     let (l, tp) = (f.left, f.top);
@@ -2913,13 +3029,62 @@ fn button2_click(app: &mut Mb3d, ui: &mut Ui) {
     app.make_scene(ui);
     let title = stem(&app.title);
     app.main.history_file = crate::appdirs::store_history(&app.scene, &title);
+    let at = app.main.history_file.clone();
+    super::scene_log::calculated(app, at.as_deref());
     history_kept(app);
     calc_mand(app, ui, true);
 }
 
+/// One step back (the undo button's left click) or forward (its right
+/// click) through the parameters of the calculations.
+fn undo_step(app: &mut Mb3d, ui: &mut Ui, back: bool) {
+    let n = app.main.undo.len();
+    if back && app.main.undo_pos > 1 {
+        app.main.undo_pos -= 1;
+    } else if !back && app.main.undo_pos < n {
+        app.main.undo_pos += 1;
+    } else {
+        return;
+    }
+    if let Some((s, title)) = app.main.undo.get(app.main.undo_pos.saturating_sub(1)).cloned() {
+        app.scene = s;
+        // the window title of the step too (SetM3DUndo, Undo.pas:50)
+        app.title = title;
+        set_caption(app, ui);
+        app.scene_to_forms(ui);
+        paras_changed(app, ui);
+        all_presets_up(ui);
+    }
+}
+
+/// A key of the Hotkeys window for this window's buttons (not in MB3D),
+/// pressed in this window: `action` as in hotkeys.rs. False when the
+/// button cannot be used now (disabled, hidden), or for undo and redo while
+/// a text field has the keyboard (Ctrl+Z there is the field's): the key
+/// then goes on as before.
+pub fn hotkey_action(app: &mut Mb3d, ui: &mut Ui, action: &str) -> bool {
+    let typing = ui.focused(F).is_some_and(|n| matches!(ui.c(F, &n).kind, crate::vcl::control::Kind::Edit | crate::vcl::control::Kind::Memo));
+    let button = match action {
+        "open" => "Button5",
+        "savem3p" => "Button4",
+        "savepic" => "Button3",
+        "calc" => "Button2",
+        "undo" | "redo" if !typing => "SpeedButton9",
+        _ => return false,
+    };
+    if !ui.enabled(F, button) || !ui.visible(F, button) {
+        return false;
+    }
+    match action {
+        "undo" | "redo" => undo_step(app, ui, action == "undo"),
+        _ => event(app, ui, &Event { form: F.to_string(), sender: button.to_string(), handler: format!("{button}Click"), ev: Ev::Click }),
+    }
+    true
+}
+
 /// The Stop button: the running calculation ends.
 fn stop_calc(app: &mut Mb3d, ui: &mut Ui) {
-    let anim = app.anim.job.lock().unwrap().running;
+    let anim = app.anim.job.locked().running;
     app.anim.stop.store(true, std::sync::atomic::Ordering::SeqCst);
     app.eng.stop();
     super::voxel_form::stop(app);
@@ -2943,7 +3108,7 @@ fn stop_calc(app: &mut Mb3d, ui: &mut Ui) {
     if anim {
         ui.set_caption("AnimationForm", "Button2", &tr("@MB:StartRenderingAnimationImages"));
     }
-    app.message(ui, &if anim { tr("@MB:AnimationRenderingStopped") } else { tr("@MB:CalculationStopped") });
+    app.notify(ui, &if anim { tr("@MB:AnimationRenderingStopped") } else { tr("@MB:CalculationStopped") });
 }
 
 fn speed_button3_click(app: &mut Mb3d, ui: &mut Ui, sender: &str) {
@@ -3141,7 +3306,7 @@ fn image_mouse_down(app: &mut Mb3d, ui: &mut Ui, ev: &Ev) {
                     page_control1_change(app, ui);
                     paras_changed(app, ui);
                 } else {
-                    app.message(ui, &tr("@MB:NoObjectAtThisPoint"));
+                    app.notify(ui, &tr("@MB:NoObjectAtThisPoint"));
                 }
             }
             _ => {
@@ -3295,7 +3460,7 @@ fn text_pars_load_success(app: &mut Mb3d, ui: &mut Ui) {
 
 fn save_pic_dialog(app: &mut Mb3d, ui: &mut Ui, what: &str) {
     if what != "jpgp" && what != "zbuf" && app.main.rgb.is_none() {
-        app.message(ui, &tr("@MB:CalculateTheImageFirst"));
+        app.notify(ui, &tr("@MB:CalculateTheImageFirst"));
         return;
     }
     let (filter, ext) = match what {
@@ -3325,35 +3490,105 @@ fn save_pic_dialog(app: &mut Mb3d, ui: &mut Ui, what: &str) {
 }
 
 /// The image as saved: reduced by the viewing scale (MB3D saves Image1).
-fn saved_image(app: &Mb3d) -> Option<(Vec<u8>, usize, usize)> {
+pub fn saved_image(app: &Mb3d) -> Option<(Vec<u8>, usize, usize)> {
     let (rgb, w, h) = app.main.rgb.clone()?;
     let s = app.main.image_scale.max(1) as usize;
     Some(if s > 1 { crate::render::downsample(&rgb, w, h, s) } else { ((*rgb).clone(), w, h) })
 }
 
-fn save_image(app: &mut Mb3d, ui: &mut Ui, path: &std::path::Path) -> bool {
-    let Some((rgb, w, h)) = saved_image(app) else { return false };
+/// The "text parameters in the picture" comment (`SavePNG`): the scene as
+/// MB3D text, when the box is ticked.  Read on the interface's thread, so
+/// the background save does not touch the forms.
+fn png_comment(app: &Mb3d, ui: &Ui) -> Option<String> {
+    if !ui.checked(F, "CheckBox13") {
+        return None;
+    }
+    let sc = app.eng.base().map(|b| b.scene.clone()).unwrap_or_else(|| app.scene.clone());
+    Some(crate::m3p::raw_to_text(&crate::m3p::write(&sc), ui.f(F).caption()))
+}
+
+/// Produces the bytes of the picture file (run on the background thread).
+type SaveEnc = Box<dyn FnOnce() -> Result<Vec<u8>, String> + Send>;
+
+/// The buttons that start a calculation or another save, greyed while a
+/// save runs so a second one cannot begin before it ends.
+const SAVE_LOCK: [&str; 6] = ["Button2", "Button3", "Button1", "Button6", "Button5", "StereoPairSaveButton"];
+
+/// Encodes and writes the picture on a background thread, so the interface
+/// stays live while it is written — MB3D's save did not block it, and a
+/// 16 bit or OpenEXR save of a big picture takes seconds.  The thread drops
+/// the "Saved …" message (`ok`), or the error, into [`State::save_slot`] and
+/// wakes the event loop; [`save_done`] (from [`idle`]) then shows it.
+fn spawn_save(app: &mut Mb3d, ui: &mut Ui, path: &std::path::Path, ok: String, enc: SaveEnc) {
+    if app.main.saving {
+        return;
+    }
+    let slot = app.main.save_slot.clone();
+    let waker = ui.waker();
+    let p = path.to_path_buf();
+    app.main.saving = true;
+    app.main.save_after = Some(p.clone());
+    for b in SAVE_LOCK {
+        ui.set_enabled(F, b, false);
+    }
+    ui.cm(F, "Image1").cursor = "crHourGlass".into();
+    app.message(ui, &format!("{} {}", tr("@MB:Saving"), p.display()));
+    std::thread::spawn(move || {
+        let res = enc().and_then(|data| std::fs::write(&p, data).map_err(|e| format!("{}: {e}", p.display())));
+        *slot.locked() = Some(res.map(|()| ok));
+        super::util::wake(&waker);
+    });
+}
+
+/// A background save finished (its result is waiting in [`State::save_slot`]):
+/// its message, the buttons back, the window named after the file as a
+/// foreground save did (`SetSaveDialogNames`).  A no-op until it is done.
+pub fn save_done(app: &mut Mb3d, ui: &mut Ui) {
+    let Some(res) = app.main.save_slot.locked().take() else { return };
+    app.main.saving = false;
+    for b in SAVE_LOCK {
+        ui.set_enabled(F, b, true);
+    }
+    set_image_cursor(app, ui);
+    let path = app.main.save_after.take();
+    match res {
+        Ok(m) => {
+            app.message(ui, &m);
+            if let Some(p) = path {
+                set_save_names(app, ui, &p);
+            }
+        }
+        Err(e) => app.notify(ui, &e),
+    }
+}
+
+fn save_image(app: &mut Mb3d, ui: &mut Ui, path: &std::path::Path) {
+    let Some((rgb, w, h)) = saved_image(app) else { return };
     let ext = path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
-    let res: Result<(), String> = match ext.as_str() {
+    let ok = trf("@MB:Saved2", &[&path.display()]);
+    let enc: SaveEnc = match ext.as_str() {
         "jpg" | "jpeg" => {
             let q = pti(&t(ui, "Edit26")).clamp(1, 100) as u8;
             // a spherical panorama: a 360 photo (Photo Sphere XMP)
             let sc = app.eng.base().map(|b| b.scene.clone()).unwrap_or_else(|| app.scene.clone());
-            std::fs::write(path, crate::vr::encode_jpeg_for(&sc, w, h, &rgb, q)).map_err(|e| e.to_string())
+            Box::new(move || Ok(crate::vr::encode_jpeg_for(&sc, w, h, &rgb, q)))
         }
-        "bmp" => std::fs::write(path, crate::frames::encode_bmp(w, h, &rgb)).map_err(|e| e.to_string()),
+        "bmp" => Box::new(move || Ok(crate::frames::encode_bmp(w, h, &rgb))),
         _ => {
-            // "png par": the text parameters as the PNG comment (SavePNG)
-            let mut data = crate::png::encode_rgb(w, h, &rgb);
-            if ui.checked(F, "CheckBox13") {
-                let sc = app.eng.base().map(|b| b.scene.clone()).unwrap_or_else(|| app.scene.clone());
-                let text = crate::m3p::raw_to_text(&crate::m3p::write(&sc), ui.f(F).caption());
-                data = crate::png::with_text(data, "Comment", &text);
-            }
-            std::fs::write(path, data).map_err(|e| e.to_string())
+            // "png par": the text parameters as the PNG comment (SavePNG);
+            // a spherical panorama: the tags of a 360 photo
+            let text = png_comment(app, ui);
+            let sc = app.eng.base().map(|b| b.scene.clone()).unwrap_or_else(|| app.scene.clone());
+            Box::new(move || {
+                let mut data = crate::vr::encode_png_for(&sc, w, h, &rgb);
+                if let Some(t) = text {
+                    data = crate::png::with_text(data, "Comment", &t);
+                }
+                Ok(data)
+            })
         }
     };
-    saved(app, ui, res.map(|()| trf("@MB:Saved2", &[&path.display()])), path)
+    spawn_save(app, ui, path, ok, enc);
 }
 
 /// The message of a file saved (true) or not.
@@ -3364,7 +3599,7 @@ fn saved(app: &Mb3d, ui: &mut Ui, res: Result<String, String>, path: &std::path:
             true
         }
         Err(e) => {
-            app.message(ui, &format!("{}: {e}", path.display()));
+            app.notify(ui, &format!("{}: {e}", path.display()));
             false
         }
     }
@@ -3372,58 +3607,101 @@ fn saved(app: &Mb3d, ui: &mut Ui, res: Result<String, String>, path: &std::path:
 
 /// "PNG 16 bit colour": the picture painted again from the kept G-buffer
 /// with the colours as calculated (before the rounding to 8 bit), reduced
-/// by the viewing scale as the 8 bit picture.
-fn save_image16(app: &mut Mb3d, ui: &mut Ui, path: &std::path::Path) -> bool {
-    let Some(b) = app.eng.base() else {
-        app.message(ui, &tr("@MB:CalculateTheImageFirst"));
-        return false;
-    };
-    let rgb = crate::render::paint16(&b.scene, &b.params, &b.post);
-    let s = app.main.image_scale.max(1) as usize;
-    let (rgb, w, h) = if s > 1 { crate::render::downsample(&rgb, b.w, b.h, s) } else { (rgb, b.w, b.h) };
-    let mut data = crate::png::encode_rgb16(w, h, &rgb);
-    if ui.checked(F, "CheckBox13") {
-        let text = crate::m3p::raw_to_text(&crate::m3p::write(&b.scene), ui.f(F).caption());
-        data = crate::png::with_text(data, "Comment", &text);
+/// by the viewing scale as the 8 bit picture. A stereo preview uses both
+/// retained eye buffers and is composed in its displayed layout.
+fn save_image16(app: &mut Mb3d, ui: &mut Ui, path: &std::path::Path) {
+    let base = app.eng.base();
+    let stereo = app.eng.stereo_base();
+    if base.is_none() && stereo.is_none() {
+        app.notify(ui, &tr("@MB:CalculateTheImageFirst"));
+        return;
     }
-    let res = std::fs::write(path, data).map(|()| trf("@MB:Saved16BitColour", &[&path.display()])).map_err(|e| e.to_string());
-    saved(app, ui, res, path)
+    let s = app.main.image_scale.max(1) as usize;
+    let current = app.scene.clone();
+    let text = png_comment(app, ui);
+    let ok = trf("@MB:Saved16BitColour", &[&path.display()]);
+    let enc: SaveEnc = Box::new(move || {
+        let (rgb, w, h, scene) = if let Some(b) = base {
+            (crate::render::paint16(&b.scene, &b.params, &b.post), b.w, b.h, b.scene.clone())
+        } else {
+            let b = stereo.expect("a retained picture was checked above");
+            let scene = b.scene().clone();
+            let (rgb, w, h) = b.paint16(&current);
+            (rgb, w, h, scene)
+        };
+        let (rgb, w, h) = if s > 1 { crate::render::downsample(&rgb, w, h, s) } else { (rgb, w, h) };
+        let mut data = crate::png::encode_rgb16(w, h, &rgb);
+        if crate::vr::is_pano(&scene, w, h) {
+            data = crate::vr::png_with_pano(data, w, h);
+        }
+        if let Some(t) = text {
+            data = crate::png::with_text(data, "Comment", &t);
+        }
+        Ok(data)
+    });
+    spawn_save(app, ui, path, ok, enc);
+}
+
+/// Shows a main-window log message briefly over the picture as well.
+pub fn toast(ui: &mut Ui, text: &str) {
+    if text.trim().is_empty() {
+        return;
+    }
+    position_toast(ui);
+    ui.set_caption(F, "ToastLabel", text);
+    ui.set_visible(F, "ToastPanel", true);
+    ui.set_enabled(F, "ToastTimer", true);
+    ui.reset_timer(F, "ToastTimer");
+}
+
+fn position_toast(ui: &mut Ui) {
+    let area = ui.c(F, "Panel5").width;
+    let width = 420.min((area - 24).max(160));
+    let left = ((area - width) / 2).max(0);
+    ui.cm(F, "ToastPanel").set_bounds(left, 84, width, 44);
+    ui.cm(F, "ToastLabel").set_bounds(10, 5, width - 20, 34);
 }
 
 /// "OpenEXR": the colours in floating point (not clipped above white) with
 /// the opacity, depth and normal layers ([`crate::exr`]), reduced by the
 /// viewing scale.
-fn save_exr(app: &mut Mb3d, ui: &mut Ui, path: &std::path::Path) -> bool {
+fn save_exr(app: &mut Mb3d, ui: &mut Ui, path: &std::path::Path) {
     let Some(b) = app.eng.base() else {
-        app.message(ui, &tr("@MB:CalculateTheImageFirst"));
-        return false;
+        app.notify(ui, &tr("@MB:CalculateTheImageFirst"));
+        return;
     };
     let s = app.main.image_scale.max(1) as usize;
-    let l = crate::exr::layers(&b.scene, &b.params, &b.post, b.w, b.h, s);
-    let res = std::fs::write(path, crate::exr::encode(&l)).map(|()| trf("@MB:SavedOpenEXRFloatingPointColoursAnd", &[&path.display()])).map_err(|e| e.to_string());
-    saved(app, ui, res, path)
+    let ok = trf("@MB:SavedOpenEXRFloatingPointColoursAnd", &[&path.display()]);
+    let enc: SaveEnc = Box::new(move || {
+        let l = crate::exr::layers(&b.scene, &b.params, &b.post, b.w, b.h, s);
+        Ok(crate::exr::encode(&l))
+    });
+    spawn_save(app, ui, path, ok, enc);
 }
 
 /// "PNG transparent background": the shown picture as RGBA, the background
 /// transparent ([`crate::frames::rgba_of`]), reduced by the viewing scale.
-fn save_transparent(app: &mut Mb3d, ui: &mut Ui, path: &std::path::Path) -> bool {
+fn save_transparent(app: &mut Mb3d, ui: &mut Ui, path: &std::path::Path) {
     let (Some((rgb, w, h)), Some(b)) = (app.main.rgb.clone(), app.eng.base()) else {
-        app.message(ui, &tr("@MB:CalculateTheImageFirst"));
-        return false;
+        app.notify(ui, &tr("@MB:CalculateTheImageFirst"));
+        return;
     };
     if b.post.len() != w * h {
-        app.message(ui, &tr("@MB:ThePictureDoesNotMatchIts"));
-        return false;
+        app.notify(ui, &tr("@MB:ThePictureDoesNotMatchIts"));
+        return;
     }
     let s = app.main.image_scale.max(1) as usize;
-    let (rgba, ow, oh) = crate::frames::rgba_of(&rgb, &b.post, w, h, s);
-    let mut data = crate::png::encode_rgba(ow, oh, &rgba);
-    if ui.checked(F, "CheckBox13") {
-        let text = crate::m3p::raw_to_text(&crate::m3p::write(&b.scene), ui.f(F).caption());
-        data = crate::png::with_text(data, "Comment", &text);
-    }
-    let res = std::fs::write(path, data).map(|()| trf("@MB:SavedTransparentBackground", &[&path.display()])).map_err(|e| e.to_string());
-    saved(app, ui, res, path)
+    let text = png_comment(app, ui);
+    let ok = trf("@MB:SavedTransparentBackground", &[&path.display()]);
+    let enc: SaveEnc = Box::new(move || {
+        let (rgba, ow, oh) = crate::frames::rgba_of(&rgb, &b.post, w, h, s);
+        let mut data = crate::png::encode_rgba(ow, oh, &rgba);
+        if let Some(t) = text {
+            data = crate::png::with_text(data, "Comment", &t);
+        }
+        Ok(data)
+    });
+    spawn_save(app, ui, path, ok, enc);
 }
 
 /// "Save Z-buffer" (`SaveZBuf`, FileHandling.pas:1331): `kind` 1 a Windows
@@ -3432,7 +3710,7 @@ fn save_transparent(app: &mut Mb3d, ui: &mut Ui, path: &std::path::Path) -> bool
 /// offset, scale and inversion of the Z-buffer 16 bit window (`MakeZbufPGM`).
 fn save_zbuf(app: &mut Mb3d, ui: &mut Ui, path: &std::path::Path, kind: usize) {
     let Some(b) = app.eng.base() else {
-        app.message(ui, &tr("@MB:CalculateTheImageFirst"));
+        app.notify(ui, &tr("@MB:CalculateTheImageFirst"));
         return;
     };
     let res = if kind == 3 {
@@ -3456,7 +3734,7 @@ fn save_zbuf(app: &mut Mb3d, ui: &mut Ui, path: &std::path::Path, kind: usize) {
     };
     match res {
         Ok(p) => app.message(ui, &trf("@MB:Saved2", &[&p.display()])),
-        Err(e) => app.message(ui, &format!("{}: {e}", path.display())),
+        Err(e) => app.notify(ui, &format!("{}: {e}", path.display())),
     }
 }
 
@@ -3510,7 +3788,9 @@ pub fn save_m3i_with(app: &mut Mb3d, ui: &mut Ui, path: &std::path::Path, with_i
 }
 
 /// The folder the file dialog `key` of this window opens in: where it was
-/// last in this session, else the folder of the Ini-dirs window.
+/// last in this session, else the folder of the Ini-dirs window (the
+/// dialog itself opens where it was left before that, also from an earlier
+/// session: `Ui::dialog_dirs`).
 fn dlg_dir(app: &Mb3d, key: &str, ini_dir: usize) -> PathBuf {
     app.main.last_dirs.get(key).cloned().filter(|d| d.is_dir()).unwrap_or_else(|| app.ini.dir(ini_dir))
 }
@@ -3520,6 +3800,90 @@ fn dlg_used(app: &mut Mb3d, key: &str, p: &std::path::Path) {
     if let Some(d) = p.parent().filter(|d| !d.as_os_str().is_empty()) {
         app.main.last_dirs.insert(key.to_string(), d.to_path_buf());
     }
+}
+
+/// The file dialog of the Save and Load buttons of the Position and Rotation
+/// panels (not in MB3D; the idea is Geoffrey N. Barnes's).
+fn camera_file_dialog(app: &mut Mb3d, ui: &mut Ui, handler: &str) {
+    let position = handler.ends_with("PositionClick");
+    let (label, ext) = if position { ("@MB:M3DPositionM3xyz", "m3xyz") } else { ("@MB:M3DRotationM3r", "m3r") };
+    let o = crate::vcl::dialogs::FileOptions {
+        filter: format!("{}|*.{ext}", tr(label)),
+        default_ext: ext.into(),
+        initial_dir: Some(dlg_dir(app, ext, super::ini::DIR_M3P)),
+        file_name: stem(&app.title),
+        ..Default::default()
+    };
+    let tag = if position { "xyz" } else { "rot" };
+    if handler.starts_with("Save") {
+        ui.save_dialog(&format!("main:save{tag}"), &o);
+    } else {
+        ui.open_dialog(&format!("main:load{tag}"), &o);
+    }
+}
+
+/// Saves the panel's values, or brings a file's values into the scene and
+/// leaves the rest of it alone. A load is one step of the undo button.
+fn camera_file_chosen(app: &mut Mb3d, ui: &mut Ui, what: &str, p: &std::path::Path) {
+    use crate::camera_file as cf;
+    let position = what.ends_with("xyz");
+    let ext = if position { "m3xyz" } else { "m3r" };
+    dlg_used(app, ext, p);
+    // what the windows show now, also values typed since the last calculation
+    app.make_scene(ui);
+    if what.starts_with("save") {
+        let sc = &app.scene;
+        let text = if position {
+            cf::position_text(&cf::Position { mid: sc.mid, z_start: sc.z_start, z_end: sc.z_end, zoom: sc.zoom })
+        } else {
+            cf::rotation_text(&sc.vgrads)
+        };
+        let p = p.with_extension(ext);
+        match crate::m3p::write_file(&p, text.as_bytes()) {
+            Ok(()) => app.message(ui, &trf("@MB:Saved2", &[&p.display()])),
+            Err(e) => app.notify(ui, &format!("{}: {e}", p.display())),
+        }
+        return;
+    }
+    let text = match cf::read_text(p) {
+        Ok(t) => t.unwrap_or_default(),
+        Err(e) => {
+            app.notify(ui, &format!("{}: {e}", p.display()));
+            return;
+        }
+    };
+    let wrong = if position { "@MB:IsNotAPositionFile" } else { "@MB:IsNotARotationFile" };
+    let before = app.scene.clone();
+    if position {
+        let Some(v) = cf::parse_position(&text) else {
+            app.message(ui, &trf(wrong, &[&p.display()]));
+            return;
+        };
+        let sc = &mut app.scene;
+        (sc.mid, sc.z_start, sc.z_end, sc.zoom) = (v.mid, v.z_start, v.z_end, v.zoom);
+        set(ui, "Edit9", &fts(v.mid[0]));
+        set(ui, "Edit10", &fts(v.mid[1]));
+        set(ui, "Edit17", &fts(v.mid[2]));
+        set(ui, "Edit1", &fts(v.z_start));
+        set(ui, "Edit3", &fts(v.z_end));
+        set(ui, "Edit5", &fts(v.zoom));
+    } else {
+        let Some(m) = cf::parse_rotation(&text) else {
+            app.message(ui, &trf(wrong, &[&p.display()]));
+            return;
+        };
+        app.scene.vgrads = m;
+        set_euler_edits(app, ui);
+    }
+    // both states: the undo button steps back to the one before the load
+    let after = std::mem::replace(&mut app.scene, before);
+    store_undo(app);
+    app.scene = after;
+    store_undo(app);
+    if !app.main.calculating {
+        ui.set_enabled(F, "SpeedButton9", app.main.undo.len() > 1);
+    }
+    paras_changed(app, ui);
 }
 
 /// `SetSaveDialogNames` (FileHandling.pas:457): the window's title, and
@@ -3578,12 +3942,40 @@ pub fn open_file(app: &mut Mb3d, ui: &mut Ui, p: &std::path::Path) {
             }
             show_image(app, ui);
         }
-        Err(e) => app.message(ui, &e),
+        Err(e) => {
+            app.notify(ui, &e);
+            // a formula that is not installed: what to do, in words
+            if let Some(ex) = super::explain::missing_formula(&e) {
+                show_explained(app, ui, ex);
+            }
+        }
     }
+}
+
+/// An error explained in words ([`super::explain`]): a message box, with
+/// the button of its fix when the program can apply one.
+pub fn show_explained(app: &mut Mb3d, ui: &mut Ui, ex: super::explain::Explained) {
+    app.main.explain_fix = ex.fix;
+    let buttons = match ex.fix {
+        Some(super::explain::Fix::DeComb { .. }) => vec![(MR_YES, tr("@MB:SetUpDECombination")), (MR_CANCEL, tr("@MB:Cancel"))],
+        None => vec![(MR_OK, tr("@MB:OK"))],
+    };
+    ui.message_box_with("main:explained", &ex.caption, &ex.text, &buttons);
 }
 
 pub fn dialog(app: &mut Mb3d, ui: &mut Ui, what: &str, r: &DialogResult) {
     match (what, r) {
+        ("explained", DialogResult::Button(b)) => {
+            let fix = app.main.explain_fix.take();
+            if let (true, Some(fix)) = (*b == MR_YES, fix) {
+                // the fix into the scene and the windows, then calculate again
+                app.make_scene(ui);
+                super::explain::apply_fix(&mut app.scene, fix);
+                app.scene_to_forms(ui);
+                button2_click(app, ui);
+            }
+            return;
+        }
         ("memory", DialogResult::Button(b)) => {
             if !std::mem::take(&mut app.main.memory_ask) {
                 return;
@@ -3592,6 +3984,55 @@ pub fn dialog(app: &mut Mb3d, ui: &mut Ui, what: &str, r: &DialogResult) {
                 calc_mand_go(app, ui, true);
             } else {
                 app.main.auto_m3i = None;
+            }
+        }
+        ("earlier", DialogResult::Button(b)) => {
+            let Some(e) = app.main.earlier_ask.take() else { return };
+            match *b {
+                MR_YES => bring_over(app, ui, e),
+                MR_IGNORE => choose_earlier(app, ui),
+                _ => crate::earlier::note(&crate::appdirs::app_folder(), &e, false),
+            }
+        }
+        ("firststart", DialogResult::Button(b)) => {
+            if *b == MR_YES {
+                choose_earlier(app, ui);
+            } else {
+                crate::earlier::note_first(&crate::appdirs::app_folder());
+            }
+        }
+        // the folder of an earlier copy, chosen by the user
+        ("earlierdir", DialogResult::File(Some(p))) => match crate::earlier::chosen(&crate::appdirs::app_folder(), p) {
+            Ok(e) => {
+                ui.message_box_with(
+                    "main:earlierok",
+                    &tr("@MB:YourFilesFromTheEarlierVersion"),
+                    &trf("@MB:BringOverFromTheFolder", &[&e.dir.display()]),
+                    &[(MR_YES, tr("@MB:BringThemOver")), (MR_CANCEL, tr("@MB:Cancel"))],
+                );
+                app.main.earlier_ask = Some(e);
+            }
+            Err(why) => {
+                let text = match why {
+                    crate::earlier::NotACopy::Own => tr("@MB:ThatIsThisCopysOwnFolder"),
+                    crate::earlier::NotACopy::Nothing => trf("@MB:NoCopyOfMb3dRsInTheFolder", &[&p.display()]),
+                };
+                ui.message_box_with(
+                    "main:earlierretry",
+                    &tr("@MB:YourFilesFromTheEarlierVersion"),
+                    &text,
+                    &[(MR_YES, tr("@MB:ChooseAnotherFolder")), (MR_CANCEL, tr("@MB:Cancel"))],
+                );
+            }
+        },
+        ("earlierretry", DialogResult::Button(b)) => {
+            if *b == MR_YES {
+                choose_earlier(app, ui);
+            }
+        }
+        ("earlierok", DialogResult::Button(b)) => {
+            if let (MR_YES, Some(e)) = (*b, app.main.earlier_ask.take()) {
+                bring_over(app, ui, e);
             }
         }
         ("resume", DialogResult::Button(b)) => {
@@ -3620,16 +4061,17 @@ pub fn dialog(app: &mut Mb3d, ui: &mut Ui, what: &str, r: &DialogResult) {
             app.main.ground_water_color = super::util::rgb_of(*c);
             ground_swatch(app, ui);
         }
+        ("savexyz" | "saverot" | "loadxyz" | "loadrot", DialogResult::File(Some(p))) => camera_file_chosen(app, ui, what, p),
         ("savem3p", DialogResult::File(Some(p))) => {
             dlg_used(app, what, p);
             app.make_scene(ui);
             let p = p.with_extension("m3p");
-            match std::fs::write(&p, crate::m3p::write(&app.scene)) {
+            match crate::m3p::write_file(&p, &crate::m3p::write(&app.scene)) {
                 Ok(()) => {
                     set_save_names(app, ui, &p);
                     app.message(ui, &trf("@MB:Saved2", &[&p.display()]));
                 }
-                Err(e) => app.message(ui, &format!("{}: {e}", p.display())),
+                Err(e) => app.notify(ui, &format!("{}: {e}", p.display())),
             }
         }
         ("savem3i", DialogResult::File(Some(p))) => {
@@ -3656,8 +4098,11 @@ pub fn dialog(app: &mut Mb3d, ui: &mut Ui, what: &str, r: &DialogResult) {
             if what == "savepng" {
                 store_png_type(app, ui.filter_index);
             }
+            // the picture is written on a background thread; the window
+            // takes its name when it is done (SetSaveDialogNames,
+            // Mand.pas:3787, in save_done)
             let png = p.extension().is_some_and(|e| e.eq_ignore_ascii_case("png"));
-            let ok = if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("exr")) {
+            if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("exr")) {
                 save_exr(app, ui, p)
             } else if what == "savepng" && ui.filter_index == 2 && png {
                 save_image16(app, ui, p)
@@ -3665,19 +4110,18 @@ pub fn dialog(app: &mut Mb3d, ui: &mut Ui, what: &str, r: &DialogResult) {
                 save_transparent(app, ui, p)
             } else {
                 save_image(app, ui, p)
-            };
-            // the window takes the picture's name (SetSaveDialogNames, Mand.pas:3787)
-            if ok {
-                set_save_names(app, ui, p);
             }
         }
         ("savejpgp", DialogResult::File(Some(p))) => {
             dlg_used(app, what, p);
             app.make_scene(ui);
-            let _ = std::fs::write(p.with_extension("m3p"), crate::m3p::write(&app.scene));
-            if save_image(app, ui, p) {
-                set_save_names(app, ui, p);
+            let m3p = p.with_extension("m3p");
+            if let Err(e) = crate::m3p::write_file(&m3p, &crate::m3p::write(&app.scene)) {
+                app.notify(ui, &format!("{}: {e}", m3p.display()));
             }
+            // (the picture follows on a background thread; the window takes
+            // its name when it is done, in save_done)
+            save_image(app, ui, p);
         }
         ("savezbuf", DialogResult::File(Some(p))) => {
             dlg_used(app, what, p);

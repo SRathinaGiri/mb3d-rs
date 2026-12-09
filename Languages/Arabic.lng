@@ -31,6 +31,14 @@ font = Arabic.ttf
 [Labels]
 A360DegreeAnimationForVR=تحريك بزاوية 360 درجة لنظارات الواقع الافتراضي: كل إطار بانوراما كروية عرضها ضعف ارتفاعها؛ مع 'تصيير تحريك مجسم' يضع الفيديو العينين إحداهما فوق الأخرى، ويعلّم أمر ffmpeg ملف MP4 لمشغلات الواقع الافتراضي
 ;A 360 degree animation for VR headsets: every frame a spherical panorama, twice as wide as high; with 'Render stereo animation' the video has the eyes one above the other, and the ffmpeg command marks the MP4 for VR players
+A3DEscapeTimeFormulaWith=صيغة ثلاثية الأبعاد بزمن الهروب مع تقدير مسافة عددي: الشكل يعمل وحده ويتركّب مع غيره؛ أبطأ من التقدير التحليلي.
+;A 3D escape-time formula with a numerical distance estimate: the shape works alone and combines with others; slower than analytic DE.
+A3DEscapeTimeFormulaWith2=صيغة ثلاثية الأبعاد بزمن الهروب مع تقدير مسافة تحليلي: سريعة ومتينة؛ صيغة أولى جيدة.
+;A 3D escape-time formula with an analytic distance estimate: fast and robust; a good first formula.
+A4DFormulaTheFourthCoordinate=صيغة رباعية الأبعاد: يعمل الإحداثي الرابع ودوران 4D في نافذة الصيغ؛ تقدير مسافة عددي، لذا هي بطيئة.
+;A 4D formula: the fourth coordinate and the 4D rotation of the Formulas window apply; numerical DE, so it is slow.
+A4DFormulaWithAnAnalytic=صيغة رباعية الأبعاد مع تقدير مسافة تحليلي: يعمل دوران 4D، وتُرسم بسرعة.
+;A 4D formula with an analytic distance estimate: the 4D rotation applies, and it renders fast.
 A4dQuaternionFormulaOneIteration=صيغة كواترنيون رباعية الأبعاد (4d)، تكرار واحد:\n\nx' = x*x - y*y - z*z - w*w + Cx\ny' = 2*(y*x + z*w) + Cy\nz' = 2*(z*x + YW_multiplier*y*w) + Cz\nw' = 2*(w*x + y*z) + W_add + Cw
 ;A 4d quaternion formula, one iteration:\n\nx' = x*x - y*y - z*z - w*w + Cx\ny' = 2*(y*x + z*w) + Cy\nz' = 2*(z*x + YW_multiplier*y*w) + Cz\nw' = 2*(w*x + y*z) + W_add + Cw
 ABulbFormulaAsSuggestedBy=صيغة بصلة (bulb) اقترحها Aexion:\nhttp://www.fractalforums.com/the-3d-mandelbulb/iterating-c/\n\nتمت إضافة خيارين لتدوير الثابت بالقوة حسب المسافة بين المتجهين الحاليين Z وC (Cond Phi=1)،\nوخيارات الوضع (Mode) التالية:\n(بتات قيمة الوضع)\nBit1: عكس مركّبات atan لـ theta\nBit2: عكس مركّبات atan لـ phi\nBit3: عكس theta وphi\nBit4: عكس CyCz عند حساب الزاوية\nBit5: ضرب powerC في المسافة بين المتجهين Z وC
@@ -39,6 +47,12 @@ ACalculationIsRunningStopIt=يجري حساب الآن: أوقفه أولًا.
 ;A calculation is running: stop it first.
 ACoarseRayPerBlockOf=شعاع خشن لكل كتلة من 16 بكسلًا ثم من 4 يتقدّم مع طرح اتساع الكتلة من تقدير المسافة، ويبدأ تقدّم كل بكسل من عمقه. أسرع حتى 60 % عبر الفضاء المفتوح؛ قد تُفقد الأجزاء الرقيقة حيث يكون التقدير بعيدًا عن الصواب.
 ;A coarse ray per block of 16, then of 4 pixels marches with the block's spread taken off the distance estimate, and every pixel's march starts at its depth. Up to 60 % faster through open space; thin parts can be lost where the estimate is far off.
+AConstantAddedEachIterationIt=ثابت يُضاف في كل تكرار؛ يحرّك الشكل ويكسر تناظره
+;a constant added each iteration; it moves the shape and breaks its symmetry
+ADIFSShapeADistanceEstimated=شكل dIFS: مجسّم بتقدير مسافة (كرة، صندوق، أنبوب ...). ركّبه مع صيغ dIFS أخرى فقط؛ خلطه بصيغ زمن الهروب يعطي الخطأ 'formula option is not valid'.
+;A dIFS shape: a distance-estimated solid (sphere, box, tube ...). Combine it only with other dIFS formulas; mixing it with escape-time formulas gives the error 'formula option is not valid'.
+ADIFSTransformationItBendsRepeats=تحويل dIFS: يحني أشكال dIFS في الخانات التالية أو يكرّرها أو يقطعها.
+;A dIFS transformation: it bends, repeats or cuts the dIFS shapes in the slots after it.
 AFasterMethodThanBinsearchBut=طريقة أسرع من البحث الثنائي، لكنها قد تخفق إذا كانت قيم DE سيئة
 ;A faster method than binsearch, but can lead to failures if DE's are bad
 AFewSecondsLeft=بقيت ثوانٍ قليلة
@@ -61,10 +75,22 @@ AMultiplierThatDefinesTheMiximal=مُعامل ضرب يحدد الطول الأ�
 ;A multiplier that defines the miximal length of the hard shadow calculation,\nrelative to some image size parameters (default = 1).\nIncrease the value if shadows of far objects are missing.
 AOCalcTime=زمن حساب AO:
 ;AO calc time:
+APlanarOpticWithAField=بصريات مستوية بزاوية رؤية درجة واحدة: شبه متعامدة، بلا منظور في خريطة الارتفاع. أعد الحساب بعدها.
+;A planar optic with a field of view of 1 degree: nearly orthographic, no perspective in the height map. Calculate again afterwards.
+ARotationAppliedEachIterationIn=دوران يُطبَّق في كل تكرار، بالدرجات
+;a rotation applied each iteration, in degrees
 ASineIntegerPowerBulbWith=بصلة جيبية بقوة صحيحة مع طيّات قبلها، كما في الصندوق المذهل.
 ;A sine integer power bulb with foldings before, like in the amazing box.
+ASphereInversionOfTheSpace=انعكاس كروي للفضاء؛ مركزه ونصف قطره يحدّدان الجزء الذي يُقلب
+;a sphere inversion of the space; its centre and radius decide which part is turned inside out
+ASphericalPanoramaGetsTheEXIF=تحصل البانوراما الكروية على بيانات EXIF لكاميرا 360 (RICOH THETA S) إلى جانب وسوم Photo Sphere، فيعرضها Facebook صورةَ 360. لكل صورة 360 يحفظها البرنامج.
+;A spherical panorama gets the EXIF camera of a 360 camera (RICOH THETA S) besides the Photo Sphere tags, so Facebook shows it as a 360 photo. For every 360 picture the program saves.
 AStoppedOrInterruptedRenderKeeps=التصيير الموقوف أو المنقطع يحتفظ بما حسبه؛ و«احسب ثلاثي الأبعاد» للمعاملات نفسها يتابعه.
 ;A stopped or interrupted render keeps what it calculated; Calculate 3D of the same parameters continues it.
+ATransformationItChangesThePoint=تحويل: يغيّر النقطة فقط وليس له شكل خاص. استخدمه في خانة قبل الصيغ المشكِّلة أو بينها، لا وحده أبداً.
+;A transformation: it changes the point only and has no shape of its own. Use it in a slot before or between shaping formulas, never alone.
+ATransformationShowsNothingAlonePut=التحويل وحده لا يُظهر شيئاً: ضع شكلاً في الخانة 1 وهذا في الخانة 2، أو بالعكس.
+;A transformation shows nothing alone: put a shape in slot 1 and this in slot 2, or the other way round.
 ATransparentBackgroundNeedsPNGFrames=الخلفية الشفافة تحتاج إلى إطارات PNG: اختر PNG صيغةً للإخراج.
 ;A transparent background needs PNG frames: choose PNG as the output format.
 AVideoNeedsImagesChooseBMP=الفيديو يحتاج إلى صور: اختر BMP أو PNG أو JPG صيغةً للإخراج.
@@ -87,6 +113,8 @@ AboutHMinLeft=بقي نحو {} س {} د
 ;about {} h {} min left
 AboutMinLeft=بقي نحو {} د
 ;about {} min left
+AboutThisFormula=عن هذه الصيغة...
+;About this formula...
 AbsoluteAbsorptionAmountInsideTheMaterial=مقدار الامتصاص المطلق داخل المادة (التكبيرات العالية تحتاج إلى قيم كبيرة). لون الجسم الانتشاري يُستخدم للداخل أيضًا.
 ;Absolute absorption amount inside the material (high zooms need big values). The diffuse object color is also for inside.
 AbsoluteDistanceOfTheSmoothCombine=المسافة المطلقة لدوال الدمج الناعم،\nيمكنك استخدام الصيغة العلمية مثل 3e-5 للقيم الصغيرة.\nجرّب 1/zoom لتقترب من قيمة صالحة.
@@ -155,6 +183,8 @@ AllFiles=كل الملفات
 ;All files
 AllFilesParen=كل الملفات (*.*)
 ;All files (*.*)
+AllFormulas=كل الصيغ
+;All formulas
 AllKinds=كل الأنواع
 ;All kinds
 AllRealworldUnitsInMeter=كل وحدات العالم الحقيقي بالمتر.
@@ -181,6 +211,8 @@ AmbientLower=المحيط
 ;ambient
 AmbientOcclusion=الانسداد المحيطي
 ;ambient occlusion
+AmbientOcclusion16Bit=الحجب المحيطي (16 بت)
+;Ambient occlusion (16 bit)
 AmbientRaysDepth=عمق الأشعة المحيطية:
 ;Ambient rays depth:
 AmbientShadow=الظل المحيطي
@@ -195,6 +227,8 @@ Amount=المقدار:
 ;Amount:
 AnAIAssistantOnThisComputer=يستطيع مساعد ذكاء اصطناعي على هذا الحاسوب استخدام Mandelbulb 3D: اطلب منه بكلمات بسيطة، أو بالصوت، أن يصف صورك ويغيّرها ويصيّرها، أو أن يصنع تنويعات منها، أو أن يصيّر آخر ما عملت عليه. يبقى Mandelbulb 3D دون اتصال بالإنترنت: تطبيق المساعد يشغّله على هذا الحاسوب.
 ;An AI assistant on this computer can use Mandelbulb 3D: ask it in plain words, or by voice, to describe, change and render your pictures, to make variations or to render what you worked on last. Mandelbulb 3D stays offline: the assistant's app starts it on this computer.
+AnInterpolationHybridTheInterpolateTab=الهجين بالاستيفاء (تبويب "استيفاء" في نافذة الصيغ) يمزج صيغتين كسيريتين خطوة بخطوة؛ لا يمكن مزج صيغ dIFS. استخدم لها "بديل" أو "دمج DE".
+;An interpolation hybrid (the "Interpolate" tab of the Formula window) blends two fractal formulas step by step; dIFS formulas cannot be blended. Use "Alternate" or "DEcombinate" for them.
 AnUnfinishedCalculationOfThisPicture=احتُفظ بحساب غير مكتمل لهذه الصورة ({}).\n\nأتريد متابعته؟  «لا» يحسبها من جديد من البداية.
 ;An unfinished calculation of this picture was kept ({}).\n\nContinue it?  "No" calculates it again from the start.
 AnUnfinishedMonteCarloRenderOf=احتُفظ بتصيير Monte Carlo غير مكتمل لهذه المعاملات ({}).\n\nأتريد متابعته؟  «لا» يصيّرها من جديد من البداية.
@@ -219,6 +253,8 @@ Animation2=التحريك: {}
 ;Animation: {}
 AnimationCurves=منحنيات الحركة
 ;Animation curves
+AnimationFramesRendered=الرسوم المتحركة: تم إنشاء جميع الإطارات ({}).
+;Animation: all {} frames rendered.
 AnimationLower=التحريك
 ;animation
 AnimationMaker=صانع التحريك
@@ -245,6 +281,8 @@ AnimationVideoWritten=التحريك: كُتب الفيديو: {}
 ;Animation: video written: {}
 Animations=التحريكات
 ;Animations
+AnotherFolder=مجلد آخر…
+;Another folder…
 AntiAliasing=تنعيم الحواف:
 ;Anti aliasing:
 Antialiasing=تنعيم الحواف:
@@ -253,6 +291,8 @@ Aperture=فتحة العدسة:
 ;Aperture:
 Appearance=المظهر
 ;Appearance
+ApplyTheRecommendedSetting=تطبيق الإعداد الموصى به
+;Apply the recommended setting
 ApplyToImage=تطبيق على الصورة
 ;Apply to image
 ApplyYourChangedValuesBecauseEdits=طبّق القيم التي غيّرتها، فحقول التحرير للإخراج فقط
@@ -265,6 +305,8 @@ Around=حول:
 ;Around:
 AroundTheMiddleAnObject=حول المركز (جسم)
 ;Around the middle (an object)
+Artist=الفنان:
+;Artist:
 AsFullBackgroundSphere=كرةً خلفية كاملة:
 ;As full background sphere:
 Aspect=نسبة الأبعاد:
@@ -281,6 +323,8 @@ Author2=المؤلف
 ;Author
 Auto=تلقائي
 ;Auto
+AutoRecommended=تلقائي (موصى به)
+;Auto (recommended)
 AutoRenderAllFollowingTiles=تصيير كل البلاطات التالية تلقائيًا
 ;Auto render all following tiles
 AutoSavingTheM3cFile=حفظ ملف m3c تلقائيًا:
@@ -341,6 +385,10 @@ BatchProcessing=المعالجة الدفعية
 ;Batch processing
 BatchProcessingPictureOf=المعالجة الدفعية: الصورة {} من {}
 ;Batch processing: picture {} of {}
+Benchmark=اختبار الأداء...
+;Benchmark...
+Benchmark2=اختبار الأداء
+;Benchmark
 Between=بين:
 ;between:
 Big=كبير
@@ -381,12 +429,18 @@ Box=Box
 ;Box
 BoxSharpGoodAAGaussBit=Box: حاد، AA جيد\nGauss: ضبابي قليلًا، AA جيد جدًّا
 ;Box: sharp, good AA\nGauss: bit blurry, very good AA
+BringOverFromTheFolder=هل تريد نقل إعداداتك وملفاتك من النسخة الموجودة في المجلد "{}"؟\n\nتُنسخ إعداداتك، ويُنقل كل ما صنعته إلى هذه النسخة. تظل النسخة القديمة تعمل، لكن من دون ملفاتك؛ ويمكنك حذف مجلدها لاحقًا.
+;Bring over your settings and files from the copy in the folder "{}"?\n\nYour settings are copied, and everything you made moves into this copy. The old copy still starts, without your files; you can delete its folder later.
+BringThemOver=انقلها إلى هنا
+;Bring them over
 BringsTheWindowToTheFront=يُحضر النافذة إلى الأمام من أي نافذة، أو يغلق النافذة الحالية. انقر حقلًا واضغط المفاتيح؛ ومفتاح Backspace يزيل مفتاح الاختصار.
 ;Brings the window to the front from any window, or closes the current one. Click a field and press the keys; Backspace takes the hotkey away.
 Browse=استعراض...
 ;Browse...
 BuiltIn=مدمج
 ;built in
+BuiltInFormula=صيغة مضمّنة
+;Built-in formula
 BuiltWithoutIntelOpenImageDenoise=مبني دون Intel Open Image Denoise
 ;built without Intel Open Image Denoise
 BulbTracer2=Bulb Tracer2
@@ -397,6 +451,8 @@ BulbTracer2SettingsBtrace2=إعدادات BulbTracer2 (*.btrace2)
 ;BulbTracer2 settings (*.btrace2)
 By=بواسطة
 ;By
+By2={} بواسطة {}
+;{} by {}
 ByOfDone={} ({}، بواسطة {}): اكتمل {} من {} {}
 ;{} ({}, by {}): {} of {} {} done
 CPU=CPU
@@ -413,8 +469,14 @@ Calculate3D=احسب ثلاثي الأبعاد
 ;Calculate 3D
 Calculate3DAndTheBatchWindow=«احسب ثلاثي الأبعاد» ونافذة الدفعات مع السرب، في
 ;Calculate 3D and the Batch window with the swarm, in
+Calculate3DStop=حساب ثلاثي الأبعاد / إيقاف:
+;Calculate 3D / Stop:
 CalculateAFast8x8BlockyImage=حساب صورة سريعة بكتل 8x8 دون إضاءة صحيحة
 ;Calculate a fast 8x8 blocky image without proper lighting
+CalculateAPictureFirst=احسب صورة أولاً.
+;Calculate a picture first.
+CalculateAPictureFirstOrUntick=احسب صورة أولًا، أو ألغِ تحديد الصورة.
+;Calculate a picture first, or untick the picture.
 CalculateASAutomatically=حساب A.S. تلقائيًا
 ;Calculate A.S. automatically
 CalculateColors=حساب الألوان
@@ -485,6 +547,8 @@ Camera=الكاميرا
 ;Camera
 CameraColon=الكاميرا:
 ;Camera:
+CameraForTextures=كاميرا للخامات
+;Camera for textures
 CameraLense=عدسة الكاميرا:
 ;Camera lense:
 Cancel=إلغاء
@@ -511,12 +575,18 @@ CautionTheProcessingsBelowMustBe=تنبيه:  المعالجات أدناه يج
 ;Caution:  The processings below must be calculated\nfrom top to bottom and light changes will reset\nthese calculations!
 CeilSmallestIntegerXXMaxInt={ Ceil: أصغر عدد صحيح >= X، |X| < MaxInt }
 ;{ Ceil: Smallest integer >= X, |X| < MaxInt }
+CentreX=المركز x:
+;Centre x:
+CentreY=المركز y:
+;Centre y:
 Change=تغيير
 ;Change
 ChangeParams=تغيير المعاملات
 ;Change Params
 ChangeTheJuliaValuesWithRadius=تغيير قيم جوليا بنصف القطر وخط الطول وخط العرض
 ;Change the julia values with radius, longitude and latitude
+ChangesTheColouringOnlyNotThe=يغيّر التلوين فقط، لا الشكل
+;changes the colouring only, not the shape
 CheckColors=فحص الألوان
 ;Check colors
 CheckThisIfYouWantTo=فعّل هذا إذا أردت صنع تحريك حلقي.\nيتصرف الاستيفاء كأن الإطار المفتاحي الأول يأتي من جديد\nبعد الإطار المفتاحي الأخير والعكس بالعكس.
@@ -533,8 +603,14 @@ ChooseAMap=اختر خريطة
 ;Choose a map
 ChooseASharedFolderFirstOne=اختر مجلدًا مشتركًا أولًا (يراه كل حاسوب في السرب)
 ;choose a shared folder first (one every computer of the swarm can see)
+ChooseAnotherFolder=اختر مجلدًا آخر…
+;Choose another folder…
 ChooseOption=اختر خيارًا:
 ;Choose Option:
+ChooseTheFolder=اختر المجلد…
+;Choose the folder…
+ChoosesAVariantOfTheFormula=يختار نوعاً من الصيغة؛ أعداد صحيحة فقط
+;chooses a variant of the formula; whole numbers only
 ChoseTheme=اختر السمة:
 ;Chose Theme:
 ClaudeCodeInATerminal=Claude Code (في الطرفية)
@@ -551,6 +627,8 @@ ClearTheWholeList=مسح القائمة كلها
 ;Clear the whole list
 ClickAButtonToChangeA=(انقر زرًّا لتغيير مجلد)
 ;(Click a button to change a directory)
+ClickAColourEsc=انقر لونًا (Esc)
+;Click a color (Esc)
 ClickAColumnHeaderToSort=انقر رأس عمود للفرز.
 ;Click a column header to sort.
 ClickALanguageToSwitchThe=انقر لغة لتبديل النوافذ إليها
@@ -575,8 +653,14 @@ ClickOnTheButtonAndAfterwards3=انقر الزر ثم انقر الجسم في �
 ;Click on the button and afterwards on the object in the image to get\nthe non shifted object distance.\nThe object part would appear in the real distance of the screen.
 ClickOnTheObjectInThe=انقر الجسم في الصورة لجعله في المركز.\nلن يتغير اتجاه الكاميرا، استخدم خيارات\nالدوران للدوران حول نقطة المنتصف.
 ;Click on the object in the image to be centered.\nThe camera direction will not be changed, use the rotation\noptions to rotate around the midpoint.
+ClickOrDragOnThePreview=انقر أو اسحب على المعاينة لتحديد المركز؛ عجلة الفأرة فوقها تغيّر نصف القطر الخارجي، ومع Shift الداخلي.\n\nتتكرر الحلقة بين نصفي القطر نحو المركز وإلى الخارج، أصغر فأصغر وأكبر فأكبر. التواء بقيمة 1 يصل النسخ على طول لولب إيشر، و0 يعطي نسخًا متحدة المركز. الطور يقرّب عبر خطوة واحدة: تحريكه من 0 إلى 1 هو تقريب لا نهائي.
+;Click or drag on the preview to set the centre; the mouse wheel over it changes the outer radius, with Shift the inner one.\n\nThe ring between the two radii is repeated towards the centre and outwards, ever smaller and ever larger. A twist of 1 joins the copies along Escher's spiral, 0 gives concentric copies. The phase zooms through one step: an animation from 0 to 1 is an endless zoom.
+ClickThenClickAnyPixelIn=انقر، ثم انقر أي بكسل في نوافذ البرنامج (الصورة، خريطة، لوحة ألوان، نافذة أخرى) لأخذ لونه. Esc يوقف.
+;Click, then click any pixel in the program's windows (the picture, a map, a palette, another window) to take its color. Esc stops.
 ClickToChangeBetweenDynfogOn=انقر للتبديل بين Dynfog حسب التكرارات واللون حسب التكرارات
 ;Click to change between Dynfog on its and Color on its
+ClickToChooseAPicture=انقر لاختيار صورة من مجلد الخرائط.
+;Click to choose a picture from the maps folder.
 ClickToChooseTheOutputFile=انقر لاختيار ملف الإخراج
 ;Click to choose the output file
 ClickToChooseTheOutputFolder=انقر لاختيار مجلد الإخراج
@@ -659,6 +743,10 @@ ColorStart=بداية اللون
 ;Color start
 Coloring=التلوين
 ;Coloring
+ColorsFromFile=ألوان من ملف...
+;Colors from file...
+ColorsTakenFrom=ألوان مأخوذة من {}
+;Colors taken from {}
 Colour0Grey1AsIt=اللون: 0 رمادي، 1 كما هو، 2 ضعف الألوان
 ;Colour: 0 grey, 1 as it is, 2 twice as colourful
 ColourFringes=حواف ملونة
@@ -723,6 +811,12 @@ CopyParamsToClipboard=نسخ المعاملات إلى الحافظة
 ;Copy Params to Clipboard
 CopyTheCommandToPasteIt=انسخ الأمر لتلصقه في الطرفية
 ;Copy the command, to paste it into a terminal
+CopyTheName=نسخ الاسم
+;Copy the name
+CopyThePostText=نسخ نص المنشور
+;Copy the post text
+CopyTheResult=نسخ النتيجة
+;Copy the result
 CopyTheSelectedLineOrAll=نسخ السطر المحدد، أو كل الأسطر المعروضة إن لم يُحدَّد شيء
 ;Copy the selected line, or all the lines shown when none is selected
 CopyTheValues=نسخ القيم
@@ -781,10 +875,14 @@ CreateLanguageFile=إنشاء ملف لغة
 ;Create language file
 CreateMeshes=إنشاء شبكات
 ;Create Meshes
+Credit=نسب الفضل:
+;Credit:
 CrossEyedPreview=معاينة بالعينين المتقاطعتين
 ;Cross-eyed preview
-Ctrl1ToCtrl7In=من Ctrl+1 إلى Ctrl+7 بترتيب القائمة، وCtrl+W للإغلاق
-;Ctrl+1 to Ctrl+7 in the order of the list, Ctrl+W to close
+Crossfade=التمازج:
+;Crossfade:
+Ctrl1ToCtrl7In2=من Ctrl+1 إلى Ctrl+7 بترتيب القائمة، وCtrl+W للإغلاق؛ وفي النافذة الرئيسية Ctrl+O وCtrl+S وCtrl+Shift+S وF5 وCtrl+Z وCtrl+Y
+;Ctrl+1 to Ctrl+7 in the order of the list, Ctrl+W to close; in the main window Ctrl+O, Ctrl+S, Ctrl+Shift+S, F5, Ctrl+Z and Ctrl+Y
 Curves=المنحنيات
 ;Curves
 CustomPreset1=إعداد مسبق مخصص 1
@@ -833,6 +931,8 @@ DEOcclusionAtHalfResolution=انسداد DE بنصف الدقة
 ;DE occlusion at half resolution
 DEStop=توقف DE:
 ;DE stop:
+DEStopOfThePostPasses=إيقاف DE للمراحل التالية:
+;DE stop of the post passes:
 DEcombinate=دمج DE
 ;DEcombinate
 DEstop=DEstop:
@@ -843,8 +943,16 @@ DFog=ضباب d.
 ;d.Fog
 DIFS=dIFS
 ;dIFS
+DIFSDepthHandling=معالجة العمق في dIFS
+;dIFS depth handling
+DIFSGlowShell=غلاف dIFS المتوهج
+;dIFS glow shell
+DIFSGlowShellNeedsADIFS=غلاف dIFS المتوهج يحتاج إلى شكل dIFS. اختر «تلقائي» أو «آثار المدار» لهذه الصيغة.
+;dIFS glow shell needs a dIFS shape. Choose Auto or Orbit trails for this formula.
 DIFSShapes=أشكال dIFS
 ;dIFS shapes
+DIFSThickness=سماكة dIFS
+;dIFS thickness
 DIFSTransformations=تحويلات dIFS
 ;dIFS transformations
 DOUBLEIMAGESIZE=مضاعفة حجم الصورة
@@ -929,6 +1037,8 @@ Depth=العمق
 ;Depth
 DepthColon=العمق:
 ;Depth:
+DepthColour=لون العمق
+;Depth colour
 DepthGradientFunctionWorksOnlyIf=دالة تدرج العمق، تعمل فقط إن لم يكن «نسبةً إلى الجسم» مفعّلًا.
 ;Depth gradient function, works only if not 'Relative to object'.
 DepthOfField=\sعمق الميدان
@@ -1035,6 +1145,8 @@ Done2=تم {} ({}).
 ;{} done ({}).
 DoneOf=تم: {} من {}{}
 ;Done: {} of {}{}
+DoneYourSettingsAndFilesAre=تم: إعداداتك وملفاتك موجودة الآن في هذه النسخة. أغلق mb3d-rs ثم شغّله من جديد لتُستخدم إعداداتك.
+;Done: your settings and files are in this copy now. Close mb3d-rs and start it again so that your settings are used.
 Double=Double
 ;Double
 DoubleClickToChangeTheNavi=نقر مزدوج لتغيير وضع المستكشف
@@ -1049,6 +1161,16 @@ DownscaleDiffuseKeepReflections=تصغير الانتشاري، والإبقاء
 ;Downscale diffuse, keep reflections
 DownscaleSpecular=تصغير اللمعان
 ;Downscale specular
+DrawsTheSceneAsGlowingLight=يرسم المشهد كضوء متوهج بدلًا من سطح صلب (تجريبي)
+;Draws the scene as glowing light instead of a solid surface (experimental)
+DrawsTheSceneAsGlowingLight2=يرسم المشهد كنقاط ضوء متوهجة بدلًا من سطح صلب. «آثار المدار» يرسم النقاط التي يمر بها كل مدار للصيغة (Buddhabrot ثلاثي الأبعاد)؛ و«غلاف dIFS المتوهج» يرسم غلافًا من النقاط المتوهجة حول شكل dIFS. «تلقائي» يختار الأنسب للمشهد.
+;Draws the scene as glowing points of light instead of a solid surface. Orbit trails draws the points each orbit of the formula visits (a 3D Buddhabrot); dIFS glow shell draws a glowing shell of points around a dIFS shape. Auto picks the one that fits the scene.
+DropTheLoosePiecesSmallerThan=إسقاط القطع المنفصلة الأصغر من هذه النسبة من مثلثات أكبر قطعة (بالمئة)؛ 0 يبقي الكل
+;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
+DrosteEffect=تأثير دروستة
+;Droste effect
+DrosteEffect2=تأثير دروستة...
+;Droste effect...
 Ds=Ds:
 ;Ds:
 DunnoDoNothing=لا أدري، لا تفعل شيئًا
@@ -1069,6 +1191,8 @@ DynamicFogOrVolumetricLightParams=معاملات الضباب الديناميك
 ;Dynamic fog or volumetric light params. See 'Coloring' tab for options!
 DynamicFogTheLowerTheNumber=الضباب الديناميكي:\nكلما قل العدد ظهر الضباب أبعد عن الجسم.\nمع dIFS، يحيط الضباب بجزء الجسم المحسوب في هذا التكرار.\nالصفر يعطل هذه الميزة ويحسب الضباب الديناميكي على عدد خطوات الشعاع كالمعتاد.\nتلميح: فعّل خيار «الخطوة الأولى عشوائية» لتجنب التدرجات.\nالضوء الحجمي:\nاختر رقم الضوء الذي يُحسب منه تشتت الضوء.
 ;Dynamic fog:\nThe lower the number the farer away from the object the fog shows up.\nWith dIFS, the fog is around the object part calculated at this iteration.\nZero to disable this feature and do the dynamic fog on raystep count as usual.\nHint: Check the 'First step random' option to prevent steps.\nVolumetric light:\nChoose the light nr from which lightscattering will be calculated.
+EachMapIsAPNGOf=كل خريطة ملف PNG مستقل بجانب الأخرى: <الاسم>_color و_height و_normal و_ao. الارتفاع هو عمق السطح، والنورمال بحسب اصطلاح OpenGL، والحجب هو الظل المحيطي للصورة.
+;Each map is a PNG of its own next to the others: <name>_color, _height, _normal, _ao. The height is the depth of the surface, the normals are in the OpenGL convention, the occlusion is the ambient shadow of the picture.
 EdgesColor=لون الحواف
 ;Edges color
 Edit=تحرير
@@ -1095,6 +1219,8 @@ Elapsed=المنقضي
 ;Elapsed
 ElapsedTimeS=الوقت المنقضي: {} ث
 ;Elapsed time: {} s
+EmissionLightLower=ضوء الانبعاث
+;emission light
 Enable=تمكين
 ;Enable
 EnableGeneratingZBufferThisMode=تمكين توليد مخزن Z. يحتاج هذا الوضع إلى بيانات إضافية تجعله غير متوافق مع الإصدارات السابقة، لذا لا يمكن حفظ ملفات MC بهذا الإعداد أو استعادتها. لحفظ مخزن Z احفظ الصورة العادية فحسب، فيُحفظ مخزن Z تلقائيًا معها.
@@ -1135,6 +1261,12 @@ EveryNewPictureOfTheMain=كل صورة جديدة في النافذة الرئي
 ;Every new picture of the main window is filtered (the saved one too).
 Everything=كل شيء
 ;Everything
+Example0=مثال: {0}
+;Example: {0}
+ExampleFiles=ملفات الأمثلة
+;Example files
+ExampleFilesUsingIt0=ملفات الأمثلة التي تستخدمها: {0}
+;Example files using it: {0}
 ExchangeAdd=تبديل، إضافة
 ;Exchange, add
 ExchangeThisFormulaWithTheNext=تبديل هذه الصيغة مع التالية
@@ -1169,12 +1301,18 @@ ExtractingAmbientInformationFromTheOriginal=جارٍ استخراج معلوما
 ;Extracting ambient information from the original M3I file, please wait:
 ExtremeTesting={ اختبار القيم القصوى }
 ;{ Extreme testing }
+Eyedropper=القطّارة
+;Eyedropper
 FFmpegCommand=أمر FFmpeg
 ;FFmpeg command
 FNr=رقم F:
 ;F.nr:
 FOVy=FOVy:
 ;FOVy:
+FacebookSize2048Px360Photos=مقاس Facebook (2048 بكسل، صور 360 بـ 6000 بكسل)
+;Facebook size (2048 px, 360 photos 6000 px)
+FacebookTurnsParametersPastedIntoA=يحوّل Facebook المعاملات الملصقة في منشور إلى روابط، والمجموعات تطلبها ملفًا نصيًا: انشر هذا الملف مع الصورة أو ضعه في ملفات المجموعة.
+;Facebook turns parameters pasted into a post into links, and groups ask for them as a text file: post this file with the picture or put it into the group's files.
 FailedToImportFractalParametersAll=أخفق استيراد معاملات الكسوري. هل استُوردت كل الإعدادات الأخرى؟
 ;Failed to import fractal parameters. All other settings where imported?
 FarDepthFog=ضباب العمق البعيد
@@ -1209,6 +1347,8 @@ Filmic=سينمائي
 ;Filmic
 FilmicToneMappingBrightLightRolls=تعيين درجات سينمائي: يخفت الضوء الساطع بلطف بدلاً من أن يصير أبيض مسطحاً
 ;Filmic tone mapping: bright light rolls off softly instead of turning flat white
+Filter=مرشح
+;Filter
 FilterNewPicturesAutomatically=ترشيح الصور الجديدة تلقائيًا
 ;Filter new pictures automatically
 FilterNow=ترشيح الآن
@@ -1219,6 +1359,8 @@ Fine=دقيق
 ;fine
 FineTuneThePositionsWithThe=اضبط المواضع بدقة بأزرار الأسهم
 ;fine tune the positions with the arrow buttons
+FineTuningOfTheDistanceEstimate=ضبط دقيق لتقدير المسافة: ارفعه إذا ظهرت ثقوب في السطح، واخفضه إذا بدا متورّماً
+;fine-tuning of the distance estimate: raise it when the surface shows holes, lower it when it looks swollen
 FinishThePicture=إنهاء الصورة
 ;Finish the picture
 FinishedRenderingSlices=اكتمل تصيير الشرائح.
@@ -1227,6 +1369,8 @@ FinishedTracingObject=اكتمل تتبع الجسم.
 ;Finished tracing object.
 Finishing=الإنهاء
 ;Finishing
+First=الأول
+;first
 First4RaysNoisy=أول 4 أشعة (مشوشة)
 ;first 4 rays (noisy)
 FirstCalculationOfThisFormulaCombination=أول حساب لتركيبة الصيغ هذه: تجري ترجمة مظلّلات بطاقة الرسوميات (10-30 ث، مرة واحدة فقط - يحتفظ بها برنامج التشغيل). يحسب CPU في الأثناء، وتنضم البطاقة حين تجهز.
@@ -1263,6 +1407,8 @@ FogOffset=إزاحة الضباب
 ;Fog offset
 Folder=المجلد
 ;Folder
+Folder2=المجلد:
+;Folder:
 FolderOfTheLanguageFiles=مجلد ملفات اللغة:
 ;Folder of the language files:
 FollowTheNewest=متابعة الأحدث
@@ -1277,10 +1423,14 @@ Formula1=الصيغة1 •
 ;Formula1 •
 Formula12=الصيغة1
 ;Formula1
+FormulaBook=كتاب الصيغ
+;Formula book
 FormulaCombinationsInThisBatchThat=تركيبات الصيغ في هذه الدفعة الجديدة على بطاقة الرسوميات (تُترجم مظلّلاتها أولًا، من 10 إلى 30 ثانية لكل منها؛ يحسب المعالج في أثناء ذلك، وتنتظر الترجمة ما دامت الذاكرة غير كافية):
 ;Formula combinations in this batch that are new to the graphics card (their shaders compile first, 10 to 30 s each; the CPU calculates meanwhile, and a compile waits while memory is short):
 FormulaEditor=محرر الصيغ
 ;Formula editor
+FormulaFile0=ملف الصيغة: {0}
+;Formula file: {0}
 FormulaLower=صيغة
 ;formula
 FormulaM3f=صيغة (*.m3f)
@@ -1289,20 +1439,24 @@ FormulaName=اسم الصيغة:
 ;Formula name:
 FormulaNotFound=لم يُعثر على الصيغة '{}'.
 ;Formula '{}' not found.
+FormulaNotInstalled=الصيغة غير مثبتة
+;Formula not installed
 FormulaNrWhereThe2ndPart=رقم الصيغة التي يبدأ عندها الجزء الثاني من الهجين
 ;Formula nr where the 2nd part of the hybrid starts
 FormulaValues=قيم الصيغة:
 ;Formula values:
 Formulas=الصيغ
 ;Formulas
+Formulas2=الصيغ: {}
+;Formulas: {}
 FormulasColon=الصيغ:
 ;Formulas:
 Forward=أمامي
 ;Forward
 FoundOnThisComputerNotConnected=موجود على هذا الحاسوب، لم يُوصل بعد.
 ;Found on this computer, not connected yet.
-FoundOnThisComputerRunThis=موجود على هذا الحاسوب. شغّل هذا الأمر مرة واحدة في الطرفية، ثم ابدأ جلسة Claude Code جديدة:
-;Found on this computer. Run this command once in a terminal, then start a new Claude Code session:
+FoundOnThisComputerRunThis=موجود على هذا الحاسوب. شغّل هذا الأمر مرة واحدة في الطرفية (في Windows: PowerShell أو موجه الأوامر، لا مربع التشغيل)، ثم ابدأ جلسة Claude Code جديدة:
+;Found on this computer. Run this command once in a terminal (on Windows: PowerShell or Command Prompt, not the Run box), then start a new Claude Code session:
 FpName=اسم fp:
 ;fp name:
 Fpow=Fpow:
@@ -1323,12 +1477,16 @@ Fresnel=فرينل:
 ;Fresnel:
 Fresnel0To1MoreReflection=فرينل (من 0 إلى 1): انعكاس أكثر حيث يميل السطح عن النظر، كما في الزجاج والماء والطلاء اللامع (يظهر أفضل مع الانعكاسات)
 ;Fresnel (0 to 1): more reflection where the surface turns away from the view, as with glass, water and lacquer (shows best with the reflections)
+FromAnEarlierVersion=من إصدار سابق…
+;From an earlier version…
 FromClipboard=من الحافظة
 ;From Clipboard
 FromTheCameraAllAroundA=من الكاميرا في كل الاتجاهات (مشهد يُرى من الداخل)
 ;From the camera, all around (a scene seen from inside)
 FullM3IImageFiles=ملفات صور M3I الكاملة:
 ;Full M3I image files:
+FullSize=الحجم الكامل
+;Full size
 FunctionArcCosConstXDoubleDouble=function ArcCos(const X : Double) : Double;
 ;function ArcCos(const X : Double) : Double;
 FunctionArcCoshConstXDoubleDouble=function ArcCosh(const X: Double): Double;
@@ -1487,12 +1645,20 @@ Glow2=التوهج
 ;Glow
 GlowAroundBrightLightStrengthReach=توهج حول الضوء الساطع: القوة، والمدى (جزء من قطر الصورة)، ومن أي سطوع يبدأ التوهج (0 إلى 1 من الأبيض)
 ;Glow around bright light: strength, reach (a part of the picture's diagonal), and from which brightness it glows (0 to 1 of white)
+GlowPoints=نقاط متوهجة...
+;Glow points...
+GlowPointsExperimental=نقاط متوهجة (تجريبي)
+;Glow points (experimental)
+GlowPointsRenderFailed=فشل تصيير النقاط المتوهجة: {}
+;Rendering the glow points failed: {}
 GlueSliders=ربط المنزلقات
 ;Glue sliders
 GoToNext=الانتقال إلى التالي
 ;Go to next
 GoneLastSeenSAgo=غائب (شوهد آخر مرة قبل {} ث)
 ;gone (last seen {} s ago)
+GoodFirstFormulaFewValuesFast=صيغة أولى جيدة: قيم قليلة، سريعة، وملفات أمثلة للبدء منها.
+;Good first formula: few values, fast, and example files to start from.
 Grain=حبيبي
 ;Grain
 GraphicsCard=بطاقة الرسوميات
@@ -1519,14 +1685,22 @@ HardShadows=\sالظلال الحادة
 ;\sHard Shadows
 HardShadowsLower=الظلال الحادة
 ;hard shadows
+HaveYouUsedMb3dRsBefore=هل استخدمت mb3d-rs من قبل؟\n\nكل نسخة من mb3d-rs تحفظ أشياءك في مجلدها الخاص: إعداداتك، وسجل صورك، والمعاملات التي حفظتها، والخرائط التي أضفتها، والتصييرات الكبيرة والشبكات. النسخة الجديدة تبدأ من دونها.\n\nاختر المجلد…: اختر مجلد النسخة التي كنت تستخدمها من قبل. تُنسخ إعداداتك، ويُنقل كل ما صنعته إلى هذه النسخة.\nهذه أول نسخة لي: تبدأ هذه النسخة من جديد. يمكنك نقل ملفاتك لاحقًا أيضًا: علامة التبويب {}، {}، "من إصدار سابق…".
+;Have you used mb3d-rs before?\n\nEvery copy of mb3d-rs keeps your things in its own folder: your settings, the History of your pictures, the parameters you saved, the maps you added, your Big renders and meshes. A new copy starts without them.\n\nChoose the folder…: pick the folder of the copy you used before. Your settings are copied, and everything you made moves into this copy.\nThis is my first: this copy starts fresh. You can still bring your files over later: the {} tab, {}, "From an earlier version…".
 Height=الارتفاع:
 ;Height:
+Height16BitNearestPointWhite=الارتفاع (16 بت، أقرب نقطة بيضاء)
+;Height (16 bit, nearest point white)
 HeightMapGenerator=مولّد خرائط الارتفاع
 ;HeightMap Generator
 HeightMapGeneratorPreview=معاينة مولّد خرائط الارتفاع
 ;HeightMap Generator Preview
 HelpfulIfYouWantToRedo=مفيد إذا أردت مثلًا إعادة رسم غير مرغوب فيه.
 ;Helpful if you want to redo an unwanted drawing for example.
+HereTheDIFSFormulasAndThe=هنا تتناوب صيغ dIFS والصيغ الأخرى في الخانات: انقل صيغ dIFS أولًا إلى ما بعد الصيغ الأخرى (النقر بالزر الأيمن على تبويب صيغة في نافذة الصيغ يزيح الصيغ وينسخها)، ثم استخدم "دمج DE".
+;Here the dIFS formulas and the others take turns in the slots: move the dIFS formulas after the others first (a right click on a formula tab of the Formula window shifts and copies formulas), then use "DEcombinate".
+Hex=ست عشري:
+;Hex:
 HiQual=جودة عالية
 ;HiQual
 HiQual1=جودة عالية 1
@@ -1541,6 +1715,8 @@ High=عالٍ
 ;high
 HighlightsMoveAsInThePictures=تتحرك اللمعات كما في الصور. تأخذ البقعة نحو 160 بايت عند 2، و68 عند الإيقاف.
 ;Highlights move as in the pictures. A splat takes about 160 bytes at 2, 68 when off.
+Hints=تلميحات:
+;Hints:
 History=السجل
 ;History
 HistoryThePicturesCalculatedTheFiles=السجل: الصور المحسوبة، والملفات المفتوحة والمحفوظة (انقر للتصفح)
@@ -1549,6 +1725,8 @@ HoldShiftKeyForFinerSteps=(اضغط مفتاح Shift لخطوات أدق)
 ;(Hold Shift key for finer steps)
 Hotkeys=مفاتيح الاختصار
 ;Hotkeys
+HowManyCopiesWithinCopiesThe=عدد النسخ المتداخلة في الشكل؛ كل مستوى يكلّف وقتاً
+;how many copies within copies the shape has; each level costs time
 HowMuchLightTheWaterLets=مقدار الضوء الذي يمرره الماء (من 0 إلى 1، 0: معتم): مع الانعكاسات (المعالجة اللاحقة) أو في مونت كارلو يظهر الكسيري تحت السطح، منحرفًا بالانكسار ويتلاشى مع العمق
 ;How much light the water lets through (0 to 1, 0: opaque): with the reflections (Post processing) or in Monte Carlo the fractal shows under the surface, bent by the refraction and fading with depth
 HowMuchThePlaneReflects0=مقدار انعكاس المستوى (من 0 إلى 1): لمعانه، ومرآته عند حساب الانعكاسات (المعالجة اللاحقة)
@@ -1561,6 +1739,8 @@ HowMurkyTheWaterIsHow=مدى عكارة الماء: سرعة خفوت الضوء
 ;How murky the water is: how fast light fades in it, per fractal unit (0: perfectly clear; 1: you see about one fractal unit deep; 3: murky). In blue-green water red fades first.
 HowStrongTheNoiseIsThat=مدى قوة التشويش الذي يُزال (من 1 إلى 30، كما في "Denoise DCT" في GIMP).\nالأعلى يزيل تشويشًا أكثر، وتفاصيل دقيقة أكثر.
 ;How strong the noise is that is removed (1 to 30, as GIMP's "Denoise DCT").\nHigher removes more noise, and more fine detail.
+HowTheValueChangesWithThe=كيف تتغيّر القيمة مع عدد التكرارات؛ 0 يبقيها ثابتة
+;how the value changes with the iteration count; 0 keeps it constant
 HowThickTheCloudsAre1=مدى كثافة السحب (1: الطبقة الكاملة تمرر نحو 2 % من الضوء) وكم تغطي من السماء (من 0 إلى 1)
 ;How thick the clouds are (1: a full layer lets about 2 % of the light through) and how much of the sky they cover (0 to 1)
 HowThisComputerIsListedIn=كيف يظهر هذا الحاسوب في السرب
@@ -1649,6 +1829,8 @@ InOut=داخل+خارج
 ;In+Out
 InOutOption=خيار الداخل/الخارج:
 ;In/out option:
+InTheMainWindow=في النافذة الرئيسية:
+;In the main window:
 InTheSwarm=في السرب:
 ;In the swarm:
 InThisModeRightAndLeft=في هذا الوضع تُصيّر صورتا العين اليمنى واليسرى لكل إطار فرعي.
@@ -1685,6 +1867,8 @@ Infos=معلومات
 ;Infos
 IniDirs=مجلدات Ini
 ;Ini Dirs
+InnerRadius=نصف القطر الداخلي:
+;Inner radius:
 Input=الإدخال
 ;Input
 InputTheHeightDivisor=أدخل قاسم الارتفاع:
@@ -1719,6 +1903,8 @@ InsideColor=لون الداخل
 ;Inside color
 InsideRender=تصيير الداخل
 ;Inside render
+InstalledFormulasWithASimilarName=صيغ مثبتة باسم مشابه: {}
+;Installed formulas with a similar name: {}
 Int=الشدة:
 ;Int.:
 Int64=Int64
@@ -1753,10 +1939,16 @@ Iridescence=التقزح:
 ;Iridescence:
 Iridescence0To1TheColours=التقزح (من 0 إلى 1): ألوان غشاء رقيق تتغير مع زاوية النظر، وإزاحتها (من 0 إلى 1)
 ;Iridescence (0 to 1): the colours of a thin film, changing with the angle of view, and their shift (0 to 1)
+IsNotAPositionFile={} ليس ملف موضع.
+;{} is not a position file.
+IsNotARotationFile={} ليس ملف دوران.
+;{} is not a rotation file.
 IsNotAValidFloatingPoint='{}' ليست قيمة عشرية صالحة
 ;'{}' is not a valid floating point value
 IsNotAValidIntegerValue='{}' ليست قيمة صحيحة صالحة
 ;'{}' is not a valid integer value
+Islands=جزر %
+;Islands %
 Iteration=التكرار
 ;Iteration
 IterationCount=عدد التكرارات
@@ -1805,6 +1997,8 @@ JuliaOn=جوليا مفعّل
 ;Julia On
 JuliaValuesXYZ=قيم جوليا (x,y,z):
 ;Julia values (x,y,z):
+Keep=الإبقاء %
+;Keep %
 KeepAspect=حفظ النسبة
 ;keep aspect
 KeepLights=إبقاء الأضواء
@@ -1839,6 +2033,8 @@ KeysThatBringAWindowTo=مفاتيح تُحضر نافذة إلى الأمام م
 ;Keys that bring a window to the front from any window
 Kind=النوع
 ;Kind
+Kind0=النوع: {0}
+;Kind: {0}
 LGamma05=L-Gamma:  0.5
 ;L-Gamma:  0.5
 LIGHTSTROKES=ضربات الضوء
@@ -1957,6 +2153,10 @@ LoadTheParametersOfTheSelected=تحميل معاملات التصيير المح
 ;Load the parameters of the selected render and continue its calculation
 LoadTheParametersOfTheSelected2=تحميل معاملات التصيير المحدد فقط
 ;Load the parameters of the selected render only
+LoadTheViewSRotationFrom=يحمّل دوران العرض من ملف. يبقى باقي المشهد كما هو.
+;Load the view's rotation from a file. The rest of the scene stays as it is.
+LoadXYAndZMid=يحمّل منتصف X وY وZ وبداية Z ونهاية Z والتكبير من ملف. يبقى باقي المشهد كما هو.
+;Load X, Y and Z mid, Z start, Z end and zoom from a file. The rest of the scene stays as it is.
 LoadingAndSavingInitialDirectories=مجلدات التحميل والحفظ الأولية
 ;Loading and saving initial directories
 Log=سجل الأحداث
@@ -2003,6 +2203,10 @@ M3DMonteCarloFileM3c=ملف monte carlo لـ M3D (*.m3c)
 ;M3D monte carlo file (*.m3c)
 M3DParameterM3p=معاملات M3D (*.m3p)
 ;M3D Parameter (*.m3p)
+M3DPositionM3xyz=موضع M3D (*.m3xyz)
+;M3D position (*.m3xyz)
+M3DRotationM3r=دوران M3D (*.m3r)
+;M3D rotation (*.m3r)
 M3DVoxelProjectM3v=مشروع فوكسل M3D (*.m3v)
 ;M3D voxel project (*.m3v)
 M3FFormulaFilesLoad=تحميل ملفات صيغ M3F:
@@ -2031,6 +2235,8 @@ MMBWheelZoom=الزر الأوسط/العجلة: تكبير
 ;MMB/Wheel: zoom
 MRelObj=M.نسبي للجسم
 ;M.rel.obj.
+MadeWithMb3dRsMandelbulb3DFor=صُنعت باستخدام mb3d-rs {} (Mandelbulb3D لأنظمة Windows وLinux وmacOS)
+;Made with mb3d-rs {} (Mandelbulb3D for Windows, Linux and macOS)
 MainCalcTime=زمن الحساب الرئيسي:
 ;Main calc time:
 MainParas=المعاملات الرئيسية
@@ -2047,6 +2253,8 @@ MakeSureThatNoLightWill=التأكد من عدم طرح أي ضوء في وضع 
 ;Make sure that no light will be subtracted in non-blend mode
 MakeSureThatTheCalcAutomatic=تأكد من ضبط خيارات «حساب... تلقائيًا» للظلال الحادة\nوالمحيطية، إن أردت أخذها في الحسبان.
 ;Make sure that the 'Calc... automatic.' options for the hard\nand ambient shadows are set, if you wish to consider them.
+MakeTheFiles=إنشاء الملفات
+;Make the files
 MakeTheLightOfThatPicture=اجعل إضاءة تلك الصورة أدفأ وصيّرها من جديد.
 ;Make the light of that picture warmer and render it again.
 MakeTheTopBottomGradientOf=جعل التدرج من الأعلى إلى الأسفل لألوان المحيط والخلفية\nنسبةً إلى نظام إحداثيات الجسم.\nاستخدمه في التحريكات لتثبيت الأضواء على المشهد.
@@ -2057,6 +2265,10 @@ MakesReflectionsALittleDiffuseValue=يجعل الانعكاسات منتشرة �
 ;Makes reflections a little diffuse, value range from 0 to 2.5
 MakingTheVideo=جارٍ صنع الفيديو...
 ;Making the video...
+MandelbulberSettingsFract=إعدادات Mandelbulber ‏(*.fract)
+;Mandelbulber settings (*.fract)
+ManyValuesChangeOneAtA=قيم كثيرة: غيّر واحدة في كل مرة واحتفظ بما يعجبك عبر نافذة السجل.
+;Many values: change one at a time and keep what you like with the History window.
 MapNotFound=الخريطة غير\nموجودة
 ;Map not\nfound
 MapNumber=رقم الخريطة
@@ -2065,12 +2277,32 @@ MapNumber2=رقم الخريطة:
 ;Map Number:
 MapNumberColon=رقم الخريطة:
 ;Map number:
+MapNumberRightClickToChoose=رقم الخريطة. انقر بالزر الأيمن لاختيار صورة: أي اسم، أي مجلد (تُنسخ إلى مجلد الخرائط برقم، فتجدها المعاملات في المرة القادمة وفي MB3D)
+;Map number. Right-click to choose a picture: any name, any folder (it is copied into the maps folder with a number, so the parameters find it next time and in MB3D)
 MapOnOutputVector=الخريطة على متجه الإخراج
 ;Map on output vector
 MapSequences=تسلسلات الخرائط
 ;Map Sequences
 MapType=نوع الخريطة:
 ;Map Type:
+MapsOfTheCalculatedPicture=خرائط الصورة المحسوبة:
+;Maps of the calculated picture:
+MatEmission=الانبعاث:
+;Emission:
+MatEmissionHint=عشرة أرقام، واحد لكل لون في لوحة الألوان من اليسار إلى اليمين (0 فأكثر): حيث يكون للسطح ذلك اللون يضيء به.\nمثال: 20 0 0 0 0 0 0 0 0 0 يجعل اللون الأول يضيء.
+;Ten numbers, one for each colour of the palette from left to right (0 and up): where the surface has that colour it shines in it.\nExample: 20 0 0 0 0 0 0 0 0 0 lets the first colour shine.
+MatLightRays=أشعة الضوء:
+;Light rays:
+MatLightRaysHint=الأشعة التي يرسلها كل بكسل للضوء الذي تلقيه الأجزاء المضيئة على ما حولها (0 = لا شيء، المعتاد من 8 إلى 16، بحد أقصى 64).\nأشعة أكثر: ضجيج أقل ووقت أطول.
+;The rays each pixel sends for the light the shining parts cast on what is around them (0 = none, 8 to 16 is usual, at most 64).\nMore rays: less noise, more time.
+MatSubsurface=تحت السطح:
+;Subsurface:
+MatSubsurfaceDepth=العمق:
+;Depth:
+MatSubsurfaceDepthHint=إلى أي مدى يدخل الضوء في المادة، كجزء من عرض الصورة (0.03 هو المعتاد؛ أكثر: يمر الضوء عبر أجزاء أسمك).
+;How far light goes into the material, as a part of the picture's width (0.03 is usual; more: light comes through thicker parts).
+MatSubsurfaceHint=عشرة أرقام، رقم لكل لون من ألوان اللوحة من اليسار إلى اليمين (من 0 إلى 1): حيث يكون للسطح ذلك اللون يدخله الضوء ويخرج منه أنعم وملونًا، وتتوهج الأجزاء الرقيقة عند إضاءتها من الخلف (الشمع، اليشم، الرخام).\nمثال: 0 1 0 0 0 0 0 0 0 0 للون الثاني.
+;Ten numbers, one for each colour of the palette from left to right (0 to 1): where the surface has that colour, light goes into it and comes out softened and tinted, and thin parts glow when lit from behind (wax, jade, marble).\nExample: 0 1 0 0 0 0 0 0 0 0 for the second colour.
 Material=المادة
 ;Material
 Max=Max
@@ -2195,6 +2427,8 @@ MonteCarloRendering2=تصيير Monte Carlo\s
 ;Monte carlo rendering\s
 MoreOptionsSendParasToMain=خيارات أكثر: إرسال المعاملات إلى الرئيسي، والضبط والاستيراد.
 ;More options: send paras to main, adjust and import.
+MoreSamplesShowMoreDetailAnd=كلما زادت العينات ظهرت تفاصيل أكثر وضجيج أقل. تظهر الصورة هنا؛ وتحتفظ النافذة الرئيسية بصورتها الخاصة.
+;More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
 MotionBlur=ضبابية الحركة:
 ;Motion blur:
 MotionBlurThePicturesAveragedFor=ضبابية الحركة: عدد الصور التي يُؤخذ متوسطها لكل إطار، فيتلطخ ما يتحرك (1 = إيقاف)؛ يستغرق الحساب أطول بالعدد نفسه من المرات
@@ -2233,8 +2467,12 @@ Mutation=الطفرة {}
 ;Mutation {}
 MutationType=نوع الطفرة
 ;Mutation type
+N0IsAutomaticOtherwiseAPart=0 يعني تلقائي؛ وإلا فجزء من الارتفاع المرئي.
+;0 is automatic; otherwise a part of the visible height.
 N0No255FullTransparency=0: لا، 255: شفافية كاملة
 ;0: no, 255: Full transparency
+N0Of1Formulas={0} من {1} صيغة
+;{0} of {1} formulas
 N0To1DarkerCorners=0 إلى 1: زوايا أغمق
 ;0 to 1: darker corners
 N0To1RedAndBlue=0 إلى 1: حواف حمراء وزرقاء نحو الزوايا، كما تظهرها العدسة
@@ -2267,18 +2505,30 @@ N360Orbit=مدار 360°
 ;360° orbit
 N360Panorama=بانوراما 360
 ;360 Panorama
+N360PhotoTaggedForFacebookRICOH=صورة 360: موسومة لفيسبوك (كاميرا RICOH THETA، وXMP لـ Photo Sphere)
+;360 photo: tagged for Facebook (RICOH THETA camera, Photo Sphere XMP)
+N360PhotosTheCameraTagFacebook=صور 360: وسم الكاميرا الذي يبحث عنه Facebook
+;360 photos: the camera tag Facebook looks for
 N360VR=واقع افتراضي 360°
 ;360° VR
 N3DAnalyticFormula=صيغة تحليلية ثلاثية الأبعاد
 ;3D analytic formula
+N3DEscapeTimeFormulas=صيغ ثلاثية الأبعاد بزمن الهروب
+;3D escape-time formulas
 N3DFormula=صيغة ثلاثية الأبعاد
 ;3D formula
+N3DFormulasWithAnalyticDEFast=صيغ ثلاثية الأبعاد بتقدير مسافة تحليلي (سريعة)
+;3D formulas with analytic DE (fast)
 N3Da=3Da
 ;3Da
 N4DAnalyticFormula=صيغة تحليلية رباعية الأبعاد
 ;4D analytic formula
 N4DFormula=صيغة رباعية الأبعاد
 ;4D formula
+N4DFormulas=صيغ رباعية الأبعاد
+;4D formulas
+N4DFormulasWithAnalyticDE=صيغ رباعية الأبعاد بتقدير مسافة تحليلي
+;4D formulas with analytic DE
 N4DRotationOfTheWholeBulb=دوران رباعي الأبعاد للجسم كله:
 ;4D rotation of the whole bulb:
 N4Da=4Da
@@ -2293,20 +2543,12 @@ Name2=الاسم
 ;Name
 NamedParams=المعاملات المسماة:
 ;Named Params:
-NaviExpBright=السطوع الحقيقي
-;True brightness
-NaviExpBrightHint=يعرض الصورة كما حُسبت: لا يُطبَّق منزلق السطوع.
-;Shows the picture as calculated: the brightness slider is not applied.
-NaviExpDetail=تفاصيل النافذة الرئيسية
-;Main window's detail
-NaviExpDetailHint=يحسب بخطوة الشعاع وإيقاف DE وخطوات البحث الثنائي للنافذة الرئيسية بدلاً من إعدادات المتصفح الأسرع.\nأبطأ، لكن تفاصيل السطح تبدو كما في الصورة الرئيسية.
-;Calculates with the main window's raystep, DE stop and binary search steps instead of the navigator's faster settings.\nSlower, but the surface detail looks like the main picture.
-NaviExpLight=إضاءة النافذة الرئيسية
-;Main window's lighting
-NaviExpLightHint=يستخدم إضاءة النافذة الرئيسية ويتبع تغييراتها في نافذة الإضاءة.\nاختيار إعداد ضوء مسبق أو الضباب الديناميكي هنا يوقفه.
-;Uses the main window's lighting and follows its changes in the Lighting window.\nChoosing a light preset or the dynamic fog here turns it off.
 NaviExperimental=تجريبي: مثل النافذة الرئيسية
 ;Experimental: match the main window
+NaviMainLook=مظهر النافذة الرئيسية
+;Main window's look
+NaviMainLookHint=يستخدم إضاءة النافذة الرئيسية وسطوعها.\nعند توقف الكاميرا يُحسب المشهد كما كانت ستعرضه النافذة الرئيسية: بتفاصيلها وظلالها والإطباق المحيط والانعكاسات وعمق الميدان.\nمتابعة الحركة توقفه فورًا.\nعند إيقافه تُرسم الصورة أسرع، للاستكشاف.\nاختيار إعداد ضوء مسبق أو الضباب الديناميكي هنا يوقفه.
+;Uses the main window's lighting and brightness.\nWhen the camera rests, the view is calculated as the main window would show it: with its detail, shadows, ambient occlusion, reflections and depth of field.\nMoving on stops it at once.\nOff, the picture is drawn faster, for exploring.\nChoosing a light preset or the dynamic fog here turns it off.
 Navigator=المستكشف
 ;Navigator
 Navigator2=المستكشف: {}
@@ -2337,8 +2579,16 @@ No=لا
 ;no
 No2=لا
 ;No
+No360TagsTheCalculatedPicture=لا وسوم 360: الصورة المحسوبة ليست بانوراما كروية عرضها ضعف ارتفاعها ({0} × {1}). اضبط البصريات والحجم ثم أعد الحساب.
+;No 360 tags: the calculated picture is not a spherical panorama twice as wide as high ({0} x {1}). Set the optic, the size and calculate again.
+NoCopyOfMb3dRsInTheFolder=لا توجد في المجلد "{}" نسخة مستخدمة من mb3d-rs.\n\nاختر مجلد النسخة التي كنت تستخدمها من قبل: المجلد الذي فيه برنامج Mandelbulb3D.
+;There is no copy of mb3d-rs that was used in the folder "{}".\n\nChoose the folder of the copy you used before: the one with the program Mandelbulb3D in it.
+NoDescriptionFromTheAuthor=لا وصف من المؤلف.
+;No description from the author.
 NoDoFOnTiles=لا DoF على البلاطات.
 ;No DoF on tiles.
+NoExampleFileUsesItTry=لا يستخدمها أي ملف مثال؛ جرّبها وحدها أولاً، ثم في الخانة 2 خلف Amazing Box.
+;No example file uses it; try it alone first, then in slot 2 behind an Amazing Box.
 NoFacesInTheFile=لا وجوه في الملف
 ;no faces in the file
 NoFileAdded=لم يُضف أي ملف
@@ -2379,6 +2629,8 @@ Noise=-تشويش
 ;-noise
 NoiseAI=-تشويش AI
 ;-noise AI
+NoiseDoctor=طبيب الضجيج
+;Noise doctor
 NoiseFilter=\sمرشح التشويش
 ;\sNoise Filter
 NoiseFilterOnTheShownPicture=مرشح التشويش على الصورة المعروضة (إزالة التشويش DCT مثل "Denoise DCT" في GIMP)،\nوتُقدَّر شدته من الأشعة. لا يتغير التصيير نفسه؛\nوالتحديث التالي يعرضه دون ترشيح من جديد.
@@ -2387,8 +2639,12 @@ NoiseFilterStrength=مرشح التشويش: الشدة {}
 ;Noise filter: strength {}
 None=بلا
 ;none
+NoneOfTheFormulaSlotsHolds=لا تحتوي أي خانة صيغة على صيغة تصنع كسيريًا: كل خانة فارغة، أو تكراراتها 0، أو فيها صيغة تغيّر الفضاء فقط ({}).\n\nضع صيغة كسيرية، مثل Integer Power أو Amazing Box، في خانة وأعطها تكرارًا واحدًا على الأقل.
+;None of the formula slots holds a formula that makes a fractal: each one is empty, has 0 iterations, or holds a formula that only changes space ({}).\n\nPut a fractal formula, such as Integer Power or Amazing Box, into a slot and give it at least 1 iteration.
 Normal=عادية
 ;Normal
+NormalMap=خريطة النورمال
+;Normal map
 NormalStatusForThisFormula=حالة عادية لهذه الصيغة
 ;Normal status for this formula
 NormalsOnDE=العموديات على DE:
@@ -2407,8 +2663,10 @@ NotAvailableForLinuxUseClaude=غير متوفر لـ Linux: استخدم Claude 
 ;Not available for Linux: use Claude Code below.
 NotEnoughMemoryAvailable=لا توجد ذاكرة كافية
 ;Not enough memory available
-NotFoundIfYouUseIt=غير موجود. إن كنت تستخدمه، شغّل هذا الأمر مرة واحدة في الطرفية:
-;Not found. If you use it, run this command once in a terminal:
+NotFoundIfYouUseIt=غير موجود. تطبيق Claude لسطح المكتب لا يحتاج إلا إلى زر «اتصال» أعلاه. لاستخدام Claude Code ثبّته في PowerShell (لا في مربع التشغيل) بالأمر  {}  ثم افتح نافذة PowerShell جديدة وشغّل هذا الأمر مرة واحدة:
+;Not found. Claude's desktop app needs only the Connect button above. To use Claude Code, install it in PowerShell (not the Run box) with  {}  then open a new PowerShell window and run this command once:
+NotFoundToUseClaudeCode=غير موجود. لاستخدام Claude Code ثبّته في الطرفية بالأمر  {}  ثم افتح طرفية جديدة وشغّل هذا الأمر مرة واحدة:
+;Not found. To use Claude Code, install it in a terminal with  {}  then open a new terminal and run this command once:
 NotInstalledGetItFromClaude=غير مثبت. احصل عليه من claude.ai/download، وشغّله مرة واحدة، ثم عد إلى هنا.
 ;Not installed. Get it from claude.ai/download, start it once, then come back here.
 NotSelected=غير محدد
@@ -2419,6 +2677,8 @@ NotSharingTickShareThisComputer2=لا مشاركة: فعّل «مشاركة هذ
 ;Not sharing: tick "Share this computer" to render together with {}
 NoteToPreviewVertexColorsChoose=ملاحظة: لمعاينة ألوان الرؤوس، اختر وضع النقاط في نافذة المعاينة
 ;Note: to preview vertex colors, choose point-mode in the preview-window
+NothingCalculatedThePictureSWidth=لم يُحسب شيء: يجب أن يكون عرض الصورة وارتفاعها عددين صحيحين لا يقلان عن 1.
+;Nothing calculated: the picture's width and height must be whole numbers of at least 1.
 NothingRenderedYet={}: لم يُصيَّر شيء بعد
 ;{}: nothing rendered yet
 NothingToSave=لا شيء للحفظ
@@ -2487,6 +2747,8 @@ OnlyToTheActualKeyframe=إلى الإطار المفتاحي الحالي فقط
 ;Only to the actual keyframe
 OnlyWorkingIfSmoothNormalsWas=يعمل فقط إذا ضُبط «تنعيم العموديات» على أكبر من صفر عند الحساب.
 ;Only working if 'Smooth normals' was set bigger than zero on calculation.
+OpaqueDepth=العمق المعتم
+;Opaque depth
 Open=فتح
 ;Open
 Open2=فتح
@@ -2529,12 +2791,18 @@ OpenParameter=فتح المعاملات
 ;Open parameter
 OpenParameterFromClipboardTextSelect=فتح المعاملات من نص الحافظة:\nحدّد نص المعاملات بما فيه 'Mandel...{..}'،\nواضغط ctrl+c ثم زر فتح النص.
 ;Open parameter from Clipboard text:\nSelect parameter text including 'Mandel...{..}',\npress ctrl+c and afterwards the open-txt button.
+OpenParameters=فتح المعاملات:
+;Open parameters:
 OpenProject=فتح مشروع
 ;Open project
 OpenTextParameters=فتح معاملات نصية
 ;Open text parameters
 OpenTheAnimationMaker=فتح صانع التحريك
 ;Open the animation maker
+OpenTheExample=فتح المثال
+;Open the example
+OpenTheFolder=فتح المجلد
+;Open the folder
 OpenTheFolderOfTheFile=فتح مجلد الملف
 ;Open the folder of the file
 OpenTheFolderOfTheLog=فتح مجلد ملفات السجل (ملف لكل يوم، تُحفظ 30 يومًا)
@@ -2563,6 +2831,8 @@ OrMousewheel=(أو عجلة الفأرة)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// أو سالبة، ويحدد ذلك بت الإشارة ذو الرتبة العليا.
 ;// or negative, which is specified in the high-order, sign bit.
+OrbitTrails=آثار المدار
+;Orbit trails
 OrbitTrapMindistTo0=مصيدة المدار (أدنى مسافة إلى 0)
 ;Orbit trap (mindist. to 0)
 Orig=الأصل:
@@ -2571,6 +2841,8 @@ OriginalParameterSizeWidthHeight=حجم المعاملات الأصلي (الع�
 ;Original parameter size (width, height):
 OtherFiles=ملفات أخرى
 ;Other files
+OuterRadius=نصف القطر الخارجي:
+;Outer radius:
 OutputFile=ملف الإخراج:
 ;Output file:
 OutputFolder=مجلد الإخراج:
@@ -2595,6 +2867,8 @@ OverwriteExistingImages=الكتابة فوق الصور الموجودة
 ;Overwrite existing images
 OverwriteExistingM3IFiles=الكتابة فوق ملفات M3I الموجودة
 ;Overwrite existing M3I files
+OwnStepSettingsForThePasses=إعدادات خطوة خاصة للمراحل التالية للمرحلة الرئيسية (الظلال، الحجب، الإضاءة الحجمية، الانعكاسات)
+;Own step settings for the passes after the main one (shadows, occlusion, volumetric light, reflections)
 PGM16BitPgm=PGM بـ 16 بت (*.pgm)
 ;PGM 16 bit (*.pgm)
 PNG=PNG
@@ -2621,6 +2895,8 @@ PaintingAPreview=جارٍ رسم معاينة
 ;painting a preview
 PaintsThePictureAgainWithThe=يرسم الصورة من جديد بالسحب كما ضُبطت هنا
 ;Paints the picture again with the clouds as set here
+PaletteShiftDegrees=إزاحة لوحة الألوان (درجات)
+;Palette shift (degrees)
 Pano=بانوراما
 ;pano.
 PanoramaModeTheFOVIsChoosen=وضع البانوراما:\n- يُختار FOV تلقائيًا\n- استخدم SSAO بـ 24 بت أو DEAO للظلال المحيطية\n- يُنصح بنسبة أبعاد 2:1، لكنها ليست ضرورية.
@@ -2633,6 +2909,12 @@ Parameter=المعاملات
 ;Parameter
 Parameters=المعاملات
 ;Parameters
+ParametersAndLights=المعاملات والأضواء
+;Parameters and lights
+ParametersAsATextFileTxt=المعاملات كملف نصي (.txt)
+;Parameters as a text file (.txt)
+ParametersAttached=المعاملات: {} (مرفقة)
+;Parameters: {} (attached)
 ParametersCopiedToTheClipboard=نُسخت المعاملات إلى الحافظة.
 ;Parameters copied to the clipboard.
 ParametersLoadedPressCalculate3DTo=حُمّلت المعاملات، اضغط «احسب ثلاثي الأبعاد» للتصيير.
@@ -2649,6 +2931,8 @@ Pass=التمريرة {}
 ;pass {}
 Passes=التمريرات
 ;Passes
+PatienceA4DFormulaWithNumerical=صبراً: صيغة 4D بتقدير مسافة عددي تُرسم ببطء؛ ابدأ صغيراً وارفع التفاصيل لاحقاً.
+;Patience: a 4D formula with numerical DE renders slowly; start small and raise the detail later.
 PauseRendering=إيقاف التصيير مؤقتًا
 ;Pause rendering
 PausedPressToContinue=متوقف مؤقتًا، اضغط للمتابعة
@@ -2657,8 +2941,14 @@ PausingOnNextFrame=سيتوقف مؤقتًا عند الإطار التالي...
 ;Pausing on next frame...
 PercentOfLocalDE=نسبة مئوية من DE المحلي
 ;Percent of local DE
+Phase=الطور:
+;Phase:
 Picture=صورة
 ;picture
+PictureJPEG=الصورة (JPEG)
+;Picture (JPEG)
+PictureSizePerEye=حجم الصورة (لكل عين)
+;Picture size (per eye)
 Pictures=صور
 ;pictures
 PicturesAndFilesTheAssistantMakes=الصور والملفات التي يصنعها المساعد توضع في {}؛ ولا يُحذف شيء. الصور الأكبر من 4K لا تُصنع إلا بعد موافقتك، ويتوقف الحساب بعد 10 دقائق. وكل ما يفعله مدوّن في السجل.
@@ -2677,10 +2967,14 @@ Png=Png
 ;Png
 PngPar=معاملات png:
 ;png par:
+PointRadiusInPixelsSmallerIs=نصف قطر النقطة بالبكسل: الأصغر أحدّ، والأكبر أنعم
+;Point radius in pixels: smaller is sharper, larger is smoother
 Points=نقاط
 ;Points
 PointsColor=لون النقاط
 ;Points color
+PointsInS={}: {} نقطة في {} ث
+;{}: {} points in {} s
 PortableGrayMap=Portable Gray Map
 ;Portable Gray Map
 PortableNetworkGraphic=Portable Network Graphic
@@ -2703,6 +2997,8 @@ PostProcessingColon=المعالجة اللاحقة:
 ;Post processing:
 PostProcessingLower=المعالجة اللاحقة
 ;post processing
+PostText=نص المنشور:
+;Post text:
 Postprocess=معالجة لاحقة
 ;Postprocess
 PowerRaiseBaseToAnyPower={ Power: رفع الأساس إلى أي قوة.
@@ -2811,6 +3107,8 @@ Range=المدى
 ;Range
 RawValuesMappedValuesClampedValues=القيم الخام:\n  {}..\n  {}\nالقيم المحوّلة:\n  {}..\n  {}\nالقيم المحصورة:\n  {}..\n  {}\n
 ;Raw Values:\n  {}..\n  {}\nMapped Values:\n  {}..\n  {}\nClamped Values:\n  {}..\n  {}\n
+RayStepOfThePostPasses=خطوة الشعاع للمراحل التالية:
+;Ray step of the post passes:
 Rays=الأشعة:
 ;Rays:
 RaystepDivisor=قاسم خطوة الشعاع:
@@ -2819,6 +3117,8 @@ RaystepMultiplier=مضاعف خطوة الشعاع:
 ;Raystep multiplier:
 RaystepSubDEstop=خطوة الشعاع تحت DEstop:
 ;Raystep sub DEstop:
+ReadingTheExampleFiles=قراءة ملفات الأمثلة ...
+;Reading the example files ...
 ReadingTheHistoryEntries=جارٍ قراءة السجل... {} مدخلات
 ;Reading the history... {} entries
 ReadsTheLanguageFilesAgainAfter=يعيد قراءة ملفات اللغة بعد أن تحرر أحدها
@@ -2829,6 +3129,8 @@ RecalculateASelection=\sإعادة حساب جزء محدد
 ;\sRecalculate a Selection
 RecalculatingTheSelection=جارٍ إعادة حساب الجزء المحدد
 ;recalculating the selection
+RecentColours=الألوان الأخيرة:
+;Recent colors:
 RecordedSKeyframesOfTheFlight=سُجّل {} إطاراً مفتاحياً من الرحلة
 ;Recorded {} keyframes of the flight
 RecordsAFlightWhileTheButton=يسجل رحلة: ما دام الزر مضغوطاً، يصبح كل منظر جديد في المستكشف (مرتين في الثانية على الأكثر) الإطار المفتاحي التالي للحركة
@@ -2839,6 +3141,10 @@ RectLower=مستطيل
 ;rect.
 Rectilinear=مستقيمة
 ;Rectilinear
+Redo=إعادة:
+;Redo:
+ReduceTheMeshToThisShare=تقليل الشبكة إلى هذه النسبة من رؤوسها (بالمئة، تجميع الرؤوس)؛ 100 يتركها كما حُسبت
+;Reduce the mesh to this share of its vertices (percent, vertex clustering); 100 keeps it as traced
 ReducesBlockyArtifactsNoMoreThat=يقلل العيوب الكتلية، ولم يعد ذلك مهمًّا بفضل استيفاء الشرائح (spline).
 ;Reduces blocky artifacts, no more that important due to spline interpolation.
 ReducesTheRaystepMultiplierToAvoid=يخفض مضاعف خطوة الشعاع لتجنب تجاوز الخطوات.\nيجعل التصيير أبطأ.
@@ -2889,6 +3195,8 @@ Remove=إزالة
 ;Remove
 RemoveThisFormulaFromTheLocal=إزالة هذه الصيغة من مجلد appdata المحلي
 ;Remove this formula from the local appdata folder
+Render=تصيير
+;Render
 RenderAllTilesIncludedInThe=تصيير كل البلاطات المضمنة في الأسطر:
 ;Render all tiles included in the lines:
 RenderBothEyeImagesAndShow=تصيير صورتي العينين وعرض معاينة مجسمة متجاورة دون حفظها.
@@ -2921,12 +3229,24 @@ RenderThisTile=تصيير هذه البلاطة
 ;Render this tile
 RenderThisTileAgain=تصيير هذه البلاطة مرة أخرى
 ;Render this tile again
+Renderer=المصيِّر
+;Renderer
+Rendering=جارٍ التصيير...
+;Rendering...
 RenderingNow=يجري التصيير الآن
 ;rendering now
 RenderingSliceOf=جارٍ تصيير الشريحة: {} من {}
 ;Rendering slice: {} of {}
+RendersBothEyesWithTheDistances=يصيّر العينين معًا بمسافات تبويب المجسم وإعداد العينين المتقاطعتين
+;Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
+RendersTheFixedBenchmarkSceneInteger=يرسم مشهد الاختبار الثابت (Integer Power، 640 × 512، 120 تكراراً، المرحلة الرئيسية) على المعالج وبطاقة الرسوميات، لتُقارن نتائج الحواسيب المختلفة. انشر النص كما هو.
+;Renders the fixed benchmark scene (Integer Power, 640 x 512, 120 iterations, the main pass) on the processor and on the graphics card, so results from different computers compare. Post the text as it is.
+RendersTheMiddleOfThePicture=يرسم وسط الصورة بالمرحلة الرئيسية وحدها تحت ثلاثة إعدادات للخطوة ويعدّ البقع والثقوب في كل منها. يمكن تطبيق الإعداد الموصى به على المشهد.
+;Renders the middle of the picture with the main pass alone under three step settings and counts the specks and holes in each. The recommended setting can be applied to the scene.
 RepeatFromHere=التكرار من هنا
 ;Repeat from here
+RepeatThePictureInItself=تكرار الصورة داخل نفسها (تأثير دروستة)
+;Repeat the picture in itself (the Droste effect)
 RerenderAllKeyframePreviewImages=إعادة تصيير كل صور معاينة الإطارات المفتاحية
 ;Rerender all keyframe preview images
 Reset=إعادة تعيين
@@ -2995,6 +3315,8 @@ RoughImage=صورة تقريبية
 ;rough image
 Roughness=الخشونة
 ;Roughness
+RoundsTheEdgesSmallValuesKeep=يدوّر الحواف؛ القيم الصغيرة تحفظ الشكل، والكبيرة تُذيبه
+;rounds the edges; small values keep the shape, large ones melt it
 RoutAngleOfXY=زاوية دوران X، Y
 ;Rout angle of X, Y
 RoutAngleOfXZ=زاوية دوران X، Z
@@ -3005,6 +3327,14 @@ Rows=صفوف
 ;Rows
 RowsOfTiles=صفوف البلاطات
 ;Rows of tiles
+RunTheBenchmark=تشغيل الاختبار
+;Run the benchmark
+RunTheNoiseDoctor=تشغيل طبيب الضجيج
+;Run the noise doctor
+Running0=جارٍ: {0} ...
+;Running: {0} ...
+RunningTheNoiseDoctor=طبيب الضجيج يعمل ...
+;Running the noise doctor ...
 SLeft=بقيت {} ث
 ;{} s left
 SSAO15=SSAO15
@@ -3015,6 +3345,8 @@ SSAO24=SSAO24
 ;SSAO24
 SSAO24r=SSAO24r
 ;SSAO24r
+SamplesMillions=العينات (بالملايين)
+;Samples (millions)
 SartTheMainRenderingOfThe=بدء التصيير الرئيسي للصورة.
 ;Sart the main rendering of the image.
 Saturation=التشبع
@@ -3043,6 +3375,8 @@ SaveAsImageAtTheLocation=حفظ كصورة في الموقع الذي تحدده
 ;Save as image at the location you specify
 SaveBtrace2=حفظ btrace2...
 ;Save btrace2...
+SaveColors=حفظ الألوان...
+;Save colors...
 SaveCompleteM3I=حفظ M3I كامل
 ;Save complete M3I
 SaveExit=حفظ + خروج
@@ -3057,20 +3391,30 @@ SaveM3iFiles=حفظ ملفات m3i
 ;Save m3i files
 SaveM3iFilesIncludingTheInternal=حفظ ملفات m3i بما فيها مخزن الصورة الداخلي، لحفظ الانعكاسات وغيرها.
 ;Save m3i files including the internal image buffer, saving reflections etc.
+SaveParameters=حفظ المعاملات:
+;Save parameters:
 SaveParametersOnly=حفظ المعاملات فقط
 ;Save parameters only
 SaveParametersToClipboardAsText=حفظ المعاملات في الحافظة نصًّا،\nثم يمكنك ضغط ctrl+v لإدراج النص في مكان آخر.
 ;Save parameters to Clipboard as text,\nafterwards you can press ctrl+v to insert the text somewhere else.
 SavePic=حفظ الصورة
 ;Save pic
+SavePicture=حفظ الصورة:
+;Save picture:
+SavePicture2=حفظ الصورة...
+;Save picture...
 SaveProject=حفظ المشروع
 ;Save project
+SaveStereoSettings=حفظ إعدادات المجسم
+;Save stereo settings
 SaveTextParametersInThePNG=حفظ المعاملات النصية في ملف PNG، إن حُدد.\nيمكنك رؤيتها مثلًا في gimp تحت\n'Image Properties' -> Comment.
 ;Save text parameters in the PNG file, if selected.\nYou can see these for example in gimp under\n'Image Properties' -> Comment.
 SaveTheAnimationParameters=حفظ معاملات التحريك
 ;Save the animation parameters
 SaveTheCodeF5=حفظ الشيفرة <F5>
 ;Save the code <F5>
+SaveTheCurrentStereoPreviewLayoutAndDistances=يحفظ معاينة بالعينين المتقاطعتين وعرض الصورة ومسافة الشاشة وأدنى مسافة كقيم افتراضية لبدء البرنامج في المرة القادمة.
+;Save Cross-eyed Preview, Image Width, Screen Distance, and Minimal Distance as the defaults for the next program start.
 SaveTheImageAsBMPOr=حفظ الصورة بصيغة BMP أو PNG، بمقياس المنظر الحالي.
 ;Save the image as BMP or PNG file, scaled like the current view.
 SaveTheImageAsBMPOr2=حفظ الصورة بصيغة BMP أو PNG. عند تمكين خيار «مع مخزن Z» يُحفظ مخزن Z أيضًا.
@@ -3079,10 +3423,14 @@ SaveTheImageAsJPEGFile=حفظ الصورة بصيغة JPEG، بمقياس الم
 ;Save the image as JPEG file, scaled like the current view.
 SaveTheM3CFileEveryUpdate=حفظ ملف M3C عند كل تحديث بعد مرور 5 دقائق
 ;Save the M3C file every update and 5 minutes passed
+SaveTheViewSRotationIn=يحفظ دوران العرض في ملف لاستخدامه في مشهد آخر.
+;Save the view's rotation in a file, to use it in another scene.
 SaveThisVoxelProject=حفظ مشروع الفوكسل هذا
 ;Save this voxel project
 SaveType=نوع الحفظ:
 ;Save type:
+SaveXYAndZMid=يحفظ منتصف X وY وZ وبداية Z ونهاية Z والتكبير في ملف لاستخدامها في مشهد آخر.
+;Save X, Y and Z mid, Z start, Z end and zoom in a file, to use them in another scene.
 SaveZBufferPng=حفظ مخزن Z (png)
 ;Save Z buffer (png)
 SaveZBufferToo=حفظ مخزن Z أيضًا
@@ -3097,8 +3445,12 @@ SavedLower=محفوظ
 ;saved
 SavedOpenEXRFloatingPointColoursAnd=حُفظ {} (OpenEXR، ألوان بفاصلة عائمة وطبقات)
 ;Saved {} (OpenEXR, floating point colours and layers)
+SavedStereoSettings=تم حفظ إعدادات المجسم.
+;Stereo settings saved.
 SavedTransparentBackground=حُفظ {} (خلفية شفافة)
 ;Saved {} (transparent background)
+SavesTheLightingWithTheseColors=يحفظ الإضاءة بهذه الألوان كملف إضاءة (.m3l، يصلح لـ MB3D أيضًا)؛ "ألوان من ملف" يستعيد الألوان منه.
+;Saves the lighting with these colors as a light file (.m3l, also for MB3D); "Colors from file" takes the colors back from it.
 Saving=الحفظ:
 ;Saving:
 SavingSucceeded=نجح الحفظ
@@ -3117,6 +3469,8 @@ ScaleTheValuesByTheSelected=تحجيم القيم بالنسبة المئوية 
 ;Scale the values by the selected percentage.
 ScaleValueOfTheBeginningFormula=قيمة المقياس للصيغة الأولى، تؤثر في دقة DE
 ;Scale value of the beginning formula, affects the DE accuracy
+ScalesOneCoordinateEachIteration1=يقيس إحداثياً واحداً في كل تكرار؛ -1 يعكسه، و0 يسطّحه
+;scales one coordinate each iteration; -1 mirrors it, 0 flattens it
 ScalesTheMaximumLengthOfThe=يحجّم الطول الأقصى للأشعة المحيطية المراد حسابها.\nاستخدم قيمة أكبر من 1 لإعطاء الظلال عمقًا أكبر،\nوالقيم الأقل من 1 تعطي ظلالًا أكثر محلية.
 ;Scales the maximum length of the ambient rays to be calculated.\nUse a value bigger than 1 to give more depth to the shadows,\nvalues below 1 gives more local shadows.
 ScanPreview=معاينة المسح
@@ -3135,6 +3489,8 @@ SecantSearchForTheSurface=البحث عن السطح بطريقة القاطع
 ;Secant search for the surface
 SecantSearchmode=وضع البحث بالقاطع:
 ;Secant searchmode:
+Second=الثاني
+;second
 SecondFocusPointIfDifferentFrom=نقطة تركيز ثانية، إن اختلفت عن الأولى\nتحصل على خط تركيز بدلًا من نقطة تركيز.\n(غير واقعي فيزيائيًا كثيرًا، لكن من الجيد وجوده)\s
 ;Second focus point, if different from the first one\nyou get a focus line instead of a focus point.\n(physically not very realistic, but good to have)\s
 SeeAlsoTheMapColoringOptions=راجع أيضًا خيارات تلوين الخرائط في تبويب «التلوين» في النافذة الرئيسية.
@@ -3177,6 +3533,8 @@ SessionsAndCrashes=الجلسات والأعطال
 ;Sessions and crashes
 Set=تعيين
 ;Set
+SetItUpNowTheFormulas=هل تريد إعدادها الآن؟ تبقى الصيغ في خاناتها: الجزء الأول يأخذ {}، والجزء الثاني {}، ويُضمّان بـ min (كلا الجسمين).
+;Set it up now? The formulas stay in their slots: the first part takes {}, the second part {}, joined with min (both objects).
 SetLightfuncToCosine=ضبط دالة الضوء على جيب التمام
 ;Set lightfunc to cosine
 SetTheMapsOrientationRelativeTo=ضبط اتجاه الخرائط نسبةً إلى الجسم.\nاستخدمه في التحريكات لتثبيت الأضواء على المشهد.
@@ -3185,6 +3543,8 @@ SetTheVisualThemeOfThe=ضبط السمة المرئية للتطبيق
 ;Set the visual theme of the application
 SetTo0=ضبط على 0
 ;set to 0
+SetUpDECombination=إعداد دمج DE
+;Set up DE combination
 SetsAutomaticallyTheCorrespondendingLightFunctio=يضبط تلقائيًا دالة الضوء المقابلة على جيب التمام\nعند حساب الظل.\nدالتا جيب التمام وجيب التمام التربيعي تعملان جيدًا مع الظل.
 ;Sets automatically the correspondending light function to cosine,\nwhen the shadow is calculated.\nThe cosine and the quadratic cosine function works well with the shadow.
 SettingTheVisualTheme=ضبط السمة المرئية
@@ -3193,12 +3553,18 @@ ShadersCompiling=جارٍ ترجمة المظلّلات
 ;shaders compiling
 ShadowsAndAO=الظلال وAO
 ;shadows and AO
+Share=مشاركة
+;Share
 ShareRenderingBetweenYourComputersThrough=مشاركة التصيير بين حواسيبك عبر مجلد مشترك
 ;Share rendering between your computers through a shared folder
+ShareThePictureItsParametersAs=مشاركة: الصورة ومعاملاتها كملف نصي ونص منشور، جاهزة لمجموعة
+;Share: the picture, its parameters as a text file and the text of a post, ready for a group
 ShareThisComputerRenderTheJobs=مشاركة هذا الحاسوب: تصيير مهام المجلد، وإعطاء مهامي للسرب
 ;Share this computer: render the jobs of the folder, and give mine to the swarm
 SharedFolder=المجلد المشترك:
 ;Shared folder:
+SharedInThePostTextIs=حُفظت في المجلد "{}"؛ نص المنشور في الحافظة.
+;Saved in the folder "{}"; the post text is on the clipboard.
 SharingButNoOtherComputerIs=المشاركة مفعّلة، لكن لا حاسوب آخر في السرب بعد: تجري التصييرات على هذا الحاسوب وحده
 ;Sharing, but no other computer is in the swarm yet: renders run on this computer alone
 SharingStopped=توقفت المشاركة: {}
@@ -3265,6 +3631,10 @@ Sliding=الانزلاق
 ;Sliding
 SlidingWalkingStep=خطوة الانزلاق+المشي:
 ;Sliding+Walking step:
+Slot=الخانة {}
+;slot {}
+SlotsTo=الخانات {} إلى {}
+;slots {} to {}
 SmoothDEcomb=دمج DE ناعم:
 ;Smooth DEcomb:
 SmoothImageOnLoad=تنعيم الصورة عند التحميل
@@ -3279,6 +3649,10 @@ SmoothSolidWithEdges=مصمت ناعم مع الحواف
 ;Smooth Solid with Edges
 SoftClipping=قص ناعم:
 ;Soft clipping:
+SoftDepthKeepsTheGlowSee=العمق الناعم يُبقي التوهج شفافًا لكنه يُظهر أي سطح في الأمام
+;Soft depth keeps the glow see-through but shows which surface is in front
+SoftDepthRecommended=عمق ناعم (موصى به)
+;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=ينعّم الظلال الحادة. القيمة نسبية إلى حجم مصدر الضوء، والقيمة الأكبر تعطي ظلًّا أنعم.
 ;Softens the hard shadows. The value is relative to the size of the lightsource, a bigger value leads to a softer shadow.
 SofterHS=H.S. أنعم
@@ -3317,6 +3691,8 @@ StartBatchRendering=بدء التصيير الدفعي
 ;Start batch rendering
 StartFrom=البدء من
 ;Start from
+StartFromAnExampleOpenOne=ابدأ من مثال: افتحه وغيّر القيم شيئاً فشيئاً.
+;Start from an example: open one and change the values a little at a time.
 StartIndex=رقم البداية:
 ;Start index:
 StartRendering=بدء التصيير
@@ -3329,6 +3705,8 @@ StartRenderingAnimationImages=بدء تصيير صور التحريك
 ;Start rendering animation images
 StartRenderingSlices=بدء تصيير الشرائح
 ;Start rendering slices
+StartWithoutThem=ابدأ من دونها
+;Start without them
 StartsRenderingAllSelectedM3PFiles=يبدأ تصيير كل ملفات M3P المحددة
 ;Starts rendering all selected M3P files
 Statistics=الإحصاءات
@@ -3339,18 +3717,28 @@ StepRelax=تخفيف الخطوة:
 ;Step relax:
 StepcountForBinarySearch=عدد خطوات \nالبحث الثنائي:
 ;Stepcount for \nbinary search:
+StepsAndNoise=الخطوات والضجيج
+;Steps and noise
+StepsAndNoise2=الخطوات والضجيج...
+;Steps and noise...
 StepwidthLimiter=محدد عرض الخطوة:
 ;Stepwidth limiter:
 Stereo=مجسم
 ;Stereo
 StereoComposingPreview=مجسم: جارٍ تركيب المعاينة
 ;stereo: composing preview
+StereoCurrentSettings=مجسم (الإعدادات الحالية)
+;Stereo (current settings)
 StereoPairsCannotBeRenderedWith=لا يمكن تصيير الأزواج المجسمة بالبلاطات. أطفئ البلاطات أولًا.
 ;Stereo pairs cannot be rendered with tiles. Turn tiling off first.
+StereoPointsInS=مجسم {}: {} نقطة في {} ث
+;Stereo {}: {} points in {} s
 StereoRenderingLeftEye=مجسم: جارٍ تصيير العين اليسرى
 ;stereo: rendering left eye
 StereoRenderingRightEye=مجسم: جارٍ تصيير العين اليمنى
 ;stereo: rendering right eye
+StereoSettingsMustBePositiveNumbers=يجب أن يكون عرض الصورة ومسافة الشاشة وأدنى مسافة أرقامًا موجبة قبل حفظ إعدادات المجسم.
+;Image Width, Screen Distance, and Minimal Distance must be positive numbers before the stereo settings can be saved.
 StickThisWindowToTheLeft=لصق هذه النافذة بالجانب الأيسر
 ;Stick this window to the left side
 StickThisWindowToTheRight=لصق هذه النافذة بالجانب الأيمن
@@ -3367,6 +3755,8 @@ StopRenderingTheAnimation=إيقاف تصيير التحريك.
 ;Stop rendering the animation.
 StopTheCurrentCalculation=إيقاف الحساب الحالي.
 ;Stop the current calculation.
+Stopped=تم الإيقاف.
+;Stopped.
 Stopping=جارٍ الإيقاف...
 ;Stopping...
 StoppingThisComputerFinishesThePart=جارٍ الإيقاف: يُنهي هذا الحاسوب الجزء الذي يصيّره
@@ -3387,6 +3777,8 @@ StrengthOfDynamicFog=شدة الضباب الديناميكي.
 ;Strength of dynamic fog.
 StrengthSizeFractalUnitsAndFineness=قوة النتوء وحجمه (بوحدات الكسورية) ودقته (0.2 ناعم إلى 0.8 محبب)
 ;Strength, size (fractal units) and fineness (0.2 smooth to 0.8 grainy) of the relief
+StretchesTheSpaceEachIterationAround=يمدّد الفضاء في كل تكرار؛ نحو 2 أو 3 يعطي الشكل الكلاسيكي، والسالب يعكسه، والقيم بين 1 و1.5 تُذيبه
+;stretches the space each iteration; around 2 or 3 gives the classic shape, a minus sign mirrors it, values between 1 and 1.5 melt it
 StretchesUpperAndLowerPartsMaybe=يمطّ الجزأين العلوي والسفلي، قد يفيد لصورة عادية في خيار الكرة الكاملة.
 ;Stretches upper and lower parts, maybe useful for a common image in full sphere option.
 SubframeCountMultiplicator=مضاعف عدد\nالإطارات الفرعية:
@@ -3397,6 +3789,8 @@ SubframesToRender=الإطارات الفرعية للتصيير
 ;Subframes to render
 SubframesToRenderBetween=الإطارات الفرعية  \nللتصيير بينها:
 ;Subframes to  \nrender between:
+SubsurfaceLightLower=الضوء تحت السطح
+;subsurface light
 SubtractAnAmountOfDEstopFrom=طرح مقدار من DEstop من خطوة الشعاع التالية، يُنصح به مع قيم DEstop العالية.
 ;Subtract an amount of DEstop from next raystep, recommended on high DEstop values.
 SupportNetworkRendering=دعم التصيير الشبكي
@@ -3431,12 +3825,22 @@ SwitchBackToTheDefaultTheme=العودة إلى السمة الافتراضية
 ;Switch back to the default theme
 TakeTheEntryOutOfThe=إخراج المدخل من السجل (تُحذف معاملات الصورة المحسوبة وصورتها المصغرة؛ وتبقى الملفات الأخرى حيث هي)
 ;Take the entry out of the history (a calculated picture's parameters and thumbnail are deleted; other files stay where they are)
+TakesOnlyTheColorsFromThe=يأخذ الألوان فقط من المعاملات الموجودة في الحافظة (المنسوخة من منشور مثلًا).
+;Takes only the colors from the parameters on the clipboard (copied from a post, for example).
+TakesOnlyTheColorsTheSurface=يأخذ الألوان فقط (لوحة ألوان السطح وشفافيتها والألوان الداخلية) من ملف معاملات (.m3p، .m3i، نص) أو ملف إضاءة (.m3l): تبقى الأضواء والكسيري والمنظر كما هي.
+;Takes only the colors (the surface palette, its transparency and the inside colors) from a parameter file (.m3p, .m3i, text) or a light file (.m3l): the lights, the fractal and the view stay as they are.
 TargetMapSlot=خانة الخريطة الهدف
 ;Target Map Slot
 TargetMapSlotUseThisNumber=خانة الخريطة الهدف. استخدم هذا الرقم خريطةً في كسوريّك، مثلًا خريطة ارتفاع، لتحصل على خريطة متحركة
 ;Target Map Slot. Use this number as map in your fractal, e. g. as heightmap, in order to have an animated map
 Template=القالب:
 ;Template:
+TextureExport=تصدير الخامات...
+;Texture export...
+TextureExport2=تصدير الخامات
+;Texture export
+ThatIsThisCopysOwnFolder=هذا مجلد هذه النسخة. اختر مجلد النسخة التي كنت تستخدمها من قبل.
+;That is the folder of this copy. Choose the folder of the copy you used before.
 TheAmazingBoxAkaMandboxFormula=صيغة 'Amazing Box' المعروفة أيضًا بصيغة Mandbox، ابتكرها TGlad في fractalforums.com.\n\nتبدو صيغة التكرار الواحد هكذا:\n\nx = abs(x+Fold) - abs(x-Fold) - x\ny = abs(y+Fold) - abs(y-Fold) - y\nz = abs(z+Fold) - abs(z-Fold) - z\nrr = x*x + y*y + z*z\nif rr < sqr(Min_R) then m = Scale/sqr(Min_R) else\nif rr < 1 then m = Scale/rr else m = Scale\nx = x * m + Cx\ny = y * m + Cy\nz = z * m + Cz
 ;The 'Amazing Box' aka Mandbox formula, invented by TGlad at fractalforums.com.\n\nThe formula for one iteration looks like this:\n\nx = abs(x+Fold) - abs(x-Fold) - x\ny = abs(y+Fold) - abs(y-Fold) - y\nz = abs(z+Fold) - abs(z-Fold) - z\nrr = x*x + y*y + z*z\nif rr < sqr(Min_R) then m = Scale/sqr(Min_R) else\nif rr < 1 then m = Scale/rr else m = Scale\nx = x * m + Cx\ny = y * m + Cy\nz = z * m + Cz
 TheAmountOfAddedDiffuseAnd=مجموع الألوان الانتشارية وألوان اللمعان المضافة أكبر من 1،\nهل أصغّرها لتلوين أكثر واقعية؟
@@ -3455,10 +3859,14 @@ TheBTracer2CacheFormatIsNot2=صيغة ذاكرة BTracer2 المؤقتة غير 
 ;The BTracer2 cache format is not supported, the mesh was not saved.
 TheBackgroundImageCouldNotBe=تعذر تحميل صورة الخلفية.
 ;The background image could not be loaded.
+TheBackgroundPictureWasCopiedInto=نُسخت صورة الخلفية {} إلى مجلد الخرائط: {}
+;The background picture {} was copied into the maps folder: {}
 TheBailoutValueForEscapetimeFormulas=قيمة حد الهروب لصيغ زمن الهروب.\nإذا تجاوزت القيمة ثلاثية الأبعاد هذه القيمة أثناء التكرار،\nفالنقطة الحالية لا تنتمي إلى الجسم.
 ;The bailout value for escapetime formulas.\nIf the 3d value exceeds this value while iterating,\nthe current point does not belong to the object.
 TheBlurRadiusWillBeLimited=يُحد نصف قطر التمويه بهذه القيمة.\nقد يسرّع التصيير حين يصبح نصف القطر ضخمًا جدًّا في بعض أجزاء الصورة.
 ;The blur radius will be limited at this value.\nCan speedup rendering when the radius becomes very huge in some image parts.
+TheBoxFoldSLimitWhat=حدّ طيّ الصندوق: ما يتجاوزه يُعكس إلى الداخل؛ 1 هو الصندوق الكلاسيكي، والأصغر يطوي أكثر
+;the box fold's limit: what lies beyond is mirrored back; 1 is the classic box, smaller folds more
 TheCalculationFailed=أخفق الحساب: {}
 ;The calculation failed: {}
 TheCalculationFailedLower=أخفق الحساب
@@ -3469,12 +3877,18 @@ TheCameraFliesOnIntoThe=تواصل الكاميرا الطيران داخل ال
 ;The camera flies on into the fractal, the zoom following the distance to it, and steers through its gaps; a keyframe every half second (Catmull-Rom). It ends early at a dead end, at the limit of double precision or when it leaves the fractal
 TheCameraLeftTheFractal=غادرت الكاميرا الكسورية
 ;the camera left the fractal
+TheCentreAsAPartOf=المركز كجزء من عرض الصورة وارتفاعها؛ 0.5 هو الوسط
+;The centre as a part of the picture's width and height; 0.5 is the middle
 TheChosenValueOverAllFrames=القيمة المختارة عبر كل إطارات الحركة: اسحب مربع إطار مفتاحي لأعلى أو لأسفل، أو انقره واكتب قيمته
 ;The chosen value over all frames of the animation: drag a keyframe's square up or down, or click it and type its value
+TheColourAsHexadecimalRGBAs=اللون بصيغة RGB ست عشرية، مثل #RRGGBB (العلامة # اختيارية؛ و#RGB يعمل أيضًا)
+;The color as hexadecimal RGB, as #RRGGBB (the # is optional; #RGB works too)
 TheColourOfDeepWaterThe=لون الماء العميق: ضوء الماء نفسه، واللون الذي يكتسبه ما تحته مع العمق (انقر للتغيير)
 ;The colour of deep water: the water's own light, and the colour what lies under it turns to with depth (click to change)
 TheCommandLineProgramMb3dWas=لم يُعثر على برنامج سطر الأوامر mb3d بجوار هذا البرنامج: ثبّت البرنامج من جديد.
 ;The command line program mb3d was not found next to this program: install the program again.
+TheDIFSFormulasHereOnlyTransform=صيغ dIFS هنا ({}) تحوّل الفضاء فقط: تحرّكه أو تديره أو تطويه أو تكرّره. وتحتاج سلسلة dIFS بعدها أيضًا إلى صيغة شكل dIFS ترسم شيئًا، مثل boxIFS أو cylinderIFS أو HeightMapIFS.
+;The dIFS formulas here ({}) only transform space: they move, turn, fold or repeat it. A dIFS chain also needs a dIFS shape formula after them that draws something, such as boxIFS, cylinderIFS or HeightMapIFS.
 TheDefaultNumberingIncludes2Numbers=الترقيم الافتراضي يتضمن رقمين، منفصلين في X وY.\nإن اخترت هذا الخيار، يصبح الترقيم رقمًا واحدًا\nيزداد في كل عمود ويستمر في الصف التالي.
 ;The default numbering includes 2 numbers, seperated in X and Y.\nIf you choose this option, the numbering is only one number,\nincreasing in each column and follows on the next row.
 TheDefaultOutputIsWhiteFor=الإخراج الافتراضي أبيض للجسم وأسود للمنطقة الخارجية.\nاختر هذا الخيار لعكس الألوان.
@@ -3493,6 +3907,8 @@ TheEntriesUnderTheirDaysA=المدخلات تحت أيامها؛ تظهر مدخ
 ;The entries under their days; a day's entries and pictures show when it is opened (a click on it)
 TheEntryCouldNotBeRemoved=تعذرت إزالة المدخل.
 ;The entry could not be removed.
+TheExponentOfTheBulb8=أسّ البصلة؛ 8 يعطي Mandelbulb الكلاسيكي، و2 أملس، والقيم الأعلى تعطي طيّات أكثر
+;the exponent of the bulb; 8 gives the classic Mandelbulb, 2 is smooth, higher values give more folds
 TheFileIsNotThereAny=لم يعد الملف موجودًا.
 ;The file is not there any more.
 TheFileM3fAlreadyExistsDo=الملف <{}.m3f> موجود مسبقًا. أتريد الكتابة فوقه؟
@@ -3503,10 +3919,20 @@ TheFirstFocusPointTheValue=نقطة التركيز (الأولى).\nالقيمة
 ;The (first) focus point.\nThe value is relative to the viewers Zstart value,\nnormalized to the imagewidth.
 TheFlyThroughCannotStartHere=لا يمكن أن يبدأ الطيران عبر هنا: {}
 ;The fly-through cannot start here: {}
+TheFoldSOffsetOnOne=إزاحة الطيّ على محور واحد؛ 1 هو الشكل الصافي، والقيم الأخرى تزيح النسخ
+;the fold's offset on one axis; 1 is the plain shape, other values shift the copies
 TheFolderDoesNotExistOr=المجلد غير موجود (أو يتعذر الوصول إليه)
 ;the folder does not exist (or is not reachable)
+TheFolderOfYourEarlierCopy=مجلد نسختك السابقة من mb3d-rs
+;The folder of your earlier copy of mb3d-rs
+TheFormulaAloneAtItsDefault=الصيغة وحدها، بقيمها الافتراضية
+;The formula alone, at its default values
+TheFormulaBookEveryFormulaIn=كتاب الصيغ: كل صيغة بالكلمات، مع صورة وشرح لقيمها وملفات أمثلة
+;The formula book: every formula in words, with a picture, its values explained and example files
 TheFormulaNameShouldStartWith=يجب أن يبدأ اسم الصيغة بـ "JIT" لتمييز هذه الصيغ من الصيغ المبنية على ASM
 ;The formula name should start with "JIT" in order to distinguish those formulas from the ASM-based formulas
+TheFourthCoordinateThisStartsIt=الإحداثي الرابع: هذا يبدأه بعيداً عن 0؛ ودوران 4D يديره
+;the fourth coordinate: this starts it away from 0; the 4D rotation turns it
 TheFractalIsInNoneOf=الكسيريّة ليست في أيٍّ من المناظر.
 ;The fractal is in none of the views.
 TheFractalOfTheMainWindow=كسيريّة النافذة الرئيسية بقعًا غاوسية لمشاهدتها من كل الجهات في Blender (الإصدار 5.3 وما بعده) وعارضات البقع الأخرى. تُحسب من عدة اتجاهات، ويصبح كل بكسل بقعة بلونه.
@@ -3527,6 +3953,8 @@ TheImageSizeChangedCalculateThe=تغير حجم الصورة: احسب الصو�
 ;the image size changed: calculate the image again
 TheItsTrapModeDependsOn=يعتمد وضع its.trap على الخيار المحسوب في تبويب «التلوين».
 ;The its.trap mode depends on the calculated option in the "Coloring" tab.
+TheJuliaConstantOfThisFormula=ثابت جوليا لهذه الصيغة وحدها؛ وضع جوليا للمشهد في نافذة الصيغ
+;the Julia constant of this formula alone; the scene's Julia mode is in the Formulas window
 TheLastKeyframe=آخر إطار مفتاحي
 ;The last keyframe
 TheLastSessionCrashed=تعطلت الجلسة الأخيرة: {}. المزيد في نافذة سجل الأحداث (الأيقونة في شريط العنوان).
@@ -3535,6 +3963,8 @@ TheLastSessionDidNotEnd=لم تنتهِ الجلسة الأخيرة كما يج�
 ;The last session did not end properly (it froze, was killed or crashed): {}. What it did last is in the log (the Log window, the icon in the title bar).
 TheMainEditorIsStillRendering=لا يزال المحرر الرئيسي يصيّر. يرجى إيقافه أولًا أو الانتظار حتى ينتهي.
 ;The main editor is still rendering. Please stop it first or wait until it is done.
+TheMainPassCanMarchWith=يمكن للمرحلة الرئيسية أن تسير بخطوة شعاع دقيقة جداً بينما تحتفظ الظلال والحجب والانعكاسات بخطوة عادية: الخطوة الدقيقة تكلف وقتاً حيث تظهر فقط. تُحفظ مع المعاملات.
+;The main pass can march with a very fine ray step while the shadows, the occlusion and the reflections keep a normal one: the fine step then costs time only where it shows. Kept with the parameters.
 TheMainWindowSView=عرض النافذة الرئيسية
 ;The main window's view
 TheMapOptionsCalculatesXY=خيارات الخريطة تحسب إحداثيات x,y من المتجه\nالمحدد للخرائط الكروية، وهذا يغير أيضًا الاختيار الأول للون\nالذي يعتمد عادةً على التكرارات الناعمة.\nعليك إعادة حساب الصورة لترى نتيجة تغيير\nهذه الخيارات.
@@ -3551,12 +3981,24 @@ TheNewestJobSoFarRendered=أحدث مهمة حتى الآن: الأجزاء ال
 ;The newest job so far: rendered parts, parts under way (with their progress), missing parts
 TheParametersDoNotMatchThe=لم تعد المعاملات تطابق الحساب غير المكتمل: اضغط «احسب ثلاثي الأبعاد» لحسابها.
 ;The parameters do not match the unfinished calculation any more: press "Calculate 3D" to calculate them.
+ThePartOfAStepOverWhich=من 0 إلى 1: الجزء من الخطوة الذي تتمازج فيه النسخ المتجاورة؛ 0 يترك حوافًا حادة
+;0 to 1: the part of a step over which neighbouring copies crossfade; 0 leaves hard edges
+ThePartOfTheDECombination=الجزء {} من دمج DE يخلط صيغ dIFS ({}) بصيغ أخرى ({}). كل جزء يحسب نوعًا واحدًا فقط: ضع صيغ dIFS في جزء والأخرى في الجزء الآخر (تبويب "دمج DE" في نافذة الصيغ يحدد أين يبدأ الجزء الثاني).
+;The {} part of the DE combination mixes dIFS formulas ({}) with others ({}). Each part calculates one kind only: put the dIFS formulas in one part and the others in the other part (the "DEcombinate" tab of the Formula window sets where the second part starts).
 ThePictureDoesNotMatchIts=الصورة لا تطابق حسابها: احسبها من جديد.
 ;The picture does not match its calculation: calculate it again.
+ThePictureRepeatedInItself=الصورة مكررة داخل نفسها كما في «معرض المطبوعات» لإيشر: مرور أخير على الصورة كلها، يُحفظ مع المعاملات
+;The picture repeated in itself, as in Escher's Print Gallery: a last pass over the whole picture, saved with the parameters
 ThePictureSFinishingAfterAll=إنهاء الصورة بعد كل المراحل الأخرى: التعريض، التوهج حول الضوء الساطع، تعيين الدرجات السينمائي، تدريج الألوان، تظليل الحواف والحواف الملونة
 ;The picture's finishing after all other passes: exposure, glow around bright light, filmic tone mapping, colour grading, a vignette and colour fringes
 ThePlaneSColourClickTo=لون المستوى (انقر للتغيير)
 ;The plane's colour (click to change)
+ThePreviewIsTheCalculatedPicture=المعاينة هي الصورة المحسوبة بحجم مصغّر. «ارسم الآن» يرسم التأثير بالحجم الكامل؛ ويُحفظ مع المعاملات ويُستعمل في إطارات الرسوم المتحركة.
+;The preview is the calculated picture at a reduced size. Paint now paints the effect at full size; it is saved with the parameters and used for animation frames.
+TheRadiiAsPartsOfThe=نصفا القطر كجزأين من ضلع الصورة الأقصر: الحلقة بينهما هي الجزء المحتفظ به من الصورة
+;The radii as parts of the picture's shorter side: the ring between them is the part of the picture kept
+TheRadiusOfTheSphericalFold=نصف قطر الكرة الداخلية للطيّ الكروي؛ ما بداخلها يُضخَّم؛ 0.5 هي القيمة الكلاسيكية، و0 تعطّله
+;the radius of the spherical fold's inner sphere; what lies inside is blown up; 0.5 is the classic value, 0 switches it off
 TheRotationIsPerformedAroundThe=يجري الدوران حول نقطة المنتصف (Xmid، Ymid، Zmid)
 ;The rotation is performed around the Midpoint (Xmid, Ymid, Zmid)
 TheRotationsArePerformedInA=تجري الدورانات بالتتابع، أولًا المستوى XW، وأخيرًا المستوى ZW.
@@ -3567,10 +4009,14 @@ TheSelectionMustBeBiggerThan=يجب أن يكون الجزء المحدد أكب
 ;The selection must be bigger than 2 pixels in width and height.
 TheSelectionMustBeBiggerThanLower=يجب أن يكون الجزء المحدد أكبر من 2 بكسل عرضًا وارتفاعًا
 ;the selection must be bigger than 2 pixels in width and height
+TheSettingsBackToTheirStart=إعادة الإعدادات إلى قيمها الأولى
+;The settings back to their starting values
 TheSharedFolderOfTheSwarm=المجلد المشترك للسرب
 ;The shared folder of the swarm
 TheSineBulbWhereArbitraryPower=البصلة الجيبية التي يمكن فيها استخدام قيم قوة اعتباطية، والحساب فيها أبطأ منه مع القوى الصحيحة.\n\nr  = sqrt(x*x + y*y + z*z)\nth = ArcTan2(y, x) * Float_power\nph = ArcSin(z/r) * Float_power\nr  = Power(r, Float_power)\nx  = r * cos(ph) * cos(th) + Cx\ny  = r * cos(ph) * sin(th) + Cy\nz  = Z_multiplier * r * sin(ph) + Cz
 ;The sine bulb where arbitrary power values can be used, the calculation is slower than of integer powers.\n\nr  = sqrt(x*x + y*y + z*z)\nth = ArcTan2(y, x) * Float_power\nph = ArcSin(z/r) * Float_power\nr  = Power(r, Float_power)\nx  = r * cos(ph) * cos(th) + Cx\ny  = r * cos(ph) * sin(th) + Cy\nz  = Z_multiplier * r * sin(ph) + Cz
+TheSizeOfTheBaseShape=حجم الشكل الأساسي، بوحدات المشهد
+;the size of the base shape, in scene units
 TheSizeOfTheCloudsFeatures=حجم أشكال السحب بوحدات الكسورية، ولونها (انقر)
 ;The size of the clouds' features in fractal units, and their colour (click)
 TheSizeOfTheTiles=حجم المربعات
@@ -3591,10 +4037,16 @@ TheViewIsFilledWithThe=المنظر ممتلئ بالكسورية
 ;the view is filled with the fractal
 TheViewShowsOnlySky=المنظر لا يُظهر إلا السماء
 ;the view shows only sky
+TheWallThicknessOfAHollow=سُمك جدار الشكل المجوّف
+;the wall thickness of a hollow shape
 Themes=السمات
 ;Themes
 ThereIsAFileAlready=يوجد ملف {} مسبقًا.
 ;There is a file {} already.
+TheseCouldNotBeMovedAnd=تعذّر نقل ما يلي وما زال في المجلد القديم "{}": {}
+;These could not be moved and are still in the old folder "{}": {}
+TheseParametersUseTheFormulaWhich=تستخدم هذه المعاملات الصيغة "{}"، وهي غير مثبتة هنا.\n\nالصيغ ملفات تنتهي بـ .m3f. احصل على {}.m3f (غالبًا تُشارك مع المعاملات، في ملفات مجموعة أو في حزمة صيغ) وضعها في أحد مجلدات الصيغ:\n{}\n\nثم افتح المعاملات أو الصقها مرة أخرى.
+;These parameters use the formula "{}", which is not installed here.\n\nFormulas are files ending in .m3f. Get {}.m3f (it is often shared together with the parameters, in a group's files or in a formula pack) and put it into one of the formula folders:\n{}\n\nThen open or paste the parameters again.
 ThingsToAskTheAssistant=أشياء تطلبها من المساعد
 ;Things to ask the assistant
 ThisComputer=هذا الحاسوب:
@@ -3605,12 +4057,18 @@ ThisFileAlreadyExistsDoYou=هذا الملف موجود مسبقًا. أتريد
 ;This file already exists. Do you really want to overwrite it?
 ThisIsAAbsoluteOffsetIn=هذه إزاحة مطلقة في اتجاه x للجسم المُدار.
 ;This is a absolute offset in x direction of the rotated bulb.
+ThisIsANewCopyOf=هذه نسخة جديدة من mb3d-rs. وبجانبها النسخة التي كنت تستخدمها من قبل، في المجلد "{}".\n\nكل نسخة من mb3d-rs تحفظ أشياءك في مجلدها الخاص: إعداداتك، وسجل صورك، والمعاملات التي حفظتها، والخرائط التي أضفتها، والتصييرات الكبيرة والشبكات. لهذا تبدو مفقودة هنا.\n\nانقلها إلى هنا: تُنسخ إعداداتك، ويُنقل كل ما صنعته إلى هذه النسخة. تظل النسخة القديمة تعمل، لكن من دون ملفاتك؛ ويمكنك حذف مجلدها لاحقًا.\nمجلد آخر…: اختر بنفسك مجلد نسختك السابقة.\nابدأ من دونها: تبدأ هذه النسخة من دونها، ولن يُطرح عليك السؤال مرة أخرى.
+;This is a new copy of mb3d-rs. Next to it is the copy you used before, in the folder "{}".\n\nEvery copy of mb3d-rs keeps your things in its own folder: your settings, the History of your pictures, the parameters you saved, the maps you added, your Big renders and meshes. That is why they seem to be missing here.\n\nBring them over: your settings are copied, and everything you made moves into this copy. The old copy still starts, without your files; you can delete its folder later.\nAnother folder…: choose the folder of your earlier copy yourself.\nStart without them: this copy starts without them, and you will not be asked again.
+ThisIsMyFirst=هذه أول نسخة لي
+;This is my first
 ThisRenderIsRunningRightNow=هذا التصيير يجري الآن.
 ;This render is running right now.
 ThisRenderKeepsNoImage=هذا التصيير لا يحتفظ بصورة.
 ;This render keeps no image.
 ThisRenderKeptNoParameters=لم يحتفظ هذا التصيير بمعاملات.
 ;This render kept no parameters.
+ThisSceneMixesTwoKindsOf=يخلط هذا المشهد نوعين من الصيغ في سلسلة صيغ واحدة:\n- صيغ dIFS ({}) تبني شكلًا مباشرة من المسافات،\n- والأخرى ({}) كسيريات تُكرَّر خطوة بخطوة (زمن الهروب).\nلا تستطيع سلسلة واحدة حساب النوعين معًا.\n\nلإظهار الاثنين، اجمعهما بدمج DE: الجزء الأول يحسب نوعًا، والجزء الثاني النوع الآخر، ويُضم الجسمان (min: كلا الجسمين، max: حيث يتداخلان فقط، smooth: بوصلة ناعمة). إنه تبويب "دمج DE" أعلى نافذة الصيغ.
+;This scene mixes two kinds of formulas in one formula chain:\n- dIFS formulas ({}) build a shape straight from distances,\n- the others ({}) are fractals iterated step by step (escape time).\nOne chain cannot calculate both kinds at once.\n\nTo show both, join them with a DE combination: the first part calculates one kind, the second part the other, and the two objects are joined (min: both objects, max: only where they overlap, smooth: with a soft seam). It is the "DEcombinate" tab at the top of the Formula window.
 ThisSessionLive=هذه الجلسة (مباشر)
 ;This session (live)
 ThreadPriority=أولوية\nالخيوط
@@ -3621,6 +4079,8 @@ ThreadsForJobs0AllCores=خيوط المهام (0 = كل الأنوية):
 ;Threads for jobs (0 = all cores):
 ThresholdTo0=العتبة إلى 0:
 ;Threshold to 0:
+TickRepeatThePictureIn=علّم «تكرار الصورة داخل نفسها» لرؤية التأثير على الصورة المحسوبة.
+;Tick "Repeat the picture in itself" to see the effect on the calculated picture.
 TilNextUpdate=..حتى التحديث التالي
 ;..til next update
 TileCountHorizontal=عدد البلاطات،  أفقيًا:
@@ -3639,6 +4099,8 @@ TileXYLower=البلاطة X={} Y={}
 ;tile X={} Y={}
 TileXYSaved=حُفظت البلاطة X={} Y={}.
 ;Tile X={} Y={} saved.
+TileableMirroredToTwiceTheSize=قابلة للتبليط: معكوسة إلى ضعف الحجم، بلا درزات عند كل حافة
+;Tileable: mirrored to twice the size, seamless at every edge
 Tiles=بلاطات
 ;tiles
 Tiles2=مربعات
@@ -3653,6 +4115,8 @@ Tiling=البلاطات:
 ;Tiling:
 TimeNeeded=الوقت اللازم:
 ;Time needed:
+Title=العنوان:
+;Title:
 ToCalculateABetterHardShadow=لحساب ظل حاد أفضل، فقط إذا حُدد HS واحد!
 ;To calculate a better hard shadow, only if 1 HS selected!
 ToClipboard=إلى الحافظة
@@ -3689,12 +4153,16 @@ TracingObject=جارٍ تتبع الجسم...
 ;Tracing object...
 TrackRenderingStatusAcrossTheFile=تتبع حالة التصيير عبر نظام الملفات لتتمكن نسخ متعددة من تصيير تسلسل الملفات نفسه دون الكتابة فوق عمل العُقد الأخرى
 ;Track rendering status across the file system so that multiple instances can render the same sequence of files without overwriting the work of the other nodes
+TransformationsOnlyInCombination=تحويلات (في التركيب فقط)
+;Transformations (only in combination)
 Transparency=الشفافية
 ;Transparency
 TransparencyIntensity=شدة الشفافية
 ;Transparency intensity
 TransparencySpecular=الشفافية + اللمعان
 ;Transparency + Specular
+Transparent=شفاف
+;Transparent
 TransparentBackground=خلفية شفافة
 ;Transparent background
 TrigonometricFunctions={ الدوال المثلثية }
@@ -3705,8 +4173,14 @@ TurnOnOffTheJuliaMode=تشغيل/إيقاف وضع جوليا
 ;Turn on/off the julia mode
 Turned=مُدار:
 ;Turned:
+TurnsOfTheSpiralPerStep=دورات اللولب لكل خطوة تصغير: 0 نسخ متحدة المركز، 1 لولب إيشر، 2 لولب أشد انحدارًا، القيم السالبة بالاتجاه المعاكس
+;Turns of the spiral per shrink step: 0 concentric copies, 1 Escher's spiral, 2 a steeper one, negative the other way round
 Turntable=دوران كامل
 ;Turntable
+TweakOfParametersBy=تعديل على معاملات {}
+;Tweak of parameters by {}
+TwistTurns=الالتواء (دورات):
+;Twist (turns):
 Type=النوع:
 ;Type:
 Type2=النوع
@@ -3729,6 +4203,8 @@ UncheckToNotOverwriteImagesThat=ألغِ التحديد لعدم الكتابة 
 ;Uncheck to not overwrite images that has already been calculated.\nThe filename must be equal (same output format, index and 'left' or 'right'\nsuffix in stereo mode).
 UnderWay=، {} قيد التنفيذ
 ;, {} under way
+Undo=تراجع:
+;Undo:
 UnfinishedCalculation=حساب غير مكتمل
 ;Unfinished calculation
 UnfinishedRender=تصيير غير مكتمل
@@ -3757,6 +4233,8 @@ UseAmbientShadowsFromOriginalM3I=استخدام الظلال المحيطية م
 ;Use ambient shadows from original M3I file
 UseDefaultOrientation=استخدام الاتجاه الافتراضي
 ;Use default orientation
+UseInTheFormulasWindow=استخدام في نافذة الصيغ
+;Use in the Formulas window
 UseItInAnimationsToFix=استخدمه في التحريكات لتثبيت الأضواء على المشهد.
 ;Use it in animations to fix the lights to the scenery.
 UseOnlyAsSecondOptionIf=استخدمه خيارًا ثانيًا فقط إن بدت العموديات (اتجاه السطح للإضاءة) رديئة.
@@ -3785,6 +4263,8 @@ Value=القيمة:
 ;Value:
 ValueNotGuilty=القيمة غير صالحة
 ;Value not guilty
+Values=القيم:
+;Values:
 ValuesHaveAFractionFieldThat=// لها حقل كسري لا يساوي 0.
 ;// values have a fraction field that is not 0.
 VaryDEstopOnFOV=تغيير DEstop حسب FOV:
@@ -3845,6 +4325,10 @@ WarningMustRecalculateTheWholeImage=تحذير: يجب إعادة حساب ال�
 ;Warning: Must recalculate the whole image to undo it!
 WarningsAndErrors=التحذيرات والأخطاء
 ;Warnings and errors
+WasCopiedIntoTheMapsFolder=نُسخت {} إلى مجلد الخرائط كخريطة {}: {}
+;{} was copied into the maps folder as map {}: {}
+WatchThe4DRotationFormulasWindow=انتبه لدوران 4D (نافذة الصيغ): يغيّر الشكل تماماً.
+;Watch the 4D rotation (Formulas window): it changes the shape completely.
 Water=الماء:
 ;Water:
 WavefrontOBJObj=Wavefront OBJ (*.obj)
@@ -3877,6 +4361,10 @@ White=أبيض
 ;white
 WhiteOutside=أبيض في الخارج
 ;White outside
+WhoseParametersYouStartedFromGroups=صاحب المعاملات التي بدأت منها: المجموعات تطلب نسب الفضل للفنان (مثلًا: تعديل على "Pipe Organ" لـ Marije)
+;Whose parameters you started from: groups ask to credit the artist (for example: Tweak of "Pipe Organ" by Marije)
+WhyTheCalculationCannotStart=لماذا لا يمكن بدء الحساب
+;Why the calculation cannot start
 Width=العرض:
 ;Width:
 Windows=النوافذ
@@ -3895,10 +4383,14 @@ Wrap1=wrap1
 ;wrap1
 Wrap2=wrap2
 ;wrap2
+WriteTheMaps=كتابة الخرائط
+;Write the maps
 WritesTheEnglishTextsAsA=يكتب النصوص الإنجليزية في ملف لغة جديد بهذا الاسم؛ ترجمها بمحرر نصوص، ثم اضغط «إعادة التحميل»
 ;Writes the English texts as a new language file of this name; translate them with a text editor, then press Reload
 WritesThePictureAsItIs=يكتب الصورة كما هي الآن (الصفوف غير المكتملة كخلفية) في ملف .m3i
 ;Writes the picture as it is now (the rows not done as background) as a .m3i file
+Written0=كُتب: {0}
+;Written: {0}
 WrittenTranslateTheTextsRightOf=كُتب: {}\nترجم النصوص يمين "=" بمحرر نصوص، ثم اضغط «إعادة التحميل».
 ;Written: {}\nTranslate the texts right of the "=" with a text editor, then press Reload.
 XAngle=زاوية X:
@@ -3947,6 +4439,8 @@ YouWantToDelete=تريد حذف:\n{}
 ;You want to delete:\n{}
 YourAuthorNameStoredInThe=اسمك مؤلفًا (يُخزن في المعاملات):
 ;Your author name (stored in the parameters):
+YourFilesFromTheEarlierVersion=ملفاتك من الإصدار السابق
+;Your files from the earlier version
 YourOwnLanguageItsName=لغتك الخاصة (اسمها):
 ;Your own language (its name):
 Ypos=موضع Y
@@ -3985,6 +4479,8 @@ Zoom=التكبير:
 ;Zoom:
 Zoom2=التكبير
 ;Zoom
+ZoomsThroughOneShrinkStep=يقرّب عبر خطوة تصغير واحدة: 1 يبدو مثل 0. حرّكه من 0 إلى 1 لتقريب لا نهائي
+;Zooms through one shrink step: 1 looks as 0. Animate it from 0 to 1 for an endless zoom
 Zpos=موضع Z
 ;Zpos
 Zrot=دوران Z

@@ -37,6 +37,7 @@ object FNavigator: TFNavigator
     OnDblClick = Image1DblClick
     OnMouseDown = Image1MouseDown
     OnMouseMove = Image1MouseMove
+    OnMouseUp = Image1MouseUp
   end
   object Label27: TLabel
     Left = 8
@@ -77,6 +78,7 @@ object FNavigator: TFNavigator
     OnDblClick = Image1DblClick
     OnMouseDown = Image1MouseDown
     OnMouseMove = Image1MouseMove
+    OnMouseUp = Image1MouseUp
   end
   object Image7: TImage
     Left = 266
@@ -89,6 +91,7 @@ object FNavigator: TFNavigator
     OnDblClick = Image1DblClick
     OnMouseDown = Image1MouseDown
     OnMouseMove = Image1MouseMove
+    OnMouseUp = Image1MouseUp
   end
   object Panel3: TPanel
     Left = 488
@@ -2247,51 +2250,27 @@ object FNavigator: TFNavigator
     Left = 0
     Top = 587
     Width = 640
-    Height = 46
+    Height = 45
     BevelOuter = bvNone
     TabOrder = 2
     object GroupBox1: TGroupBox
       Left = 4
       Top = 0
       Width = 632
-      Height = 44
+      Height = 43
       Caption = '@MB:NaviExperimental'
       TabOrder = 0
-      object ExpDetailCBx: TCheckBox
+      object MainLookCBx: TCheckBox
         Left = 10
         Top = 19
-        Width = 200
+        Width = 400
         Height = 17
-        Hint = '@MB:NaviExpDetailHint'
-        Caption = '@MB:NaviExpDetail'
+        Hint = '@MB:NaviMainLookHint'
+        Caption = '@MB:NaviMainLook'
         ParentShowHint = False
         ShowHint = True
         TabOrder = 0
-        OnClick = ExpDetailCBxClick
-      end
-      object ExpBrightCBx: TCheckBox
-        Left = 220
-        Top = 19
-        Width = 190
-        Height = 17
-        Hint = '@MB:NaviExpBrightHint'
-        Caption = '@MB:NaviExpBright'
-        ParentShowHint = False
-        ShowHint = True
-        TabOrder = 1
-        OnClick = ExpBrightCBxClick
-      end
-      object ExpLightCBx: TCheckBox
-        Left = 420
-        Top = 19
-        Width = 205
-        Height = 17
-        Hint = '@MB:NaviExpLightHint'
-        Caption = '@MB:NaviExpLight'
-        ParentShowHint = False
-        ShowHint = True
-        TabOrder = 2
-        OnClick = ExpLightCBxClick
+        OnClick = MainLookCBxClick
       end
     end
   end

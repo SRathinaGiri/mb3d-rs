@@ -121,6 +121,13 @@ pub struct CalcParams {
     /// would allow single: a probe found single precision too coarse for
     /// the scene's fine detail (see `render::double_probe`).
     pub gpu_double: bool,
+    /// A pass of this picture on the graphics card (the march, the
+    /// shadows, the DE ambient occlusion) overflowed single precision in
+    /// too many pixels and the CPU calculated it: the passes after it
+    /// march the same formulas and stay off the card too
+    /// (`gpu::unsupported`).  Shared by the clones of these parameters, so
+    /// that a later pass or a repaint knows it.
+    pub gpu_overflow: std::sync::Arc<std::sync::atomic::AtomicBool>,
     /// The iteration statistics of the calculation (shared by the clones
     /// of these parameters).
     pub its: std::sync::Arc<ItStats>,
@@ -144,6 +151,13 @@ impl ItStats {
             self.count.fetch_add(count, Relaxed);
             self.max.fetch_max(max, Relaxed);
         }
+    }
+
+    /// The counts of `o` added to these (the card's, once its rows are
+    /// kept).
+    pub fn merge(&self, o: &ItStats) {
+        use std::sync::atomic::Ordering::Relaxed;
+        self.add(o.sum.load(Relaxed), o.count.load(Relaxed), o.max.load(Relaxed));
     }
 
     pub fn reset(&self) {
@@ -394,6 +408,7 @@ impl CalcParams {
                 iterations: if ipol.is_some() { 1 } else { f.iterations.abs() },
                 uncounted: ipol.is_none() && f.iterations < 0,
                 ade: false,
+                julia_add: sc.julia && HybridSlot::julia_adds(&f.formula),
             })
             .collect();
         // the Pascal formulas compiled for their option values
@@ -458,9 +473,8 @@ impl CalcParams {
             return Err("formula option is not valid".into());
         }
         let mut mode = if (4..=6).contains(&de_option) { HybridMode::Alt4D } else { HybridMode::Alt3D };
-        if let Some(w) = ipol {
+        if ipol.is_some() {
             // CheckDEoption(0, 1)
-            let _ = w;
             de_option = ipol_de_option(&slots, sc.interpolation.unwrap_or_default());
             if de_option >= 20 {
                 return Err("dIFS formulas do not work in an interpolation hybrid".into());
@@ -866,6 +880,7 @@ impl CalcParams {
             gpu_post: None,
             gpu_post_secs: None,
             gpu_double: false,
+            gpu_overflow: Default::default(),
             its: Default::default(),
             machine,
         };
@@ -875,9 +890,10 @@ impl CalcParams {
         Ok(p)
     }
 
-    /// The alternating hybrid compiled at run time (`clif_jit`), if it is
-    /// faster than the formulas called one by one (timed once per hybrid on
-    /// points of three rays of the view; the result is kept with the
+    /// The hybrid loops compiled at run time (`clif_jit`): the whole
+    /// hybrid, or both parts of a DE combination, each kept if it is
+    /// faster than the formulas called one by one (timed once per hybrid
+    /// on points of three rays of the view; the result is kept with the
     /// compiled code, see `clif_jit::cached`).  `MB3D_JIT=force`: without
     /// the timing.
     #[cfg(jit)]
@@ -886,37 +902,62 @@ impl CalcParams {
         if !clif_jit::enabled() {
             return;
         }
-        if self.difs {
-            // the dIFS loop
-            let Some(m) = self.machine.as_ref() else { return };
-            let key = clif_jit::hybrid_key(m, &self.slots, 0, self.end_to, self.repeat_from, false) ^ 0xD1F5;
-            let jit = match clif_jit::cached_difs(key) {
-                Some(j) => j,
-                None => {
-                    let h = clif_jit::compile_difs(m, &self.slots, 0, self.end_to, self.repeat_from).map(std::sync::Arc::new);
-                    let keep = h.filter(|h| {
-                        clif_jit::forced()
-                            || self.jit_is_faster(
-                                &|m: &mut crate::x86::Machine, on: bool| m.difs_jit = if on { Some(h.clone()) } else { None },
-                                false,
-                            )
-                    });
-                    clif_jit::cache_difs(key, keep.clone());
-                    keep
-                }
-            };
-            if let Some(m) = self.machine.as_mut() {
-                m.difs_jit = jit;
-            }
-            return;
-        }
-        if !matches!(self.mode, HybridMode::Alt3D | HybridMode::Alt4D) {
-            return;
-        }
+        // the slot ranges: (start, end, repeat, dIFS, mode)
+        let part1 = (0, self.end_to, self.repeat_from, self.difs, self.mode);
+        let part2 = self.decomb.as_ref().map(|d| (d.part2.start, d.part2.end, d.part2.repeat, d.part2.difs, d.part2.mode));
         // a hybrid of built-in formulas only has no machine: an empty one
-        // carries the compiled loop (kept only when it is used)
+        // carries the compiled loops (kept only when one is used)
         let builtin_only = self.machine.is_none();
-        if builtin_only {
+        for (start, end, repeat, difs, mode) in std::iter::once(part1).chain(part2) {
+            if difs {
+                self.attach_difs_jit(start, end, repeat);
+            } else if matches!(mode, HybridMode::Alt3D | HybridMode::Alt4D) {
+                self.attach_hybrid_jit(start, end, repeat, mode == HybridMode::Alt4D, builtin_only);
+            }
+        }
+        if builtin_only && self.machine.as_ref().is_some_and(|m| m.jits.is_empty()) {
+            self.machine = None;
+        }
+    }
+
+    /// The dIFS loop of the slots `start..=end` compiled and kept if faster.
+    #[cfg(jit)]
+    fn attach_difs_jit(&mut self, start: usize, end: usize, repeat: usize) {
+        use crate::x86::clif_jit;
+        let Some(m) = self.machine.as_ref() else { return };
+        let key = clif_jit::hybrid_key(m, &self.slots, start, end, repeat, false) ^ 0xD1F5;
+        let jit = match clif_jit::cached_difs(key) {
+            Some(j) => j,
+            None => {
+                let h = clif_jit::compile_difs(m, &self.slots, start, end, repeat).map(std::sync::Arc::new);
+                let keep = h.filter(|h| {
+                    clif_jit::forced()
+                        || self.jit_is_faster(
+                            &|m: &mut crate::x86::Machine, on: bool| {
+                                m.difs_jits.retain(|x| !std::sync::Arc::ptr_eq(x, h));
+                                if on {
+                                    m.difs_jits.push(h.clone());
+                                }
+                            },
+                            false,
+                        )
+                });
+                clif_jit::cache_difs(key, keep.clone());
+                keep
+            }
+        };
+        if let (Some(m), Some(j)) = (self.machine.as_mut(), jit) {
+            m.difs_jits.push(j);
+        }
+    }
+
+    /// The alternating loop of the slots `start..=end` compiled and kept
+    /// if faster.  `builtin_only`: the scene's formulas are all built in
+    /// (or Pascal), the machine exists for the compiled loops alone.
+    #[cfg(jit)]
+    fn attach_hybrid_jit(&mut self, start: usize, end: usize, repeat: usize, four_d: bool, builtin_only: bool) {
+        use crate::x86::clif_jit;
+        if builtin_only && self.machine.is_none() {
             // (Pascal formulas have no machine code: their hybrid goes the same way)
             if self.slots.iter().any(|s| matches!(&s.formula, crate::formulas::Formula::Custom(c) if c.def.jit.is_none())) {
                 return;
@@ -924,21 +965,32 @@ impl CalcParams {
             self.machine = Some(crate::custom::build_machine(&[]));
         }
         let Some(m) = self.machine.as_ref() else { return };
-        let four_d = self.mode == HybridMode::Alt4D;
-        let key = clif_jit::hybrid_key(m, &self.slots, 0, self.end_to, self.repeat_from, four_d);
+        // the timing without this loop runs without the machine when it
+        // carries no other loop (as a hybrid of built-in formulas would)
+        let take_machine = builtin_only && m.jits.is_empty();
+        let key = clif_jit::hybrid_key(m, &self.slots, start, end, repeat, four_d);
         let jit = match clif_jit::cached(key) {
             Some(j) => j,
             None => {
-                let h = clif_jit::compile_hybrid(m, &self.slots, 0, self.end_to, self.repeat_from, four_d).map(std::sync::Arc::new);
-                let keep = h.filter(|h| clif_jit::forced() || self.jit_is_faster(&|m: &mut crate::x86::Machine, on: bool| m.jit = if on { Some(h.clone()) } else { None }, builtin_only));
+                let h = clif_jit::compile_hybrid(m, &self.slots, start, end, repeat, four_d).map(std::sync::Arc::new);
+                let keep = h.filter(|h| {
+                    clif_jit::forced()
+                        || self.jit_is_faster(
+                            &|m: &mut crate::x86::Machine, on: bool| {
+                                m.jits.retain(|x| !std::sync::Arc::ptr_eq(x, h));
+                                if on {
+                                    m.jits.push(h.clone());
+                                }
+                            },
+                            take_machine,
+                        )
+                });
                 clif_jit::cache(key, keep.clone());
                 keep
             }
         };
-        if builtin_only && jit.is_none() {
-            self.machine = None;
-        } else if let Some(m) = self.machine.as_mut() {
-            m.jit = jit;
+        if let (Some(m), Some(j)) = (self.machine.as_mut(), jit) {
+            m.jits.push(j);
         }
     }
 
@@ -961,6 +1013,7 @@ impl CalcParams {
                 c
             })
             .collect();
+        let decomb = self.decomb.is_some();
         // the loop without the compiled hybrid runs as it would: without
         // the machine for a hybrid of built-in formulas
         let time = |p: &mut CalcParams, on: bool| -> f64 {
@@ -971,8 +1024,16 @@ impl CalcParams {
             let saved = if without && builtin_only { p.machine.take() } else { None };
             let mut mr = Marcher::new(p, 1);
             let t = std::time::Instant::now();
-            for c in &pts {
-                mr.iterations_at(*c);
+            if decomb {
+                // both parts of a DE combination (the loop timed may be
+                // part 2's, which the iteration alone would not run)
+                for c in &pts {
+                    mr.de_at_point(*c, false);
+                }
+            } else {
+                for c in &pts {
+                    mr.iterations_at(*c);
+                }
             }
             let dt = t.elapsed().as_secs_f64();
             drop(mr);
@@ -2447,6 +2508,23 @@ impl<'a> Marcher<'a> {
         if p.in_and_outside && !self.inside {
             si.otrap |= 0x8000;
         }
+    }
+
+    /// A ray marched as a pixel's is ([`Marcher::march_from`]), from
+    /// `origin` at the depth `zz` (steps; the DE stop grows with it, and
+    /// the ray ends in the open air where the depth passes the far end)
+    /// with `dir` a step long: the values of the surface it meets (the
+    /// background's when it meets none; the place is `it.c`) and the steps
+    /// it went.  For the emission pass's rays on the CPU.
+    pub(crate) fn march_ray_from(&mut self, origin: Vec3, dir: Vec3, zz: f64) -> (SiLight, f64) {
+        self.it.c = origin;
+        self.vfov = dir;
+        self.mzz = zz;
+        self.it.calc_sit = false;
+        self.update_de_stop();
+        let d = self.calc_de();
+        let si = self.march_from(SiLight::default(), d, false, 0.0);
+        (si, self.mzz - zz)
     }
 
     /// The march of [`Marcher::march_pixel`] from the current position (the

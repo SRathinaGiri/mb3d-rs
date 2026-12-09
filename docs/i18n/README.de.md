@@ -131,6 +131,7 @@ können Sie selbst weiter prüfen:
   | ![Visuelle Designs bei 100 %](../img/themes_100.png) | ![Visuelle Designs bei 150 %](../img/themes_150.png) |
 
   </details>
+* **Leuchtpunkte (experimentell):** *Leuchtpunkte…* auf dem Reiter Internal zeichnet die aktuelle Ansicht als Millionen leuchtender Lichtpunkte statt als feste Oberfläche, wahlweise als Stereopaar, in einem eigenen Fenster (das Hauptbild bleibt, wie es ist). *Orbit-Spuren* zeichnet die Punkte, die jeder Orbit der Formel oder des Hybrids besucht, ein 3D-Buddhabrot; die *dIFS-Leuchthülle* zeichnet eine leuchtende Hülle aus Punkten um eine dIFS-Form. Das sind keine Fractal Flames (Apophysis, JWildFire). Auf der Kommandozeile: `mb3d orbit-trails` und `mb3d glow-shell`. Beigetragen von SRathinaGiri.
 * **Acht Erscheinungsbilder** für die Fenster, alle als Design-Dateien, die
   Sie kopieren und ändern können: zwei geben das Aussehen von MB3D wieder,
   sechs sind neu.
@@ -188,12 +189,17 @@ können Sie selbst weiter prüfen:
   `data.bin` einer früheren Version als `.m3i`), und öffnen Sie sie hier oder
   in Mandelbulb3D, ohne Umwandlung. (Monte-Carlo-Renderings führen eigene
   Aufzeichnungen; die `.m3c` eines Durchgangs wird mit `--m3c` geschrieben.)
+* **Position und Rotation in eigenen Dateien**: *Speichern* und *Laden* in den Feldern Position und Rotation des Hauptfensters halten die Position (`.m3xyz`) oder Rotation (`.m3r`) der Ansicht in einer kleinen Textdatei fest, um sie in eine andere Szene zu übernehmen; der Rest dieser Szene bleibt, wie er ist. Eine Idee von Geoffrey N. Barnes.
+* **Andere Programme können die Engine nutzen** (`mb3d serve`, experimentell): Ein Programm in beliebiger Sprache startet mb3d und fordert Bilder als JSON-Zeilen an: eine Parameterdatei oder Formel öffnen, Einstellungen und die eigenen Werte einer Formel ändern, das Bild mit seiner Tiefe berechnen, mit Fortschritt und Abbruch. mb3d läuft zwischen den Bildern weiter, sodass das nächste sofort beginnt, und bleibt offline. [docs/API.md](../API.md) beschreibt die Anfragen und dasselbe als Rust-Bibliothek. Module für Python und JavaScript und eine C-Bibliothek liegen in [mb3d-bindings](https://github.com/thr32423/mb3d-bindings); in einem [Notebook](https://mybinder.org/v2/gh/thr32423/mb3d-bindings/main?urlpath=lab%2Ftree%2Fnotebook%2Fmb3d.ipynb) lassen sie sich online ausprobieren, ohne etwas zu installieren.
+
+  <a href="../img/api_explorer.png"><img src="../img/api_explorer_small.png" width="300" alt="Eine Seite im Browser dreht ein Fraktal, das mb3d dahinter berechnet"></a>
+
 * **Hotkeys für die Fenster**: eine Tastenkombination holt aus jedem Fenster
   das Hauptfenster, den Navigator, die Animation, Formeln, Beleuchtung,
   Nachbearbeitung oder das Monte-Carlo-Fenster nach vorne (Strg+1 bis
   Strg+7), und Strg+W schließt das Fenster, in dem Sie sind (unter macOS
   Cmd). Eigene legen Sie unter *Einstellungen > Hotkeys* fest: in ein Feld
-  klicken und die Tasten drücken, Rücktaste entfernt einen Hotkey.
+  klicken und die Tasten drücken, Rücktaste entfernt einen Hotkey. Im Hauptfenster öffnet Strg+O Parameter, Strg+S speichert sie, Strg+Umschalt+S speichert das Bild, F5 berechnet oder hält an, und Strg+Z / Strg+Y gehen durch die berechneten Parameter zurück und vor.
 * **Die Oberfläche in Ihrer Sprache**: jeder Text der Fenster stammt aus
   einer Sprachdatei; zwölf Sprachen werden mitgeliefert, und das Programm
   schreibt die Datei einer neuen Sprache, damit Sie sie übersetzen können.
@@ -527,6 +533,7 @@ können Sie selbst weiter prüfen:
   ein Monte-Carlo-Bild oder eine Animation. Siehe
   [Rendern auf mehreren Computern](#rendering-on-several-computers-the-swarm).
 * **Formeln und Maps der Community**: 129 Formeln und 154 Maps, die dem offiziellen Repository fehlen, aus dem Mandelbulb3D-1.99.37-Paket, das Machina Infinitum kostenlos zum Herunterladen anbietet. Die Formeln stammen von Edgar Malinovsky, gnj, DarkBeam (Luca GN), bugman, Aexion, Buddhi, pupukuusikko, Jos Leys, Knighty, trafassel, Nrx, Eiffie, Quasihedron, Inigo Quilez, Yannis Picart, Jotero und weiteren, deren Dateien keinen Autor nennen; `M3Formulas/CREDITS-community.md` nennt den Autor jeder Formel (`teapot.m3f` von DarkBeam steht unter CC BY-SA 3.0). Die Maps stammen aus DarkBeams Sammlung, unter seinen Bedingungen (frei nutzbar, nicht unverändert zu verkaufen), mit Bildern, die CmdrChaos, Fractales75, Nic022 und UndeadAcademy auf DeviantArt geteilt haben; die Maps 3046–3048 sind von Kronpano (`M3Maps/CREDITS-community.md`). Die 608 Licht-Voreinstellungen in `M3Lights` stammen aus demselben Paket; ihre Dateien nennen keinen Urheber (`M3Lights/CREDITS-community.md`).
+* **Maps von Geoffrey N. Barnes**: 61 Maps (Nummern 10001–13015), die er für mb3d-rs gemacht hat: nahtlose Farbtexturen, Muster, Labyrinthe, Ringe und Schaltkreise (`M3Maps/CREDITS-barnes.md`).
 * **Ideen aus Mandelbulb3D SE**: Glenn Olanders Mandelbulb3D SE, eine auf mb3d-rs aufbauende macOS-App, lieferte zwei Ideen: jeden Grafikkarten-Shader in den Tests ohne Grafikkarte zu prüfen, und dass Stopp das Malen eines Bildes sofort beendet.
 * **Eine neue Formel, PseudoKleinian:** die „Kleinsche Architektur“ aus Hallen,
   Bögen und Kugeln als eine Formel mit eigenem exaktem Abstand.
@@ -581,9 +588,11 @@ können Sie selbst weiter prüfen:
   das für das rechte Auge mit den Stereo-Einstellungen der Registerkarte und
   zeigt sie nebeneinander im Hauptfenster. Sie sind für den Parallelblick
   angeordnet (linkes Bild links); **Kreuzblick-Vorschau** vertauscht sie für
-  den Kreuzblick. Es ist eine Vorschau: Beleuchtung und Farben
-  lassen sich danach nicht ändern, ohne neu zu rendern, und es funktioniert
-  nicht mit Kacheln. Die Schaltflächen für die einzelnen Augenbilder gibt es
+  den Kreuzblick. Eine Änderung im Beleuchtungsfenster malt beide Augen
+  sofort neu, ohne neu zu rendern (Spiegelungen und Schärfentiefe brauchen
+  ein neues Rendern, ein sehr großes Paar ebenso); es funktioniert nicht mit
+  Kacheln. **Stereo-Einstellungen speichern** behält Kreuzblick-Vorschau und
+  die drei Abstände für den nächsten Programmstart. Die Schaltflächen für die einzelnen Augenbilder gibt es
   weiterhin.
   
   <a href="../img/stereo_pair.jpg"><img src="../img/stereo_pair.jpg" width="760" alt="Ein Stereopaar von Dainbramages Hydra, nebeneinander für den Parallelblick"></a>
@@ -855,6 +864,37 @@ können Sie selbst weiter prüfen:
   `glow = strength, radius, threshold`, `finish_contrast`,
   `finish_saturation`, `finish_warmth`, `vignette`, `chromatic`. In einem
   großen Rendering aus einzelnen Kachelbildern glüht jede Kachel für sich.
+
+  </details>
+* **Der Droste-Effekt**: das Bild in sich selbst wiederholt, wie in Eschers *Prentententoonstelling*, entlang Eschers Spirale oder als konzentrische Kopien, und ein endloser Zoom, wenn die Phase animiert wird.
+
+  <a href="../img/droste.jpg"><img src="../img/droste.jpg" width="760" alt="Das Beispiel Dodeca Torus mix wie berechnet, und mit dem Droste-Effekt: das Fraktal windet sich zur Mitte hin in sich selbst"></a>
+
+  <details><summary>Mehr lesen</summary>
+
+  Fenster Post processing, Abschnitt *Finishing*, Schaltfläche *Droste-Effekt...*:
+  das Fenster zeigt das berechnete Bild verkleinert mit dem Effekt, live.
+  Haken Sie *Das Bild in sich selbst wiederholen* an, klicken oder ziehen Sie
+  in der Vorschau, um die Mitte zu setzen, drehen Sie das Mausrad darüber für
+  den äußeren Radius (mit Umschalt den inneren), dann malt *Jetzt malen* es
+  in voller Größe. Der Ring zwischen den beiden Radien ist der einzige Teil
+  des Bildes, der bleibt: er wird zur Mitte hin und nach außen wiederholt,
+  immer kleiner und immer größer. Eine *Drehung* von 1 fügt die Kopien
+  entlang Eschers Spirale zusammen, 0 ergibt konzentrische Kopien; die
+  *Überblendung* lässt benachbarte Kopien dort ineinander übergehen, wo die
+  innere Kante des Rings auf seine äußere trifft; die *Phase* zoomt durch
+  einen Schritt, und das Bild bei Phase 1 ist das bei Phase 0, so dass eine
+  Animation der Phase von 0 bis 1 ein nahtloser endloser Zoom aus einem
+  einzigen berechneten Bild ist. Am besten wirkt es mit einem Objekt in der
+  Bildmitte oder einem Blick in ein Loch; ein Horizont durch den Ring zeigt
+  die Kanten der Kopien. Szenenschlüssel `droste = Mitte x, Mitte y,
+  innerer Radius, äußerer Radius` (Anteile der Bildgröße, oder `off`),
+  `droste_twist`, `droste_phase`, `droste_blend`; sie werden mit den
+  Parametern gespeichert und zwischen Keyframes überblendet. Der Effekt
+  braucht das ganze Bild, daher bekommen ihn die Kacheln eines Big Render
+  und die Ansichten des Bulb Tracers nicht; ein 360-Grad-Panorama hat
+  keinen. Die Mathematik stammt von Bart de Smit und Hendrik Lenstra (2003),
+  die Regler des Filters folgen Josh Sommers und Tom Beddard.
 
   </details>
 * **Ein feines Relief auf der Oberfläche**: rau, Stein (Grate und Risse) oder
@@ -1451,7 +1491,7 @@ sich mehrere Computer eine teilen können.
   Registern des Prozessors weiterreichen. Zusammen mit einer schnelleren
   Schleife über die Formeln (auf jedem System) brauchen CPU-Renderings der 80
   Beispieldateien 20 % weniger Zeit als in v0.2.74 (bei einigen bis zu 60 %),
-  mit bitgleichen Bildern. Eine Szene behält den kompilierten Hybrid nur, wenn
+  mit bitgleichen Bildern. Beide Teile einer DE-Kombination werden kompiliert, jeder als eigene Funktion (vorher nur der erste: zwei Objekte nebeneinander rendern seit v0.3.3 bis zu 27 % schneller). Eine Szene behält den kompilierten Hybrid nur, wenn
   er sich als schneller erweist; `MB3D_NO_JIT=1` schaltet ihn ab. Unter macOS
   ist er ebenfalls eingeschaltet, wird dort aber noch getestet:
   `./jit_check.sh` im entpackten Ordner prüft ihn (es vergleicht die

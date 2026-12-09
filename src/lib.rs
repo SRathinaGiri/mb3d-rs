@@ -34,6 +34,7 @@
 #![deny(unsafe_code)]
 
 pub mod anim;
+pub mod api;
 pub mod autopilot;
 #[cfg(feature = "gui")]
 pub mod app;
@@ -41,22 +42,34 @@ pub mod appdirs;
 pub mod crash;
 pub mod animfile;
 pub mod batch;
+pub mod bench;
 pub mod calc;
+pub mod camera_file;
 pub mod checkpoint;
 pub mod clouds;
 pub mod cone;
+pub mod curves;
 pub mod custom;
 pub mod deao;
+pub mod glow_shell;
 pub mod denoise;
 pub mod detail;
+pub mod droste;
+pub mod earlier;
+pub mod emission;
+pub mod subsurface;
+mod svec;
 pub mod experimental;
 #[cfg(feature = "oidn")]
 // Intel Open Image Denoise is a C library: its calls are unsafe by Rust's definition
 #[allow(unsafe_code)]
 pub mod oidn;
+pub mod glow_common;
+pub mod orbit_trails;
 pub mod dof;
 pub mod exr;
 pub mod finish;
+pub mod formula_book;
 pub mod formulas;
 pub mod frames;
 pub mod gbuffer;
@@ -64,10 +77,15 @@ pub mod gif;
 pub mod history;
 pub mod json;
 pub mod log;
+pub mod mandelbulber;
+pub mod noise;
 pub mod mcp;
+pub mod navigate;
+pub mod serve;
 #[cfg(feature = "gpu")]
 pub mod gpu;
 pub mod image;
+pub mod items_left;
 pub mod iteration;
 pub mod jit;
 /// The Pascal formulas compiled with Cranelift (calls of the compiled code
@@ -91,12 +109,17 @@ pub mod mutagen;
 pub mod math;
 pub mod png;
 pub mod reflect;
+pub mod remote;
 pub mod render;
 pub mod scene;
+pub mod scene_diff;
+pub mod share;
 pub mod splat;
+pub mod texture;
 pub mod ssao;
 pub mod ssao15;
 pub mod swarm;
+pub mod sync;
 pub mod video;
 pub mod vr;
 pub mod vollight;

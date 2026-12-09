@@ -1,5 +1,6 @@
 //! The mesh export window (bulbtracer2/BulbTracer2UI.pas).
 
+use crate::sync::Locked;
 use crate::vcl::lang::{tr, trf};
 use super::util::{fts, fts_single, parse_float, pti};
 use super::Mb3d;
@@ -223,6 +224,9 @@ fn header_from_ui(app: &mut Mb3d, ui: &Ui) {
         [fv(ui, "TraceZMinEdit"), fv(ui, "TraceZMaxEdit")],
     ];
     h.mp.close = ui.checked(F, "CloseMeshCheckbox");
+    h.mp.islands = fv(ui, "IslandsEdit").clamp(0.0, 100.0);
+    let keep = fv(ui, "KeepEdit");
+    h.mp.decimate = if keep <= 0.0 { 100.0 } else { keep.clamp(0.1, 100.0) };
     h.output = ui.text(F, "FilenameREd");
 }
 
@@ -263,6 +267,8 @@ fn ui_from_header(app: &mut Mb3d, ui: &mut Ui) {
     ui.set_checked(F, "OpenGLPreviewCheckbox", false);
     ui.set_text(F, "FilenameREd", &h.output);
     ui.set_checked(F, "CloseMeshCheckbox", m.close);
+    ui.set_text(F, "IslandsEdit", &fts(m.islands));
+    ui.set_text(F, "KeepEdit", &fts(if m.decimate <= 0.0 { 100.0 } else { m.decimate }));
     app.btracer.user_change = b;
 }
 
@@ -419,7 +425,7 @@ fn start_preview(app: &mut Mb3d, ui: &mut Ui) {
                                 for (x, b) in buf.iter_mut().enumerate() {
                                     *b = sampler.de(&mut m, g(x), g(y), g(nr)) < de_stop;
                                 }
-                                rows.lock().unwrap()[y * pw..(y + 1) * pw].copy_from_slice(&buf);
+                                rows.locked()[y * pw..(y + 1) * pw].copy_from_slice(&buf);
                                 y += threads.clamp(1, ph);
                             }
                         });
@@ -430,25 +436,21 @@ fn start_preview(app: &mut Mb3d, ui: &mut Ui) {
                 }
                 paint_slice(&mut bmp, &on, size, nr, pw, ph, pd, ik, im);
                 progress.store(((10.0 * (size - nr + 1) as f64) / size as f64).round() as usize, Ordering::Relaxed);
-                let mut sh = shared.lock().unwrap();
+                let mut sh = shared.locked();
                 sh.preview = Some(bmp.clone());
                 sh.preview_changed = true;
                 drop(sh);
-                if let Some(w) = &waker {
-                    w.wake();
-                }
+                super::util::wake(&waker);
             }
             Ok(())
         })();
-        let mut sh = shared.lock().unwrap();
+        let mut sh = shared.locked();
         sh.preview_done = true;
         if let Err(e) = r {
             sh.mesh = Some(Err(e));
         }
         drop(sh);
-        if let Some(w) = &waker {
-            w.wake();
-        }
+        super::util::wake(&waker);
     });
 }
 
@@ -529,7 +531,7 @@ fn start_calc(app: &mut Mb3d, ui: &mut Ui) {
     let progress = app.btracer.progress.clone();
     progress.store(0, Ordering::SeqCst);
     let shared = app.btracer.shared.clone();
-    shared.lock().unwrap().mesh = None;
+    shared.locked().mesh = None;
     app.btracer.calculating = true;
     app.btracer.t0 = Instant::now();
     enable_controls(app, ui, false);
@@ -551,10 +553,8 @@ fn start_calc(app: &mut Mb3d, ui: &mut Ui) {
         if let (Ok(_), Some(c)) = (&r, ck) {
             c.finish();
         }
-        shared.lock().unwrap().mesh = Some(r);
-        if let Some(w) = &waker {
-            w.wake();
-        }
+        shared.locked().mesh = Some(r);
+        super::util::wake(&waker);
     });
 }
 
@@ -563,7 +563,7 @@ pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
         return;
     }
     let (pv, pv_done, mesh) = {
-        let mut sh = app.btracer.shared.lock().unwrap();
+        let mut sh = app.btracer.shared.locked();
         let pv = if sh.preview_changed {
             sh.preview_changed = false;
             sh.preview.clone()
@@ -583,7 +583,7 @@ pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
             app.btracer.previewing = false;
             ui.set_caption(F, "RefreshPreviewBtn", &tr("@MB:CalculatePreview"));
             if let Some(Err(e)) = &mesh {
-                app.message(ui, e);
+                app.notify(ui, e);
             }
             if std::mem::take(&mut app.btracer.calc_after_preview) {
                 app.btracer.restart_preview = false;
@@ -608,11 +608,11 @@ pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
             if !cancelled && (0..=1).contains(&st) {
                 let out = PathBuf::from(&app.btracer.h.output);
                 match m.save(&out) {
-                    Ok(()) => app.message(ui, &trf("@MB:MeshSavedVerticesFaces", &[&out.display(), &m.vertices.len(), &m.faces.len()])),
+                    Ok(()) => app.notify(ui, &trf("@MB:MeshSavedVerticesFaces", &[&out.display(), &m.vertices.len(), &m.faces.len()])),
                     Err(e) => ui.show_message(&e),
                 }
             } else if st == 2 {
-                app.message(ui, &tr("@MB:TheBTracer2CacheFormatIsNot2"));
+                app.notify(ui, &tr("@MB:TheBTracer2CacheFormatIsNot2"));
             }
             ui.set_caption(F, "Label13", &if cancelled { tr("@MB:OperationCancelled") } else { trf("@MB:ElapsedTimeS", &[&secs]) });
             if ui.checked(F, "OpenGLPreviewCBx") && (!cancelled || app.btracer.cancel_type == 0) {
@@ -622,7 +622,7 @@ pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
                 }
             }
             ui.cm(F, "ProgressBar").position = 1000;
-            app.message(ui, &tr("@MB:FinishedTracingObject"));
+            app.notify(ui, &tr("@MB:FinishedTracingObject"));
         }
         Err(e) => {
             ui.set_caption(F, "Label13", &if cancelled { tr("@MB:OperationCancelled") } else { String::new() });

@@ -4,6 +4,7 @@
 //! Like MB3D, rows are distributed interleaved over the threads
 //! (thread t calculates rows t, t + n, t + 2n, ...).
 
+use crate::sync::Locked;
 use crate::calc::{CalcParams, HsLight, Marcher, PostJob, ShadowJob};
 use crate::checkpoint::{Policy, Store};
 use crate::gbuffer::SiLight;
@@ -139,7 +140,7 @@ static WORK_PROBE: std::sync::Mutex<Option<WorkProbe>> = std::sync::Mutex::new(N
 /// The probe of the main calculation under way (None before it ran, or
 /// when it was skipped).
 pub fn work_probe() -> Option<WorkProbe> {
-    *WORK_PROBE.lock().unwrap()
+    *WORK_PROBE.locked()
 }
 
 /// The weights of the rows of the calculation of `sc` (`p` its
@@ -150,7 +151,7 @@ pub fn work_probe() -> Option<WorkProbe> {
 /// MB3D_NO_WORKMAP set.
 fn row_weights(sc: &Scene, p: &CalcParams, cancel: &(dyn Fn() -> bool + Sync)) -> RowWeights {
     let (w, h) = (p.rect[2].max(0) as usize, p.rect[3].max(0) as usize);
-    *WORK_PROBE.lock().unwrap() = None;
+    *WORK_PROBE.locked() = None;
     if w * h < WORKMAP_MIN_PIXELS || p.slice_2d != 0 || std::env::var_os("MB3D_NO_WORKMAP").is_some() {
         return RowWeights::equal(h);
     }
@@ -186,7 +187,7 @@ fn row_weights(sc: &Scene, p: &CalcParams, cancel: &(dyn Fn() -> bool + Sync)) -
     if std::env::var_os("MB3D_GPU_TIMING").is_some() {
         crate::elog!("  work probe: {pw}x{ph} in {:.0} ms, {:.0} % surface, {:.0} DE steps per pixel", probe.seconds * 1000.0, probe.surface * 100.0, probe.mean_steps);
     }
-    *WORK_PROBE.lock().unwrap() = Some(probe);
+    *WORK_PROBE.locked() = Some(probe);
     RowWeights::from_probe(&g, pw, ph, h)
 }
 
@@ -234,17 +235,6 @@ pub fn calculate_raw_cancellable(
 /// A finished row of the calculation: its index in the calculated
 /// rectangle and its pixels.
 pub type RowSink<'a> = &'a (dyn Fn(usize, &[SiLight]) + Sync);
-
-/// Like [`calculate_raw_cancellable`], handing every finished row to `rows`
-/// (MB3D shows the image while it is calculated).
-pub fn calculate_raw_rows(
-    sc: &Scene,
-    progress: &(dyn Fn(usize, usize) + Sync),
-    cancel: &(dyn Fn() -> bool + Sync),
-    rows: RowSink,
-) -> Result<(CalcParams, Vec<SiLight>), String> {
-    calculate_inner(sc, progress, &no_stage, cancel, 0, Some(rows), None)
-}
 
 /// Where a calculation runs (the card's rows differ a little from the CPU's).
 fn gpu_mode() -> &'static str {
@@ -326,7 +316,7 @@ pub fn open_checkpoint(sc: &Scene, name: &str, policy: Policy) -> Option<Store> 
     Some(s)
 }
 
-/// The calculation of [`calculate_raw_rows`] (`post` 0) or
+/// The calculation without the passes after it (`post` 0) or
 /// [`calculate_cancellable`] (`post` 2) with its rows kept in `ck` (from
 /// [`open_checkpoint`]): the rows it holds are not calculated again.  The
 /// caller ends `ck` when the result is saved ([`Store::finish`]); dropped,
@@ -347,7 +337,8 @@ pub fn calculate_with(
     calculate_inner(sc, progress, stage, cancel, post, rows, ck)
 }
 
-/// A stage callback that ignores the stages.
+/// A stage callback for callers that show no stages: it only notes them
+/// for `MB3D_STAGE_TIMES` ([`stage_mark`]).
 pub fn no_stage(name: &str) {
     stage_mark(name);
 }
@@ -369,7 +360,7 @@ pub fn stage_mark(name: &str) {
     if !stage_times_on() {
         return;
     }
-    let mut g = STAGE_LOG.lock().unwrap();
+    let mut g = STAGE_LOG.locked();
     let now = Instant::now();
     match g.as_mut() {
         Some((t, n, v)) => {
@@ -388,17 +379,15 @@ pub fn stage_mark(name: &str) {
 /// `stage times: march 1.23 | hard shadows (graphics card) 4.56 | ...`
 /// (seconds; a stage reported twice is summed).
 pub fn stage_times_print() {
-    if std::env::var_os("MB3D_STAGE_TIMES").is_some() {
-        let (n, b) = crate::cone::counts();
-        if n > 0 {
-            crate::elog!("  cone march: {n} pixels on the CPU, {b} of them from the start (the estimate was no bound there)");
-        }
-    }
     if !stage_times_on() {
         return;
     }
+    let (n, b) = crate::cone::counts();
+    if n > 0 {
+        crate::elog!("  cone march: {n} pixels on the CPU, {b} of them from the start (the estimate was no bound there)");
+    }
     stage_mark("");
-    let Some((_, _, v)) = STAGE_LOG.lock().unwrap().take() else { return };
+    let Some((_, _, v)) = STAGE_LOG.locked().take() else { return };
     let mut sums: Vec<(String, f64)> = Vec::new();
     for (n, t) in v {
         match sums.iter_mut().find(|(m, _)| *m == n) {
@@ -531,6 +520,7 @@ fn calculate_rows(
     } else if !crate::gpu::enabled() {
         crate::gpu::set_status("CPU: the GPU is switched off".into());
     } else {
+        crate::gpu::clear_rows_overflowed();
         // the shadows and the DE ambient occlusion run on the card with
         // the main calculation (also for a raw calculation: post_process
         // skips what is done)
@@ -556,6 +546,8 @@ fn calculate_rows(
         // the reflection pass's pipelines compile meanwhile
         if sc.mc.reflections {
             crate::gpu::reflect_prepare(&p, sc.shadows.is_some(), sc.ao.is_some());
+        } else if material_rays(sc) {
+            crate::gpu::reflect_prepare(&p, false, false);
         }
         // Auto: the CPU threads and the card share the march (the CPU
         // starts at once, the card joins when its shader is compiled);
@@ -592,6 +584,11 @@ fn calculate_rows(
                 // mostly do when it joins)
                 let unmeasured = ck.is_some_and(|s| s.done_count() >= h);
                 let (mut gbuf, n_card, switched, card_secs) = march_mixed(&p, threads, progress, wm, cancel, sink, &flags[0], &probe, ck, true, &finish)?;
+                // (the card's rows overflowed single precision and the CPU
+                // calculated them: the passes after the march stay off it)
+                if crate::gpu::rows_overflowed() {
+                    p.gpu_overflow.store(true, Ordering::Relaxed);
+                }
                 let march_secs = t_march.elapsed().as_secs_f64();
                 let timing = std::env::var_os("MB3D_GPU_TIMING").is_some();
                 let rate = |n: usize, t: f64| n as f64 / t.max(1e-6);
@@ -747,7 +744,16 @@ fn calculate_rows(
             }
         }
     }
+    // (the card's march overflowed single precision: the passes after
+    // this calculation on the CPU stay off the card too)
+    #[cfg(feature = "gpu")]
+    if !two_d && crate::gpu::enabled() && crate::gpu::rows_overflowed() {
+        p.gpu_overflow.store(true, Ordering::Relaxed);
+    }
     let p = p;
+    // (a card that failed counted the iterations of its pixels: the
+    // calculation starts again here)
+    p.its.reset();
     ck_tag(ck, "raw");
     // the rows go straight into the G-buffer (no copy of it: big pictures)
     let (mut gbuf, _) = ck_rows(ck, w, h, sink);
@@ -838,7 +844,7 @@ pub fn calculate_blocky(
                     }
                     let by0 = b * 8;
                     let y = (by0 + 3).min(h - 1) as i32 + y0;
-                    let mut band = out[b].lock().unwrap();
+                    let mut band = out[b].locked();
                     for bx0 in (0..w).step_by(8) {
                         let x = (bx0 + 3).min(w - 1) as i32 + x0;
                         m.seed = crate::calc::pixel_seed(y as i64, x as i64);
@@ -968,9 +974,13 @@ fn post_shared(
     // which rows are where (see `Board`), and how many the cards did
     let board = Board::new(h);
     let card_rows = AtomicUsize::new(0);
+    // (the rows the cards delivered: not usable when their verdict is that
+    // single precision overflowed, see `gpu::post_bands`)
+    let from_card = Mutex::new(Vec::new());
+    let overflowed = std::sync::atomic::AtomicBool::new(false);
     let mut card_err = None;
     let left = || {
-        let f = free.lock().unwrap();
+        let f = free.locked();
         f.0 < f.1
     };
     // a band of rows for card `k` (smaller as the rows run out, so that
@@ -978,7 +988,7 @@ fn post_shared(
     // delivered), the G-buffer rows it needs, a row it finished (the
     // first result of the row)
     let band = |k: usize, band: usize| {
-        let mut f = free.lock().unwrap();
+        let mut f = free.locked();
         let r = if f.0 < f.1 {
             let r = (f.0, band.min(((f.1 - f.0) / 4).max(16)).min(f.1 - f.0));
             f.0 += r.1;
@@ -989,17 +999,18 @@ fn post_shared(
             board.steal(Some(k), band)
         };
         if let Some(r) = r {
-            claimed.lock().unwrap().push(r);
+            claimed.locked().push(r);
         }
         r
     };
-    let upload = |row0: usize, n: usize| (row0..(row0 + n).min(h)).flat_map(|y| rows[y].lock().unwrap().to_vec()).collect();
+    let upload = |row0: usize, n: usize| (row0..(row0 + n).min(h)).flat_map(|y| rows[y].locked().to_vec()).collect();
     let done_row = |y: usize, row: &[SiLight]| {
         if y < h && board.deliver(y) {
-            let mut dst = rows[y].lock().unwrap();
+            let mut dst = rows[y].locked();
             let n = row.len().min(dst.len());
             dst[..n].copy_from_slice(&row[..n]);
             drop(dst);
+            from_card.locked().push(y);
             card_rows.fetch_add(1, Ordering::Relaxed);
             tick(y);
         }
@@ -1013,7 +1024,7 @@ fn post_shared(
                     break;
                 }
                 let y = {
-                    let mut f = free.lock().unwrap();
+                    let mut f = free.locked();
                     (f.1 > f.0).then(|| {
                         f.1 -= 1;
                         f.1
@@ -1022,17 +1033,17 @@ fn post_shared(
                 match y {
                     Some(y) => {
                         board.set_delivered(y);
-                        cpu(y, &mut rows[y].lock().unwrap());
+                        cpu(y, &mut rows[y].locked());
                         tick(y);
                     }
                     // a row a card took and has not delivered: on a copy,
                     // kept when it comes first
                     None => match board.steal(None, 1) {
                         Some((y, _)) => {
-                            let mut row = rows[y].lock().unwrap().to_vec();
+                            let mut row = rows[y].locked().to_vec();
                             cpu(y, &mut row);
                             if board.deliver(y) {
-                                rows[y].lock().unwrap().copy_from_slice(&row);
+                                rows[y].locked().copy_from_slice(&row);
                                 tick(y);
                             }
                         }
@@ -1045,18 +1056,24 @@ fn post_shared(
         // compiled (what one of them took and did not deliver is done
         // below, as the first card's)
         for k in crate::gpu::extra_cards(p) {
-            let (band, upload, done_row, stop, left, board) = (&band, &upload, &done_row, &stop, &left, &board);
+            let (band, upload, done_row, stop, left, board, overflowed) = (&band, &upload, &done_row, &stop, &left, &board, &overflowed);
             s.spawn(move || {
                 crate::gpu::on_card(k, || {
                     let Ok(flags) = crate::gpu::march_prepare(p, job) else { return };
                     if compiled_in_time(&flags, left, cancel) {
-                        let _ = board.keep_going(cancel, || crate::gpu::post_bands(p, job, &|n| band(k, n), upload, &|| stop(k), &mut |y, row| done_row(y, row)));
+                        let r = board.keep_going(cancel, || crate::gpu::post_bands(p, job, &|n| band(k, n), upload, &|| stop(k), &mut |y, row| done_row(y, row)));
+                        if r.is_err_and(|e| e.starts_with(crate::gpu::POST_OVERFLOW)) {
+                            overflowed.store(true, Ordering::Relaxed);
+                        }
                     }
                 })
             });
         }
         let r = board.keep_going(cancel, || crate::gpu::post_bands(p, job, &|n| band(0, n), &upload, &|| stop(0), &mut |y, row| done_row(y, row)));
         if let Err(e) = r.or_else(|e| if e == "cancelled" && !cancel() { Ok(()) } else { Err(e) }) {
+            if e.starts_with(crate::gpu::POST_OVERFLOW) {
+                overflowed.store(true, Ordering::Relaxed);
+            }
             card_err = Some(e);
         }
     });
@@ -1067,7 +1084,16 @@ fn post_shared(
     if let Some(e) = &card_err {
         crate::elog!("shadows and occlusion on the GPU failed, calculated on the CPU: {e}");
     }
-    let redo: Vec<usize> = claimed.into_inner().unwrap().into_iter().flat_map(|(r0, n)| r0..r0 + n).filter(|&y| y < h && !board.delivered[y].load(Ordering::Relaxed)).collect();
+    let mut redo: Vec<usize> = claimed.into_inner().unwrap().into_iter().flat_map(|(r0, n)| r0..r0 + n).filter(|&y| y < h && !board.delivered[y].load(Ordering::Relaxed)).collect();
+    // single precision overflowed in the cards' rows: all they delivered
+    // again here (the CPU's passes write a row's shadows and occlusion
+    // anew, whatever it held)
+    let overflowed = overflowed.into_inner();
+    if overflowed {
+        redo.extend(from_card.into_inner().unwrap());
+        redo.sort_unstable();
+        redo.dedup();
+    }
     if !redo.is_empty() {
         let next = AtomicUsize::new(0);
         std::thread::scope(|s| {
@@ -1077,7 +1103,7 @@ fn post_shared(
                     if i >= redo.len() || cancel() {
                         break;
                     }
-                    cpu(redo[i], &mut rows[redo[i]].lock().unwrap());
+                    cpu(redo[i], &mut rows[redo[i]].locked());
                 });
             }
         });
@@ -1085,7 +1111,7 @@ fn post_shared(
             return Err("cancelled".into());
         }
     }
-    Ok(card_rows.into_inner())
+    Ok(if overflowed { 0 } else { card_rows.into_inner() })
 }
 
 /// The probe's limit: the mean difference of the colours (a share of full
@@ -1123,7 +1149,7 @@ pub fn double_probe(sc: &Scene, p: &CalcParams, threads: usize, compile: bool) -
         (key, format!("{:?}", effective_lighting(sc))).hash(&mut h);
         h.finish()
     };
-    if let Some(&(_, d, _)) = PROBED.lock().unwrap().iter().find(|(k, ..)| *k == key) {
+    if let Some(&(_, d, _)) = PROBED.locked().iter().find(|(k, ..)| *k == key) {
         return d;
     }
     let ready = if compile {
@@ -1162,7 +1188,7 @@ pub fn double_probe(sc: &Scene, p: &CalcParams, threads: usize, compile: bool) -
             None => crate::elog!("  probe: no result ({:.0} ms)", t.elapsed().as_secs_f64() * 1000.0),
         }
     }
-    let mut list = PROBED.lock().unwrap();
+    let mut list = PROBED.locked();
     if list.len() >= 256 {
         list.remove(0);
     }
@@ -1197,7 +1223,7 @@ fn mixed_ok(sc: &Scene, p: &CalcParams) -> bool {
         (key, format!("{:?}", effective_lighting(sc))).hash(&mut h);
         h.finish()
     };
-    PROBED.lock().unwrap().iter().find(|(k, ..)| *k == key).is_some_and(|&(_, _, m)| m)
+    PROBED.locked().iter().find(|(k, ..)| *k == key).is_some_and(|&(_, _, m)| m)
 }
 
 /// The probe of [`double_probe`]: the mean difference of the colours of a
@@ -1350,7 +1376,7 @@ pub struct Probe {
 }
 
 /// How much faster than the CPU threads the card must march for Auto to give
-/// it the shadows and the DE occlusion (see `calculate_inner`).
+/// it the shadows and the DE occlusion (see `calculate_rows`).
 #[cfg(feature = "gpu")]
 const POST_ON_CARD_RATIO: f64 = 1.5;
 
@@ -1377,7 +1403,7 @@ impl Board {
 
     /// `card` took the band `r` (first row, rows).
     fn took(&self, card: usize, r: (usize, usize)) {
-        self.bands.lock().unwrap().push((card, r.0, r.1));
+        self.bands.locked().push((card, r.0, r.1));
     }
 
     /// Row `y` arrived: true for its first result (that one counts).
@@ -1394,7 +1420,7 @@ impl Board {
     /// delivered, nobody else backing them up: now also `card`'s (noted as
     /// its band; `card` None: a CPU thread, one row).
     fn steal(&self, card: Option<usize>, max: usize) -> Option<(usize, usize)> {
-        let bands = self.bands.lock().unwrap().clone();
+        let bands = self.bands.locked().clone();
         let open = |y: usize| !self.delivered[y].load(Ordering::SeqCst) && !self.backup[y].load(Ordering::SeqCst);
         for (k, r0, n) in bands {
             if Some(k) == card {
@@ -1435,7 +1461,7 @@ impl Board {
 
     /// All the rows `card` took are delivered (by it or by others).
     fn done_for(&self, card: usize) -> bool {
-        self.bands.lock().unwrap().iter().filter(|b| b.0 == card).all(|&(_, r0, n)| (r0..r0 + n).all(|y| self.delivered[y].load(Ordering::SeqCst)))
+        self.bands.locked().iter().filter(|b| b.0 == card).all(|&(_, r0, n)| (r0..r0 + n).all(|y| self.delivered[y].load(Ordering::SeqCst)))
     }
 }
 
@@ -1522,11 +1548,11 @@ fn march_mixed(
             f(y, row);
         }
         if card {
-            pending.lock().unwrap().push(y);
+            pending.locked().push(y);
         } else {
             ck_put(ck, y, row);
         }
-        let mut dst = rows[y].lock().unwrap();
+        let mut dst = rows[y].locked();
         let n = row.len().min(dst.len());
         dst[..n].copy_from_slice(&row[..n]);
         drop(dst);
@@ -1539,14 +1565,14 @@ fn march_mixed(
     // the first card's choice of precision, for the others (see below)
     let decided: Mutex<Option<Option<CalcParams>>> = Mutex::new(None);
     let left = || {
-        let f = free.lock().unwrap();
+        let f = free.locked();
         f.0 < f.1
     };
     // a band of free rows for card `k` (up to the next row of the
     // checkpoint), noted in `claimed`; once they are gone, rows another
     // card took and has not delivered
     let claim = |k: usize, band: usize, claimed: &Mutex<Vec<(usize, usize)>>| {
-        let mut f = free.lock().unwrap();
+        let mut f = free.locked();
         while f.0 < f.1 && ck_done(ck, f.0) {
             f.0 += 1;
         }
@@ -1561,7 +1587,7 @@ fn march_mixed(
             board.steal(Some(k), band)
         };
         if let Some(r) = r {
-            claimed.lock().unwrap().push(r);
+            claimed.locked().push(r);
         }
         r
     };
@@ -1575,7 +1601,7 @@ fn march_mixed(
         on_card.fetch_add(1, Ordering::Relaxed);
         CARD_ROWS.fetch_add(1, Ordering::Relaxed);
         if finish.load(Ordering::SeqCst) {
-            queue.lock().unwrap().push_back((y, row.to_vec()));
+            queue.locked().push_back((y, row.to_vec()));
         } else {
             put(y, row, true);
         }
@@ -1584,7 +1610,7 @@ fn march_mixed(
     crate::gpu::set_status(if ready.load(Ordering::SeqCst) {
         format!("GPU {name}: the march shared with the CPU")
     } else {
-        // (the program shows a note on this: see `main_form::COMPILE_NOTE`)
+        // (the program shows a note on this: see `main_form::compile_note`)
         "CPU (the graphics card's shaders are compiling)".into()
     });
     std::thread::scope(|s| {
@@ -1593,7 +1619,7 @@ fn march_mixed(
                 if cancel() {
                     break;
                 }
-                let card_row = queue.lock().unwrap().pop_front();
+                let card_row = queue.locked().pop_front();
                 if let Some((y, row)) = card_row {
                     put(y, &finish_row(p, y, &row), true);
                     continue;
@@ -1601,7 +1627,7 @@ fn march_mixed(
                 // (rows a card took and has not delivered: see `Board`)
                 let stolen = || if cpu_rows && !left() { board.steal(None, 1).map(|r| r.0) } else { None };
                 let y = if cpu_rows {
-                    let mut f = free.lock().unwrap();
+                    let mut f = free.locked();
                     while f.1 > f.0 && ck_done(ck, f.1 - 1) {
                         f.1 -= 1;
                     }
@@ -1640,13 +1666,13 @@ fn march_mixed(
                 crate::gpu::on_card(k, || {
                     let cp = loop {
                         let left = {
-                            let f = free.lock().unwrap();
+                            let f = free.locked();
                             f.0 < f.1
                         };
                         if !left || cancel() {
                             return;
                         }
-                        if let Some(d) = decided.lock().unwrap().clone() {
+                        if let Some(d) = decided.locked().clone() {
                             break d;
                         }
                         std::thread::sleep(std::time::Duration::from_millis(10));
@@ -1689,7 +1715,7 @@ fn march_mixed(
         let mut run_card = || {
         let wait = |ready: &std::sync::atomic::AtomicBool| loop {
             let left = {
-                let f = free.lock().unwrap();
+                let f = free.locked();
                 f.0 < f.1
             };
             if !left || cancel() {
@@ -1712,20 +1738,29 @@ fn march_mixed(
             }
         }
         let cp = switched.as_ref().map_or(p, |(pd, _)| pd);
-        *decided.lock().unwrap() = Some(switched.as_ref().map(|(pd, _)| pd.clone()));
+        *decided.locked() = Some(switched.as_ref().map(|(pd, _)| pd.clone()));
+        // (the card counts the iterations of its pixels apart: they join
+        // the picture's when its rows are kept, not when the CPU
+        // calculates them again)
+        let mut cq = cp.clone();
+        cq.its = Default::default();
+        let cp = &cq;
         let claimed = Mutex::new(Vec::new());
         let t_card = Instant::now();
         let r = board.keep_going(cancel, || crate::gpu::march_bands(cp, &PostJob::default(), &|band| claim(0, band, &claimed), &|| stop(0), &mut |y, row| card_row(y, row)));
         let r = stopped_as_done(r, cancel);
-        *card_secs.lock().unwrap() = t_card.elapsed().as_secs_f64();
+        *card_secs.locked() = t_card.elapsed().as_secs_f64();
         // (stopped: its rows are kept when the card's verdict on them so
         // far is good)
         card_ok = r.is_ok() || (r.as_ref().is_err_and(|e| e == "cancelled") && !crate::gpu::rows_overflowed());
+        if card_ok {
+            p.its.merge(&cq.its);
+        }
         if let Err(e) = r {
             if e != "cancelled" {
                 // the card's rows (also those it delivered: overflows) on
                 // the CPU, by all threads
-                queue.lock().unwrap().clear();
+                queue.locked().clear();
                 let redo: Vec<usize> = claimed.into_inner().unwrap().into_iter().flat_map(|(r0, n)| r0..r0 + n).collect();
                 let next = AtomicUsize::new(0);
                 std::thread::scope(|s2| {
@@ -1766,7 +1801,7 @@ fn march_mixed(
     }
     if card_ok {
         for y in pending.into_inner().unwrap() {
-            ck_put(ck, y, &rows[y].lock().unwrap());
+            ck_put(ck, y, &rows[y].locked());
         }
     }
     if cancel() {
@@ -1807,7 +1842,7 @@ fn march_card_rest(p: &CalcParams, post: &PostJob, h: usize, progress: &(dyn Fn(
     // which rows are where (see `Board`)
     let board = Board::new(h);
     let left = || {
-        let mut y = next.lock().unwrap();
+        let mut y = next.locked();
         while *y < h && ck_done(ck, *y) {
             *y += 1;
         }
@@ -1816,7 +1851,7 @@ fn march_card_rest(p: &CalcParams, post: &PostJob, h: usize, progress: &(dyn Fn(
     // a band for card `k`: free rows, then rows another card took and has
     // not delivered
     let band = |k: usize, band: usize| {
-        let mut y = next.lock().unwrap();
+        let mut y = next.locked();
         while *y < h && ck_done(ck, *y) {
             *y += 1;
         }
@@ -1844,7 +1879,7 @@ fn march_card_rest(p: &CalcParams, post: &PostJob, h: usize, progress: &(dyn Fn(
             f(y, row);
         }
         ck_put(ck, y, row);
-        rows[y].lock().unwrap()[..w].copy_from_slice(&row[..w]);
+        rows[y].locked()[..w].copy_from_slice(&row[..w]);
         let d = done.fetch_add(wm.weight(y), Ordering::Relaxed) + wm.weight(y);
         progress(d.min(wm.total()), wm.total());
     };
@@ -1870,7 +1905,7 @@ fn march_card_rest(p: &CalcParams, post: &PostJob, h: usize, progress: &(dyn Fn(
                             &|n| {
                                 let b = band(k, n);
                                 if let Some(b) = b {
-                                    claimed.lock().unwrap().push(b);
+                                    claimed.locked().push(b);
                                 }
                                 b
                             },
@@ -1886,7 +1921,7 @@ fn march_card_rest(p: &CalcParams, post: &PostJob, h: usize, progress: &(dyn Fn(
                         crate::elog!("card {}: {} rows marched ({rk:?})", k + 1, mine.load(Ordering::Relaxed));
                     }
                     if rk.as_ref().is_err_and(|e| e != "cancelled") || crate::gpu::rows_overflowed() {
-                        failed.lock().unwrap().extend(claimed.into_inner().unwrap());
+                        failed.locked().extend(claimed.into_inner().unwrap());
                     }
                 });
             });
@@ -1901,7 +1936,7 @@ fn march_card_rest(p: &CalcParams, post: &PostJob, h: usize, progress: &(dyn Fn(
             p,
             post,
             &|_| {
-                let mut i = i.lock().unwrap();
+                let mut i = i.locked();
                 *i += 1;
                 redo.get(*i - 1).copied()
             },
@@ -1979,8 +2014,6 @@ fn finish_calculation(
     Ok((p, gbuf))
 }
 
-/// The post calculations the scene asks for that the graphics card can
-/// run with the main calculation.
 /// Starts compiling the card's shaders for the scene in the background
 /// (opening a file, changing a formula), so that they are ready when it is
 /// calculated: the march with its shadow and occlusion passes, and the
@@ -1999,12 +2032,24 @@ pub fn prewarm_gpu(sc: Scene) {
         let _ = crate::gpu::march_prepare(&p, &post_job(&sc, &p));
         if sc.mc.reflections {
             crate::gpu::reflect_prepare(&p, sc.shadows.is_some(), sc.ao.is_some());
+        } else if material_rays(&sc) {
+            crate::gpu::reflect_prepare(&p, false, false);
         }
     });
     #[cfg(not(feature = "gpu"))]
     let _ = sc;
 }
 
+/// The scene's material sends rays through the reflection pass's march
+/// (the emission's light rays, the subsurface scattering's): its
+/// pipelines are compiled ahead, as for the reflections.
+#[cfg(feature = "gpu")]
+fn material_rays(sc: &Scene) -> bool {
+    sc.material.is_some_and(|m| m.scatters() || (m.emits() && m.cast_rays > 0))
+}
+
+/// The post calculations the scene asks for that the graphics card can
+/// run with the main calculation.
 pub fn post_job(sc: &Scene, p: &CalcParams) -> PostJob {
     PostJob { shadows: shadow_job(sc, p), deao: sc.ao.and(sc.deao) }
 }
@@ -2084,6 +2129,19 @@ pub fn post_process_reporting(
     let mut times = card_post_times(sc, p);
     // the water where a ray from the eye meets it (water_layer)
     let new_water = crate::water_layer::apply(p, gbuf, threads);
+    // the passes after the main one may march with their own step
+    // settings (Scene::post_steps): the shadows, the occlusion and the
+    // volumetric light below take `pq`
+    let post_sc = sc.post_scene();
+    let post_p = match &post_sc {
+        Some(s) => {
+            let mut q = CalcParams::new(s)?;
+            q.gpu_overflow = p.gpu_overflow.clone();
+            Some(q)
+        }
+        None => None,
+    };
+    let (sc, p) = (post_sc.as_ref().unwrap_or(sc), post_p.as_ref().unwrap_or(p));
     if sc.normals_on_zbuf {
         crate::reflect::normals_on_zbuf(sc, p, gbuf);
     }
@@ -2461,18 +2519,8 @@ pub fn paint_f32(sc: &Scene, p: &CalcParams, gbuf: &[SiLight]) -> Vec<f32> {
     paint_with::<f32>(sc, p, gbuf, true, &|_, _| {}, &no_stage, &|| false).0
 }
 
-/// [`paint`], and the time of the reflections (None without them).
-pub fn paint_timed(sc: &Scene, p: &CalcParams, gbuf: &[SiLight]) -> (Vec<u8>, Option<f64>) {
-    paint_with::<u8>(sc, p, gbuf, true, &|_, _| {}, &no_stage, &|| false)
-}
-
-/// [`paint_timed`] that `cancel` ends early (the picture is then
-/// incomplete: the caller checks `cancel` and drops it).
-pub fn paint_timed_cancellable(sc: &Scene, p: &CalcParams, gbuf: &[SiLight], cancel: &(dyn Fn() -> bool + Sync)) -> (Vec<u8>, Option<f64>) {
-    paint_with::<u8>(sc, p, gbuf, true, &|_, _| {}, &no_stage, cancel)
-}
-
-/// [`paint_timed_cancellable`] that names the passes after the lighting
+/// [`paint_cancellable`], with the time of the reflections (None without
+/// them), that names the passes after the lighting
 /// ("reflections", "depth of field") to `stage` and counts their rows in
 /// `progress`.
 pub fn paint_reporting(
@@ -2486,12 +2534,40 @@ pub fn paint_reporting(
     paint_with::<u8>(sc, p, gbuf, true, progress, stage, cancel)
 }
 
+/// [`paint_reporting`], and the picture before the Droste effect when the
+/// scene has it (None otherwise).
+pub fn paint_reporting_plain(
+    sc: &Scene,
+    p: &CalcParams,
+    gbuf: &[SiLight],
+    progress: &(dyn Fn(usize, usize) + Sync),
+    stage: &(dyn Fn(&str) + Sync),
+    cancel: &(dyn Fn() -> bool + Sync),
+) -> (Vec<u8>, Option<f64>, Option<Vec<u8>>) {
+    let ((rgb, refl), plain) = paint_with_plain::<u8>(sc, p, gbuf, true, progress, stage, cancel);
+    (rgb, refl, plain)
+}
+
 /// [`paint`] without the reflections and the depth of field: the preview
 /// of the rows calculated so far (both need the whole image, and the
 /// reflections march again, taking as long as the calculation itself),
 /// and MB3D's `PaintRows` of a recalculated selection.
 pub fn paint_preview(sc: &Scene, p: &CalcParams, gbuf: &[SiLight]) -> Vec<u8> {
     paint_with::<u8>(sc, p, gbuf, false, &|_, _| {}, &no_stage, &|| false).0
+}
+
+/// [`paint_preview`], and the picture before the Droste effect when the
+/// scene has it.
+pub fn paint_preview_plain(sc: &Scene, p: &CalcParams, gbuf: &[SiLight]) -> (Vec<u8>, Option<Vec<u8>>) {
+    let ((rgb, _), plain) = paint_with_plain::<u8>(sc, p, gbuf, false, &|_, _| {}, &no_stage, &|| false);
+    (rgb, plain)
+}
+
+/// [`paint`], and the picture before the Droste effect when the scene has
+/// it.
+pub fn paint_plain(sc: &Scene, p: &CalcParams, gbuf: &[SiLight]) -> (Vec<u8>, Option<Vec<u8>>) {
+    let ((rgb, _), plain) = paint_with_plain::<u8>(sc, p, gbuf, true, &|_, _| {}, &no_stage, &|| false);
+    (rgb, plain)
 }
 
 /// The live picture of a calculation at the size it is shown (every
@@ -2557,20 +2633,44 @@ fn paint_with<S: crate::lighting::Sample>(
     stage: &(dyn Fn(&str) + Sync),
     cancel: &(dyn Fn() -> bool + Sync),
 ) -> (Vec<S>, Option<f64>) {
-    let Some(f) = sc.finish_for_camera().filter(|f| !f.is_neutral() && p.slice_2d == 0) else {
-        return paint_core::<S>(sc, p, gbuf, full, progress, stage, cancel);
-    };
+    paint_with_plain::<S>(sc, p, gbuf, full, progress, stage, cancel).0
+}
+
+/// [`paint_with`], and with the Droste effect on also the picture before
+/// it (8 bit; the Droste window's live preview works on that one).
+fn paint_with_plain<S: crate::lighting::Sample>(
+    sc: &Scene,
+    p: &CalcParams,
+    gbuf: &[SiLight],
+    full: bool,
+    progress: &(dyn Fn(usize, usize) + Sync),
+    stage: &(dyn Fn(&str) + Sync),
+    cancel: &(dyn Fn() -> bool + Sync),
+) -> ((Vec<S>, Option<f64>), Option<Vec<u8>>) {
+    let [x0, y0, w, h] = p.rect;
+    let cam = paint_camera(sc, p);
+    let fin = sc.finish_for_camera().filter(|f| !f.is_neutral());
+    // the Droste effect needs the whole picture: not on a tile or a part
+    let dro = sc.droste_for_camera().filter(|_| x0 == 0 && y0 == 0 && w == cam.width && h == cam.height);
+    if (fin.is_none() && dro.is_none()) || p.slice_2d != 0 {
+        return (paint_core::<S>(sc, p, gbuf, full, progress, stage, cancel), None);
+    }
     // the finishing: painted in floating point (the light above white
     // kept for the tone mapping), then on the whole picture
     let (mut v, refl_s) = paint_core::<f32>(sc, p, gbuf, full, progress, stage, cancel);
+    let mut plain = None;
     if !cancel() {
         stage("finishing");
-        let [x0, y0, w, h] = p.rect;
-        let cam = paint_camera(sc, p);
         let threads = thread_count(sc).min(h.max(1) as usize).max(1);
-        crate::finish::apply(&mut v, w as usize, h as usize, [x0, y0], [cam.width as usize, cam.height as usize], &f, threads);
+        if let Some(f) = fin {
+            crate::finish::apply(&mut v, w as usize, h as usize, [x0, y0], [cam.width as usize, cam.height as usize], &f, threads);
+        }
+        if let Some(d) = dro {
+            plain = Some(v.iter().map(|&x| <u8 as crate::lighting::Sample>::from_dof(x * 255.0)).collect());
+            crate::droste::apply(&mut v, w as usize, h as usize, &d, threads);
+        }
     }
-    (v.into_iter().map(|x| S::from_dof(x * 255.0)).collect(), refl_s)
+    ((v.into_iter().map(|x| S::from_dof(x * 255.0)).collect(), refl_s), plain)
 }
 
 fn paint_core<S: crate::lighting::Sample>(
@@ -2585,8 +2685,18 @@ fn paint_core<S: crate::lighting::Sample>(
     let [x0, ry0, w, h] = p.rect;
     let l = effective_lighting(sc);
     let cam = paint_camera(sc, p);
-    let lv = light_vals(sc, &l, &cam);
+    let mut lv = light_vals(sc, &l, &cam);
     let threads = thread_count(sc).min(h as usize).max(1);
+    // the light the shining parts of the surface cast (the whole picture only)
+    if full && sc.material.is_some_and(|m| m.emits() && m.cast_rays > 0) {
+        stage("emission light");
+        lv.emit_light = crate::emission::light(sc, p, gbuf, &lv, &cam, thread_count(sc), progress, cancel);
+    }
+    // the light that comes through the material (the whole picture only)
+    if full && sc.material.is_some_and(|m| m.scatters()) {
+        stage("subsurface light");
+        lv.sub_light = crate::subsurface::light(sc, p, gbuf, &lv, &cam, thread_count(sc), progress, cancel);
+    }
     let mut rgb = vec![S::default(); (w * h * 3) as usize];
     let chunk_rows = ((h as usize) + threads - 1) / threads;
     std::thread::scope(|s| {
@@ -2617,7 +2727,15 @@ fn paint_core<S: crate::lighting::Sample>(
     if sc.mc.reflections && p.slice_2d == 0 {
         stage("reflections");
         let t = Instant::now();
-        crate::reflect::reflections(sc, p, gbuf, &mut rgb, &cam, &lv, threads, progress, cancel);
+        // (the reflections march with the post step settings when the
+        // scene has them)
+        match sc.post_scene() {
+            Some(ps) => match CalcParams::new(&ps) {
+                Ok(pp) => crate::reflect::reflections(&ps, &pp, gbuf, &mut rgb, &cam, &lv, threads, progress, cancel),
+                Err(_) => crate::reflect::reflections(sc, p, gbuf, &mut rgb, &cam, &lv, threads, progress, cancel),
+            },
+            None => crate::reflect::reflections(sc, p, gbuf, &mut rgb, &cam, &lv, threads, progress, cancel),
+        }
         refl_s = Some(t.elapsed().as_secs_f64());
     }
     if let Some(c) = sc.clouds.as_ref().filter(|_| p.slice_2d == 0 && !cancel()) {
@@ -3086,11 +3204,7 @@ pub fn render_tile_staged(
     }
     let (p, mut gbuf) = calculate_inner(&ts, progress, &no_stage, cancel, if full { 0 } else { 1 }, None, ck)?;
     if full && post_pending(&ts, &p) {
-        stage(match (ts.shadows.is_some(), ts.ao.is_some()) {
-            (true, true) => "hard shadows and ambient occlusion",
-            (true, false) => "hard shadows",
-            _ => "ambient occlusion",
-        });
+        stage(&post_stage_name(ts.shadows.is_some(), ts.ao.is_some(), ""));
         post_process_cancellable(&ts, &p, &mut gbuf, thread_count(&ts), cancel)?;
     }
     let t1 = Instant::now();
@@ -3175,22 +3289,60 @@ pub fn compose_stereo(left: &[u8], right: &[u8], w: usize, h: usize, layout: Ste
     }
 }
 
+/// [`compose_stereo`] for colours before their final rounding to 8 bits.
+pub fn compose_stereo16(left: &[u16], right: &[u16], w: usize, h: usize, layout: StereoLayout) -> (Vec<u16>, usize, usize) {
+    match layout {
+        StereoLayout::Anaglyph => {
+            let mut out = right.to_vec();
+            for (o, l) in out.chunks_mut(3).zip(left.chunks(3)) {
+                o[0] = (0.299 * l[0] as f64 + 0.587 * l[1] as f64 + 0.114 * l[2] as f64).round().min(65535.0) as u16;
+            }
+            (out, w, h)
+        }
+        StereoLayout::TopBottom => ([left, right].concat(), w, h * 2),
+        _ => {
+            let (a, b) = if layout == StereoLayout::Parallel { (left, right) } else { (right, left) };
+            let mut out = vec![0u16; w * 2 * h * 3];
+            for y in 0..h {
+                out[y * w * 6..y * w * 6 + w * 3].copy_from_slice(&a[y * w * 3..(y + 1) * w * 3]);
+                out[y * w * 6 + w * 3..(y + 1) * w * 6].copy_from_slice(&b[y * w * 3..(y + 1) * w * 3]);
+            }
+            (out, w * 2, h)
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn stereo_16_bit_layouts_keep_the_eyes_in_order() {
+        use super::{compose_stereo16, StereoLayout};
+        let left = [1, 2, 3, 4, 5, 6];
+        let right = [11, 12, 13, 14, 15, 16];
+        assert_eq!(compose_stereo16(&left, &right, 2, 1, StereoLayout::Parallel), ([left, right].concat(), 4, 1));
+        assert_eq!(compose_stereo16(&left, &right, 2, 1, StereoLayout::Cross), ([right, left].concat(), 4, 1));
+        assert_eq!(compose_stereo16(&left, &right, 2, 1, StereoLayout::TopBottom), ([left, right].concat(), 2, 2));
+    }
+
     #[test]
     fn memory_model() {
         use super::*;
         let g = |b: u64| b as f64 / (1u64 << 30) as f64;
         // the 12000 x 6000 test picture with reflections, as mb3d renders
-        // it: 6.0 GB measured
+        // it: 6.0 GB measured (with the card; a program without the gpu
+        // feature has no reflection band, about 4.2 GB)
         let u = MemoryUse { w: 12000, h: 6000, reflections: true, dof: false, march: true, window: false };
         let need = g(memory_needed(u, None));
-        assert!((5.0..7.0).contains(&need), "{need}");
+        let expected = if cfg!(feature = "gpu") { 5.0..7.0 } else { 3.5..5.0 };
+        assert!(expected.contains(&need), "{need}");
         // the owner of a swarm's tiles: no main calculation here
         let owner = MemoryUse { march: false, window: true, ..u };
         assert!(memory_needed(owner, None) <= memory_needed(MemoryUse { window: true, ..u }, None));
-        // short memory: the reflections' band shrinks
-        assert!(memory_needed(u, Some(4 << 30)) < memory_needed(u, None));
+        // short memory: the reflections' band shrinks (the band is the
+        // card's: without the gpu feature it is not counted)
+        if cfg!(feature = "gpu") {
+            assert!(memory_needed(u, Some(4 << 30)) < memory_needed(u, None));
+        }
         // more pixels, more memory
         assert!(memory_needed(MemoryUse::most(1000, 1000), None) < memory_needed(MemoryUse::most(2000, 2000), None));
         assert!(g(memory_needed(MemoryUse::most(100_000, 100_000), None)) > 400.0);
@@ -3286,6 +3438,25 @@ mod tests {
         keys.sort();
         keys.dedup();
         assert_eq!(keys.len(), n);
+    }
+
+    /// A swarm tile names what runs after its march: the Z-buffer normals
+    /// alone are "post calculations", not "ambient occlusion".
+    #[test]
+    fn a_tile_names_its_post_calculation() {
+        let stage_of = |change: &dyn Fn(&mut Scene)| {
+            let mut sc = Scene::preset("Integer Power").unwrap();
+            (sc.width, sc.height, sc.threads) = (32, 24, 2);
+            (sc.shadows, sc.ao, sc.deao) = (None, None, None);
+            change(&mut sc);
+            sc.tiling = Some(crate::scene::Tiling { cols: 1, rows: 1, pos: Some((0, 0)), downscale: 1 });
+            let named = std::sync::Mutex::new(Vec::new());
+            render_tile_staged(&sc, true, &|_, _| {}, &|s| named.locked().push(s.to_string()), &|| false, None).unwrap();
+            let first = named.locked().first().cloned();
+            first
+        };
+        assert_eq!(stage_of(&|sc| sc.normals_on_zbuf = true).as_deref(), Some("post calculations"));
+        assert_eq!(stage_of(&|sc| sc.ao = Some(Default::default())).as_deref(), Some("ambient occlusion"));
     }
 
     #[test]

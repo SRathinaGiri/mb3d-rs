@@ -1,6 +1,7 @@
 //! The Monte Carlo rendering window (MonteCarloForm.pas) and the colour
 //! scaling question (ColorOptionForm.pas).
 
+use crate::sync::Locked;
 use crate::vcl::lang::{tr, trf};
 use super::light_form::short_float_str;
 use super::eta::{ItemsLeft, Pace};
@@ -374,7 +375,7 @@ fn ai_noise_filter(app: &mut Mb3d, ui: &mut Ui) {
             app.mc.picture_changed = true;
             app.message(ui, &tr("@MB:NeuralNoiseFilterDone"));
         }
-        Err(e) => app.message(ui, &trf("@MB:NeuralNoiseFilter", &[&e])),
+        Err(e) => app.notify(ui, &trf("@MB:NeuralNoiseFilter", &[&e])),
     }
 }
 
@@ -457,7 +458,7 @@ fn start(app: &mut Mb3d, ui: &mut Ui) {
 /// (loaded from the render) imported, and their render continued.
 pub fn continue_render(app: &mut Mb3d, ui: &mut Ui) {
     if app.mc.running {
-        app.message(ui, &tr("@MB:TheMonteCarloWindowIsRendering"));
+        app.notify(ui, &tr("@MB:TheMonteCarloWindowIsRendering"));
         return;
     }
     ui.show(F);
@@ -526,7 +527,7 @@ fn start_with(app: &mut Mb3d, ui: &mut Ui, resume: Option<crate::checkpoint::Pol
     app.mc.stop.store(false, Ordering::SeqCst);
     app.mc.progress.store(0, Ordering::SeqCst);
     app.mc.total.store(0, Ordering::SeqCst);
-    *app.mc.shared.lock().unwrap() = Shared::default();
+    *app.mc.shared.locked() = Shared::default();
     app.mc.seen_ver = 0;
     app.mc.seen_live = 0;
     app.mc.running = true;
@@ -578,24 +579,20 @@ fn start_with(app: &mut Mb3d, ui: &mut Ui, resume: Option<crate::checkpoint::Pol
         ui.set_caption(F, "Label8", &if rays > 0.0 { trf("@MB:SwarmBlocksOfRaysPixel", &[&units, &format!("{rays:.0}")]) } else { tr("@MB:SwarmABlockOnEveryComputer") });
         std::thread::spawn(move || {
             let report = |st: &str| {
-                shared.lock().unwrap().status = st.to_string();
-                if let Some(w) = &waker {
-                    w.wake();
-                }
+                shared.locked().status = st.to_string();
+                super::util::wake(&waker);
             };
             let opts = crate::swarm::RunOptions { name, threads: 0, quiet: true, keep: false, cancel: Some(cancel_fn), resume: crate::checkpoint::Policy::Continue };
             // the blocks merged so far, shown as the running pass is
             let live = |img: McImage| {
-                let mut s = shared.lock().unwrap();
+                let mut s = shared.locked();
                 s.live = Some(Arc::new(img));
                 s.live_ver += 1;
                 drop(s);
-                if let Some(w) = &waker {
-                    w.wake();
-                }
+                super::util::wake(&waker);
             };
             let r = crate::swarm::run_montecarlo_live(&dir, &p, units, rays, 0, 0.0, &opts, &report, Some(&live));
-            let mut s = shared.lock().unwrap();
+            let mut s = shared.locked();
             match r {
                 Ok(merged) => {
                     s.img = Some(Arc::new(merged));
@@ -609,9 +606,7 @@ fn start_with(app: &mut Mb3d, ui: &mut Ui, resume: Option<crate::checkpoint::Pol
             }
             s.finished = true;
             drop(s);
-            if let Some(w) = &waker {
-                w.wake();
-            }
+            super::util::wake(&waker);
         });
         return;
     }
@@ -626,18 +621,16 @@ fn start_with(app: &mut Mb3d, ui: &mut Ui, resume: Option<crate::checkpoint::Pol
             };
             let cancel = || stop.load(Ordering::Relaxed);
             {
-                let mut s = shared.lock().unwrap();
+                let mut s = shared.locked();
                 s.rows.clear();
                 s.rows_reset = true;
             }
             let row = |y: usize, recs: &[McRecord]| {
-                shared.lock().unwrap().rows.push((y, recs.to_vec()));
-                if let Some(wk) = &waker {
-                    wk.wake();
-                }
+                shared.locked().rows.push((y, recs.to_vec()));
+                super::util::wake(&waker);
             };
             let r = crate::mc::pass_with(&p, &mut img, 0, &pr, &cancel, Some(&row), ck.as_ref(), Some(&start.recs));
-            let mut s = shared.lock().unwrap();
+            let mut s = shared.locked();
             // the image of the pass to the window (the next one starts from
             // it), and the image before it
             let mut before = None;
@@ -666,9 +659,7 @@ fn start_with(app: &mut Mb3d, ui: &mut Ui, resume: Option<crate::checkpoint::Pol
                 s.finished = true;
             }
             drop(s);
-            if let Some(w) = &waker {
-                w.wake();
-            }
+            super::util::wake(&waker);
             if done {
                 // (a batch entry with its rays: finished, its checkpoint
                 // goes; a stopped render keeps it)
@@ -766,7 +757,7 @@ pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
         ui.cm(F, "ProgressBar1").position = pr;
     }
     let (ver, finished, err, img, live, rows, status) = {
-        let mut s = app.mc.shared.lock().unwrap();
+        let mut s = app.mc.shared.locked();
         let img = if s.ver != app.mc.seen_ver { s.img.take() } else { None };
         // the lines of the running pass (or the swarm's merged blocks), a
         // few times a second
@@ -858,7 +849,7 @@ pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
         }
     }
     if !err.is_empty() {
-        app.message(ui, &trf("@MB:MonteCarlo3", &[&err]));
+        app.notify(ui, &trf("@MB:MonteCarlo3", &[&err]));
         ui.show_message(&err);
         app.mc.in_batch = false;
     }
@@ -997,10 +988,10 @@ fn save_picture(app: &mut Mb3d, ui: &mut Ui, path: &Path, jpeg_q: u8) {
     let rgb = shown_rgb(ui, img, p);
     let (w, h) = (img.width, img.height);
     let ext = path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    // (a spherical panorama: the tags of a 360 photo)
     let data = match ext.as_str() {
-        "jpg" | "jpeg" => crate::jpeg::encode(w, h, &rgb, jpeg_q),
         "bmp" => crate::frames::encode_bmp(w, h, &rgb),
-        _ => crate::png::encode_rgb(w, h, &rgb),
+        _ => crate::vr::encode_picture_for(p, path, w, h, &rgb, jpeg_q),
     };
     if let Err(e) = std::fs::write(path, data) {
         return ui.show_message(&format!("{}: {e}", path.display()));
@@ -1016,9 +1007,11 @@ fn save_picture(app: &mut Mb3d, ui: &mut Ui, path: &Path, jpeg_q: u8) {
                 let z: Vec<u16> = g.iter().map(|s| if s.is_background() { 0 } else { (65535 - (s.zpos() * 2).min(65535)) as u16 }).collect();
                 let name = format!("ZBuf {}", path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default());
                 let zp = path.with_file_name(name).with_extension("png");
-                let _ = std::fs::write(zp, crate::png::encode_gray16(w, h, &z));
+                if let Err(e) = std::fs::write(&zp, crate::png::encode_gray16(w, h, &z)) {
+                    app.notify(ui, &format!("{}: {e}", zp.display()));
+                }
             }
-            Err(e) => app.message(ui, &trf("@MB:ZBuffer", &[&e])),
+            Err(e) => app.notify(ui, &trf("@MB:ZBuffer", &[&e])),
         }
     }
 }
@@ -1237,7 +1230,7 @@ fn next_batch_entry(app: &mut Mb3d, ui: &mut Ui) {
         Some(i) => {
             let p = app.mc.batch[i].m3p.clone();
             if let Err(e) = app.load_params(ui, &p) {
-                app.message(ui, &e);
+                app.notify(ui, &e);
                 app.mc.work.remove(0);
                 return next_batch_entry(app, ui);
             }

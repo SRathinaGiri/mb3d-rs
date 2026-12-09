@@ -1820,7 +1820,7 @@ object PostProForm: TPostProForm
     Left = 0
     Top = 1374
     Width = 255
-    Height = 192
+    Height = 296
     Align = alTop
     BevelOuter = bvNone
     TabOrder = 12
@@ -1914,16 +1914,88 @@ object PostProForm: TPostProForm
       TabOrder = 5
       OnClick = MaterialNowBtnClick
     end
-    object ReliefLbl: TLabel
+    object EmissionLbl: TLabel
       Left = 11
       Top = 115
+      Width = 75
+      Height = 13
+      Caption = '@MB:MatEmission'
+    end
+    object EmissionEdit: TEdit
+      Left = 90
+      Top = 112
+      Width = 148
+      Height = 21
+      Hint = '@MB:MatEmissionHint'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 6
+      Text = '0 0 0 0 0 0 0 0 0 0'
+    end
+    object LightRaysLbl: TLabel
+      Left = 11
+      Top = 141
+      Width = 75
+      Height = 13
+      Caption = '@MB:MatLightRays'
+    end
+    object LightRaysEdit: TEdit
+      Left = 90
+      Top = 138
+      Width = 44
+      Height = 21
+      Hint = '@MB:MatLightRaysHint'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 7
+      Text = '0'
+    end
+    object SubsurfaceLbl: TLabel
+      Left = 11
+      Top = 167
+      Width = 75
+      Height = 13
+      Caption = '@MB:MatSubsurface'
+    end
+    object SubsurfaceEdit: TEdit
+      Left = 90
+      Top = 164
+      Width = 148
+      Height = 21
+      Hint = '@MB:MatSubsurfaceHint'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 8
+      Text = '0 0 0 0 0 0 0 0 0 0'
+    end
+    object SubsurfaceDepthLbl: TLabel
+      Left = 11
+      Top = 193
+      Width = 75
+      Height = 13
+      Caption = '@MB:MatSubsurfaceDepth'
+    end
+    object SubsurfaceDepthEdit: TEdit
+      Left = 90
+      Top = 190
+      Width = 44
+      Height = 21
+      Hint = '@MB:MatSubsurfaceDepthHint'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 9
+      Text = '0.03'
+    end
+    object ReliefLbl: TLabel
+      Left = 11
+      Top = 219
       Width = 75
       Height = 13
       Caption = '@MB:Relief'
     end
     object DetailKindCB: TComboBox
       Left = 90
-      Top = 112
+      Top = 216
       Width = 94
       Height = 21
       Hint = '@MB:AFineReliefOnTheSurface'
@@ -1931,7 +2003,7 @@ object PostProForm: TPostProForm
       ItemIndex = 0
       ParentShowHint = False
       ShowHint = True
-      TabOrder = 6
+      TabOrder = 10
       Items.Strings = (
         '@MB:Off'
         '@MB:Rough'
@@ -1940,53 +2012,53 @@ object PostProForm: TPostProForm
     end
     object DetailStrEdit: TEdit
       Left = 90
-      Top = 138
+      Top = 242
       Width = 44
       Height = 21
       Hint = '@MB:StrengthSizeFractalUnitsAndFineness'
       ParentShowHint = False
       ShowHint = True
-      TabOrder = 7
+      TabOrder = 11
       Text = '0.8'
     end
     object DetailSizeEdit: TEdit
       Left = 140
-      Top = 138
+      Top = 242
       Width = 44
       Height = 21
       Hint = '@MB:StrengthSizeFractalUnitsAndFineness'
       ParentShowHint = False
       ShowHint = True
-      TabOrder = 8
+      TabOrder = 12
       Text = '0.02'
     end
     object DetailRoughEdit: TEdit
       Left = 190
-      Top = 138
+      Top = 242
       Width = 44
       Height = 21
       Hint = '@MB:StrengthSizeFractalUnitsAndFineness'
       ParentShowHint = False
       ShowHint = True
-      TabOrder = 9
+      TabOrder = 13
       Text = '0.5'
     end
     object DetailColLbl: TLabel
       Left = 11
-      Top = 167
+      Top = 271
       Width = 75
       Height = 13
       Caption = '@MB:ColourVariation'
     end
     object DetailColEdit: TEdit
       Left = 90
-      Top = 164
+      Top = 268
       Width = 44
       Height = 21
       Hint = '@MB:HowMuchTheSurfaceSColour'
       ParentShowHint = False
       ShowHint = True
-      TabOrder = 10
+      TabOrder = 14
       Text = '0'
     end
   end
@@ -1994,7 +2066,7 @@ object PostProForm: TPostProForm
     Left = 0
     Top = 1508
     Width = 255
-    Height = 218
+    Height = 246
     Align = alTop
     BevelOuter = bvNone
     TabOrder = 13
@@ -2181,6 +2253,18 @@ object PostProForm: TPostProForm
       ShowHint = True
       TabOrder = 11
       OnClick = FinishNowBtnClick
+    end
+    object DrosteBtn: TButton
+      Left = 11
+      Top = 218
+      Width = 227
+      Height = 21
+      Hint = '@MB:ThePictureRepeatedInItself'
+      Caption = '@MB:DrosteEffect2'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 12
+      OnClick = DrosteBtnClick
     end
   end
 end

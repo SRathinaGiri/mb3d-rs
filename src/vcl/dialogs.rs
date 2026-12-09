@@ -35,6 +35,8 @@ pub(crate) struct FileDlg {
     entries: Vec<FileEntry>,
     /// a preview column: a clicked file goes to `Ui::file_preview`
     preview: bool,
+    /// the files as tiles with their pictures (`FileOptions::grid`)
+    grid: bool,
     /// Column and direction of the report-style file list.
     sort_column: usize,
     sort_desc: bool,
@@ -54,7 +56,38 @@ struct FileEntry {
 }
 
 fn name_cmp(a: &FileEntry, b: &FileEntry) -> Ordering {
-    a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase())
+    natural_cmp(&a.name, &b.name)
+}
+
+/// Names in the order people read them: without regard to case, and a run
+/// of digits by its value (28.jpg before 100.jpg before 1001.jpg: the maps
+/// are named by number).
+fn natural_cmp(a: &str, b: &str) -> Ordering {
+    let (a, b): (Vec<char>, Vec<char>) = (a.to_lowercase().chars().collect(), b.to_lowercase().chars().collect());
+    let (mut i, mut j) = (0, 0);
+    while i < a.len() && j < b.len() {
+        if a[i].is_ascii_digit() && b[j].is_ascii_digit() {
+            let run = |s: &[char], k: usize| s[k..].iter().take_while(|c| c.is_ascii_digit()).count();
+            let (na, nb) = (run(&a, i), run(&b, j));
+            // (without leading zeros: the longer run is the bigger number)
+            let za = a[i..i + na].iter().take_while(|c| **c == '0').count().min(na - 1);
+            let zb = b[j..j + nb].iter().take_while(|c| **c == '0').count().min(nb - 1);
+            let (da, db) = (&a[i + za..i + na], &b[j + zb..j + nb]);
+            let o = da.len().cmp(&db.len()).then_with(|| da.cmp(db));
+            if o != Ordering::Equal {
+                return o;
+            }
+            i += na;
+            j += nb;
+        } else {
+            if a[i] != b[j] {
+                return a[i].cmp(&b[j]);
+            }
+            i += 1;
+            j += 1;
+        }
+    }
+    (a.len() - i).cmp(&(b.len() - j)).then_with(|| a.cmp(&b))
 }
 
 fn type_cmp(a: &FileEntry, b: &FileEntry) -> Ordering {
@@ -139,7 +172,15 @@ pub struct FileOptions {
     /// a preview column on the right (`PreviewImage`, `PreviewLabel`): a
     /// clicked file is put into `Ui::file_preview` for the application
     pub preview: bool,
+    /// the files as tiles with their pictures instead of the list (the
+    /// dialogs that choose a picture): the application supplies the
+    /// pictures of the tiles in sight (`Ui::file_tiles_wanted`,
+    /// `Ui::set_file_tile`)
+    pub grid: bool,
 }
+
+/// The picture box of a tile of the file dialog's grid.
+const TILE: (i32, i32) = (112, 84);
 
 fn esc(s: &str) -> String {
     let mut o = String::from("'");
@@ -247,8 +288,19 @@ impl Ui {
         self.message_box_at(tag, caption, text, buttons);
     }
 
+    /// [`Ui::message_box`] with the buttons' own captions (modal result,
+    /// caption); the first is the default button.
+    pub fn message_box_with(&mut self, tag: &str, caption: &str, text: &str, buttons: &[(i32, String)]) {
+        self.message_box_captions(tag, caption, text, buttons);
+    }
+
     /// [`Ui::message_box`], giving the message's form.
     fn message_box_at(&mut self, tag: &str, caption: &str, text: &str, buttons: &[i32]) -> usize {
+        let b: Vec<(i32, String)> = buttons.iter().map(|&mr| (mr, mr_caption(mr))).collect();
+        self.message_box_captions(tag, caption, text, &b)
+    }
+
+    fn message_box_captions(&mut self, tag: &str, caption: &str, text: &str, buttons: &[(i32, String)]) -> usize {
         let font = Font::default();
         let measure = |s: &str| super::font::text_width(font.face(), font.em(), s).ceil() as i32;
         let lines: Vec<&str> = text.lines().collect();
@@ -256,7 +308,7 @@ impl Ui {
         let lh = line_height(&font);
         // wrapped line count estimate
         let n: i32 = lines.iter().map(|l| (measure(l) / 560 + 1).max(1)).sum::<i32>().max(1);
-        let bw = 75;
+        let bw = buttons.iter().map(|(_, c)| measure(c) + 24).max().unwrap_or(0).max(75);
         let btn_total = buttons.len() as i32 * (bw + 8) - 8;
         let w = (tw + 48).max(btn_total + 32).max(220);
         let h = n * lh + 24 + 25 + 22;
@@ -268,10 +320,11 @@ impl Ui {
             esc(text)
         ));
         let mut x = (w - btn_total) / 2;
-        for (k, &mr) in buttons.iter().enumerate() {
+        for (k, (mr, cap)) in buttons.iter().enumerate() {
+            let mr = *mr;
             let default = k == 0;
             let cancel = mr == MR_CANCEL || mr == MR_NO || buttons.len() == 1;
-            d.push_str(&button(&format!("Btn{k}"), &mr_caption(mr), x, h - 25 - 12, bw, mr, default, cancel));
+            d.push_str(&button(&format!("Btn{k}"), cap, x, h - 25 - 12, bw, mr, default, cancel));
             x += bw + 8;
         }
         d.push_str("end\n");
@@ -322,19 +375,31 @@ impl Ui {
         self.forms[i].modal = true;
     }
 
-    /// TColorDialog: the result comes as `DialogResult::Color`.
+    /// TColorDialog: the result comes as `DialogResult::Color`.  Besides
+    /// the basic colours and the red, green and blue sliders of the Windows
+    /// dialog it has the colours chosen last ([`Ui::recent_colors`]), the
+    /// colour as hexadecimal `#RRGGBB` and an eyedropper that takes the
+    /// colour of a pixel of any of the program's windows.
     pub fn pick_color(&mut self, tag: &str, color: u32) {
-        let mut d = format!("object ColorDlg: TForm\n  Caption = {}\n  ClientWidth = 300\n  ClientHeight = 290\n{FORM_HEAD}", esc(&tr("@MB:Color")));
+        let mut d = format!("object ColorDlg: TForm\n  Caption = {}\n  ClientWidth = 300\n  ClientHeight = 356\n  KeyPreview = True\n  OnKeyDown = FormKeyDown\n{FORM_HEAD}", esc(&tr("@MB:Color")));
         d.push_str(&format!("  object BasicLabel: TLabel\n    Left = 8\n    Top = 6\n    Width = 70\n    Height = 13\n    Caption = {}\n  end\n", esc(&tr("@MB:BasicColors"))));
-        for (k, c) in BASIC.iter().enumerate() {
-            let (x, y) = (8 + (k % 8) as i32 * 36, 24 + (k / 8) as i32 * 24);
-            d.push_str(&format!(
-                "  object Swatch{k}: TShape\n    Tag = {k}\n    Left = {x}\n    Top = {y}\n    Width = 30\n    Height = 19\n    Brush.Color = ${:06X}\n    Pen.Color = clGray\n    OnMouseDown = SwatchDown\n  end\n",
+        let swatch = |name: &str, k: usize, x: i32, y: i32, c: u32| {
+            format!(
+                "  object {name}{k}: TShape\n    Tag = {k}\n    Left = {x}\n    Top = {y}\n    Width = 30\n    Height = 19\n    Brush.Color = ${:06X}\n    Pen.Color = clGray\n    OnMouseDown = SwatchDown\n  end\n",
                 (c & 0xFF) << 16 | (c & 0xFF00) | (c >> 16 & 0xFF)
-            ));
+            )
+        };
+        for (k, c) in BASIC.iter().enumerate() {
+            d.push_str(&swatch("Swatch", k, 8 + (k % 8) as i32 * 36, 24 + (k / 8) as i32 * 24, *c));
+        }
+        // the colours chosen last
+        d.push_str(&format!("  object RecentLabel: TLabel\n    Left = 8\n    Top = 170\n    Width = 120\n    Height = 13\n    Caption = {}\n  end\n", esc(&tr("@MB:RecentColours"))));
+        for k in 0..RECENT_COLORS {
+            let c = self.recent_colors.get(k).copied().unwrap_or(0xFFFFFF);
+            d.push_str(&swatch("Recent", k, 8 + k as i32 * 36, 186, c & 0xFF_FFFF).replace("    Pen.Color = clGray\n", &format!("    Pen.Color = clGray\n    Visible = {}\n", if k < self.recent_colors.len() { "True" } else { "False" })));
         }
         for (k, name) in ["Red", "Green", "Blue"].iter().enumerate() {
-            let y = 178 + k as i32 * 26;
+            let y = 216 + k as i32 * 26;
             d.push_str(&format!(
                 "  object L{name}: TLabel\n    Left = 8\n    Top = {}\n    Width = 30\n    Height = 13\n    Caption = '{name}:'\n  end\n  object T{name}: TTrackBar\n    Left = 46\n    Top = {y}\n    Width = 170\n    Height = 24\n    Max = 255\n    Frequency = 32\n    TickStyle = tsNone\n    TabOrder = {k}\n    OnChange = TrackChange\n  end\n  object E{name}: TEdit\n    Left = 222\n    Top = {}\n    Width = 36\n    Height = 21\n    TabOrder = {}\n    Text = '0'\n    OnChange = EditChange\n  end\n",
                 y + 4,
@@ -342,9 +407,19 @@ impl Ui {
                 k + 3
             ));
         }
-        d.push_str("  object Preview: TShape\n    Left = 264\n    Top = 178\n    Width = 28\n    Height = 72\n    Pen.Color = clGray\n  end\n");
-        d.push_str(&button("OkBtn", &tr("@MB:OK"), 136, 258, 75, MR_OK, true, false));
-        d.push_str(&button("CancelBtn", &tr("@MB:Cancel"), 217, 258, 75, MR_CANCEL, false, true));
+        d.push_str("  object Preview: TShape\n    Left = 264\n    Top = 216\n    Width = 28\n    Height = 72\n    Pen.Color = clGray\n  end\n");
+        d.push_str(&format!(
+            "  object LHex: TLabel\n    Left = 8\n    Top = 300\n    Width = 30\n    Height = 13\n    Caption = {}\n  end\n  object EHex: TEdit\n    Left = 46\n    Top = 296\n    Width = 80\n    Height = 21\n    Hint = {}\n    ParentShowHint = False\n    ShowHint = True\n    TabOrder = 6\n    Text = '#000000'\n    OnChange = HexChange\n  end\n",
+            esc(&tr("@MB:Hex")),
+            esc(&tr("@MB:TheColourAsHexadecimalRGBAs"))
+        ));
+        d.push_str(&format!(
+            "  object PickBtn: TButton\n    Left = 134\n    Top = 295\n    Width = 158\n    Height = 23\n    Hint = {}\n    Caption = {}\n    ParentShowHint = False\n    ShowHint = True\n    TabOrder = 7\n    OnClick = PickClick\n  end\n",
+            esc(&tr("@MB:ClickThenClickAnyPixelIn")),
+            esc(&tr("@MB:Eyedropper"))
+        ));
+        d.push_str(&button("OkBtn", &tr("@MB:OK"), 136, 326, 75, MR_OK, true, false));
+        d.push_str(&button("CancelBtn", &tr("@MB:Cancel"), 217, 326, 75, MR_CANCEL, false, true));
         d.push_str("end\n");
         let i = self.dialog_form("ColorDlg", &d);
         self.dialogs.insert(i, DialogState::Color { tag: tag.to_string() });
@@ -362,7 +437,51 @@ impl Ui {
             f.c_mut(&format!("T{name}")).position = ch[k] as i64;
             f.c_mut(&format!("E{name}")).set_text(&ch[k].to_string());
         }
+        f.c_mut("EHex").set_text(&hex_color(color));
         f.c_mut("Preview").brush_color = 0xFF00_0000 | (color & 0xFF_FFFF);
+    }
+
+    /// The colour dialog `i`'s eyedropper on or off: while on, the next
+    /// left click in any of the program's windows takes the colour of its
+    /// pixel ([`Ui::eyedropper_pick`]), Esc ends it.
+    fn set_eyedropper(&mut self, i: usize, on: bool) {
+        self.eyedropper = on.then_some(i);
+        if let Some(b) = self.forms.get_mut(i).and_then(|f| f.id("PickBtn").map(|id| (f, id))) {
+            let (f, id) = b;
+            let cap = if on { tr("@MB:ClickAColourEsc") } else { tr("@MB:Eyedropper") };
+            f.ctl[id].caption = cap;
+            f.dirty = true;
+        }
+    }
+
+    /// Is the colour dialog's eyedropper waiting for a click?
+    pub fn eyedropper_active(&self) -> bool {
+        self.eyedropper.is_some_and(|i| matches!(self.dialogs.get(&i), Some(DialogState::Color { .. })))
+    }
+
+    /// A click with the eyedropper on: the pixel at `x`, `y` (logical
+    /// window coordinates) of form `fi`, painted at `scale`, becomes the
+    /// colour dialog's colour.  Returns whether a colour was taken.
+    pub fn eyedropper_pick(&mut self, fi: usize, x: f64, y: f64, scale: f32) -> bool {
+        let Some(i) = self.eyedropper.filter(|i| matches!(self.dialogs.get(i), Some(DialogState::Color { .. }))) else {
+            self.eyedropper = None;
+            return false;
+        };
+        let c = self.form_pixel(fi, x, y, scale);
+        self.set_eyedropper(i, false);
+        if let Some(c) = c {
+            self.set_dialog_color(i, c);
+        }
+        self.forms[i].dirty = true;
+        self.requests.push(super::ui::Request::Raise(i));
+        c.is_some()
+    }
+
+    /// Ends the eyedropper without taking a colour (Esc).
+    pub fn eyedropper_cancel(&mut self) {
+        if let Some(i) = self.eyedropper.take() {
+            self.set_eyedropper(i, false);
+        }
     }
 
     /// TOpenDialog: the result comes as `DialogResult::File` (or `Files`
@@ -386,8 +505,8 @@ impl Ui {
     fn file_dialog(&mut self, tag: &str, o: &FileOptions, save: bool) {
         let title = if o.title.is_empty() { if save { tr("@MB:SaveAs") } else { tr("@MB:Open") } } else { o.title.clone() };
         let filters = parse_filter(&o.filter);
-        let cw = if o.preview { 812 } else { 560 };
-        let mut d = format!("object FileDlg: TForm\n  Caption = {}\n  ClientWidth = {cw}\n  ClientHeight = 390\n{FORM_HEAD}", esc(&title));
+        let (cw, chh) = if o.preview && !o.grid { (812, 390) } else { (560, 390) };
+        let mut d = format!("object FileDlg: TForm\n  Caption = {}\n  ClientWidth = {cw}\n  ClientHeight = {chh}\n{FORM_HEAD}", esc(&title));
         d = d.replace("bsDialog", "bsSizeable");
         d.push_str(&format!(
             "  object LookLabel: TLabel\n    Left = 8\n    Top = 12\n    Width = 40\n    Height = 13\n    Caption = {}\n  end\n\
@@ -405,7 +524,7 @@ impl Ui {
         ));
         d.push_str(&button("OkBtn", &if o.folder { tr("@MB:Select") } else if save { tr("@MB:Save2") } else { tr("@MB:Open2") }, 477, 314, 75, 0, true, false).replace("TabOrder = 0", "TabOrder = 5\n    Anchors = [akRight, akBottom]"));
         d.push_str(&button("CancelBtn", &tr("@MB:Cancel"), 477, 346, 75, MR_CANCEL, false, true).replace("TabOrder = 0", "TabOrder = 6\n    Anchors = [akRight, akBottom]"));
-        if o.preview {
+        if o.preview && !o.grid {
             d.push_str(&format!(
                 "  object PreviewImage: TImage\n    Left = 564\n    Top = 36\n    Width = 240\n    Height = 180\n    Anchors = [akTop, akRight]\n    Center = True\n  end\n\
                  \x20 object PreviewLabel: TLabel\n    Left = 564\n    Top = 224\n    Width = 240\n    Height = 80\n    Anchors = [akTop, akRight]\n    AutoSize = False\n    WordWrap = True\n    Caption = {}\n  end\n",
@@ -414,7 +533,10 @@ impl Ui {
         }
         d.push_str("end\n");
         let i = self.dialog_form("FileDlg", &d);
-        let mut dir = o.initial_dir.clone().filter(|p| p.is_dir()).unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
+        // (a folder chooser for a setting opens at that setting: not
+        // remembered)
+        let remembered = if o.folder { None } else { self.dialog_dirs.get(tag).filter(|p| p.is_dir()).cloned() };
+        let mut dir = remembered.or_else(|| o.initial_dir.clone().filter(|p| p.is_dir())).unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
         let mut name = o.file_name.clone();
         let p = Path::new(&o.file_name);
         if p.is_absolute() || p.parent().is_some_and(|q| !q.as_os_str().is_empty()) {
@@ -433,6 +555,7 @@ impl Ui {
             folder: o.folder,
             entries: Vec::new(),
             preview: o.preview,
+            grid: o.grid,
             sort_column: self.file_sort,
             sort_desc: self.file_sort_desc,
             eat_ok: false,
@@ -446,8 +569,16 @@ impl Ui {
             c.set_item_index(fi as i32);
             f.c_mut("NameEdit").set_text(&name);
             f.c_mut("FileList").multi_select = o.multi && !save;
+            if o.grid {
+                f.c_mut("FileList").tile = Some(TILE);
+            }
         }
         self.dialogs.insert(i, DialogState::File(dlg));
+        if o.grid {
+            // a grid of pictures: five tiles in a line, four lines (the
+            // controls follow by their anchors)
+            self.set_client_size("FileDlg", 680, 530);
+        }
         self.file_refresh(i);
         self.center_on_main(i);
         let ne = self.forms[i].id("NameEdit");
@@ -494,9 +625,69 @@ impl Ui {
         let l = f.c_mut("FileList");
         file_columns(l, d.sort_column, d.sort_desc);
         l.selected = vec![false; rows.len()];
+        // (the tiles' pictures: none yet)
+        l.item_images = if d.grid { vec![Default::default(); rows.len()] } else { Vec::new() };
         l.cells = rows;
         l.item_index = -1;
         l.top_index = 0;
+        l.scroll_y = 0;
+    }
+
+    /// The files of an open picture grid ([`FileOptions::grid`]) whose
+    /// tiles are in sight and have no picture yet: their place in the list
+    /// and their path.  The application makes the pictures and hands them
+    /// over with [`Ui::set_file_tile`].
+    pub fn file_tiles_wanted(&self) -> Vec<(usize, PathBuf)> {
+        let mut out = Vec::new();
+        for (&i, st) in &self.dialogs {
+            let DialogState::File(d) = st else { continue };
+            if !d.grid {
+                continue;
+            }
+            let f = &self.forms[i];
+            let Some(id) = f.id("FileList") else { continue };
+            let Some((cols, ..)) = f.listview_tiles(id) else { continue };
+            let (_, _, vis, _, top) = f.listview_rows(id);
+            let l = f.c("FileList");
+            let (a, b) = ((top * cols) as usize, ((top + vis + 1) * cols) as usize);
+            for k in a..b.min(d.entries.len()) {
+                if !d.entries[k].is_dir && l.item_images.get(k).is_some_and(|p| p.is_empty()) {
+                    out.push((k, d.dir.join(&d.entries[k].name)));
+                }
+            }
+        }
+        out
+    }
+
+    /// The picture of the tile `k` of the open picture grid, when that
+    /// tile still is the file `path` (the folder may have changed since).
+    /// Kept at most twice the tile's size.
+    pub fn set_file_tile(&mut self, k: usize, path: &Path, b: &super::bitmap::Bitmap) {
+        let found = self.dialogs.iter().find_map(|(&i, st)| match st {
+            DialogState::File(d) if d.grid && d.entries.get(k).is_some_and(|e| d.dir.join(&e.name) == path) => Some(i),
+            _ => None,
+        });
+        let Some(i) = found else { return };
+        if b.is_empty() {
+            return;
+        }
+        let f = (2.0 * TILE.0 as f64 / b.w as f64).min(2.0 * TILE.1 as f64 / b.h as f64).min(1.0);
+        let (w, h) = (((b.w as f64 * f).round() as usize).max(1), ((b.h as f64 * f).round() as usize).max(1));
+        let small = if (w, h) == (b.w, b.h) {
+            b.clone()
+        } else {
+            let mut s = super::bitmap::Bitmap::new(w, h, 0);
+            for y in 0..h {
+                for x in 0..w {
+                    s.px[y * w + x] = b.get((x * b.w / w).min(b.w - 1), (y * b.h / h).min(b.h - 1));
+                }
+            }
+            s
+        };
+        if let Some(slot) = self.forms[i].c_mut("FileList").item_images.get_mut(k) {
+            *slot = small;
+            self.forms[i].dirty = true;
+        }
     }
 
     /// The extension of the chosen file type (its first `*.ext` pattern).
@@ -539,6 +730,7 @@ impl Ui {
                 .collect();
             if picked.len() > 1 {
                 let tag = d.tag.clone();
+                self.dialog_dirs.insert(tag.clone(), d.dir.clone());
                 self.forms[i].modal_result = MR_OK;
                 self.events.push_back(Event { form: String::new(), sender: tag, handler: String::new(), ev: Ev::DialogResult(DialogResult::Files(picked)) });
                 self.dialogs.remove(&i);
@@ -610,6 +802,11 @@ impl Ui {
         let Some(DialogState::File(d)) = self.dialogs.get(&i) else { return };
         let tag = d.tag.clone();
         let multi = d.multi;
+        if !d.folder {
+            if let Some(dir) = p.parent().filter(|q| q.is_dir()) {
+                self.dialog_dirs.insert(tag.clone(), dir.to_path_buf());
+            }
+        }
         self.file_dialog_save = d.save;
         self.filter_index = self.forms[i].c("TypeCombo").item_index.max(0) as usize + 1;
         self.forms[i].modal_result = MR_OK;
@@ -719,9 +916,24 @@ impl Ui {
         }
         if is_color {
             match (name.as_str(), r.name) {
-                (s, "OnMouseDown") if s.starts_with("Swatch") => {
+                (s, "OnMouseDown") if s.starts_with("Swatch") || s.starts_with("Recent") => {
                     let col = self.forms[i].ctl[r.id].brush_color;
                     self.set_dialog_color(i, col);
+                }
+                ("PickBtn", "OnClick") => {
+                    let on = self.eyedropper != Some(i);
+                    self.set_eyedropper(i, on);
+                }
+                ("EHex", "OnChange") => {
+                    if let Some(col) = parse_hex_color(&self.forms[i].c("EHex").text) {
+                        let f = &mut self.forms[i];
+                        f.c_mut("Preview").brush_color = 0xFF00_0000 | col;
+                        for (k, n) in ["Red", "Green", "Blue"].iter().enumerate() {
+                            let ch = (col >> (16 - 8 * k)) & 255;
+                            f.c_mut(&format!("T{n}")).position = ch as i64;
+                            f.c_mut(&format!("E{n}")).set_text(&ch.to_string());
+                        }
+                    }
                 }
                 (_, "OnChange") => {
                     let f = &self.forms[i];
@@ -736,6 +948,7 @@ impl Ui {
                     let col = 0xFF00_0000 | v("Red") << 16 | v("Green") << 8 | v("Blue");
                     let f = &mut self.forms[i];
                     f.c_mut("Preview").brush_color = col;
+                    f.c_mut("EHex").set_text(&hex_color(col));
                     for (k, n) in ["Red", "Green", "Blue"].iter().enumerate() {
                         let ch = (col >> (16 - 8 * k)) & 255;
                         if from_edit {
@@ -763,7 +976,13 @@ impl Ui {
                 (tag, DialogResult::Text(if mr == MR_OK { Some(t) } else { None }))
             }
             DialogState::Color { tag } => {
+                if self.eyedropper == Some(i) {
+                    self.eyedropper = None;
+                }
                 let c = self.forms[i].c("Preview").brush_color;
+                if mr == MR_OK {
+                    remember_color(&mut self.recent_colors, c);
+                }
                 (tag, DialogResult::Color(if mr == MR_OK { Some(c) } else { None }))
             }
             DialogState::File(d) => (d.tag, if d.multi { DialogResult::Files(Vec::new()) } else { DialogResult::File(None) }),
@@ -786,6 +1005,41 @@ impl Ui {
     }
 }
 
+/// The colours the colour dialog keeps as recent ones.
+pub const RECENT_COLORS: usize = 8;
+
+/// `c` (0x..RRGGBB) as `#RRGGBB`.
+pub fn hex_color(c: u32) -> String {
+    format!("#{:06X}", c & 0xFF_FFFF)
+}
+
+/// A colour typed as hexadecimal RGB: `#RRGGBB`, `RRGGBB`, `0xRRGGBB` or the
+/// short `#RGB` (each digit doubled); None for anything else.
+pub fn parse_hex_color(s: &str) -> Option<u32> {
+    let t = s.trim();
+    let t = t.strip_prefix('#').or_else(|| t.strip_prefix("0x")).or_else(|| t.strip_prefix("0X")).unwrap_or(t);
+    if !t.chars().all(|c| c.is_ascii_hexdigit()) {
+        return None;
+    }
+    match t.len() {
+        6 => u32::from_str_radix(t, 16).ok(),
+        3 => {
+            let v = u32::from_str_radix(t, 16).ok()?;
+            let (r, g, b) = (v >> 8 & 15, v >> 4 & 15, v & 15);
+            Some((r * 17) << 16 | (g * 17) << 8 | b * 17)
+        }
+        _ => None,
+    }
+}
+
+/// Puts `c` first in the recent colours (once), keeping [`RECENT_COLORS`].
+pub fn remember_color(list: &mut Vec<u32>, c: u32) {
+    let c = c & 0xFF_FFFF;
+    list.retain(|x| x & 0xFF_FFFF != c);
+    list.insert(0, c);
+    list.truncate(RECENT_COLORS);
+}
+
 /// The 48 basic colours of the Windows colour dialog.
 const BASIC: [u32; 48] = [
     0xFF8080, 0xFFFF80, 0x80FF80, 0x00FF80, 0x80FFFF, 0x0080FF, 0xFF80C0, 0xFF80FF, 0xFF0000, 0xFFFF00, 0x80FF00, 0x00FF40, 0x00FFFF, 0x0080C0,
@@ -797,6 +1051,169 @@ const BASIC: [u32; 48] = [
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn file_names_sort_by_the_value_of_their_numbers() {
+        let mut v = vec!["100.jpg", "1001.jpg", "28.jpg", "102.jpg", "Map2.png", "map10.png", "007.png", "7b.png", "abc"];
+        v.sort_by(|a, b| natural_cmp(a, b));
+        assert_eq!(v, ["007.png", "7b.png", "28.jpg", "100.jpg", "102.jpg", "1001.jpg", "abc", "Map2.png", "map10.png"]);
+    }
+
+    /// The picture grid of a file dialog: tiles instead of rows, the
+    /// pictures of the tiles in sight asked for and taken.
+    #[test]
+    fn the_picture_grid_asks_for_the_tiles_in_sight() {
+        let dir = std::env::temp_dir().join(format!("mb3d_grid_test_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        for k in 0..60 {
+            std::fs::write(dir.join(format!("{k}.png")), b"x").unwrap();
+        }
+        let mut ui = Ui::default();
+        ui.open_dialog("t:grid", &FileOptions { filter: "Images|*.png".into(), initial_dir: Some(dir.clone()), grid: true, ..Default::default() });
+        let want = ui.file_tiles_wanted();
+        assert!(!want.is_empty() && want.len() < 60, "only the tiles in sight: {}", want.len());
+        assert_eq!(want[0], (0, dir.join("0.png")));
+        assert_eq!(want[1].1, dir.join("1.png"), "in the order of their numbers");
+        // a picture handed over is not asked for again; one for another file is not taken
+        ui.set_file_tile(0, &dir.join("0.png"), &super::super::bitmap::Bitmap::new(400, 300, 0xFF00_FF00));
+        ui.set_file_tile(1, &dir.join("5.png"), &super::super::bitmap::Bitmap::new(4, 4, 0xFF00_FF00));
+        let want = ui.file_tiles_wanted();
+        assert_eq!(want[0].0, 1);
+        let i = ui.form_index("FileDlg").unwrap();
+        let b = &ui.forms[i].c("FileList").item_images[0];
+        assert!(b.w <= 2 * TILE.0 as usize && b.h <= 2 * TILE.1 as usize && !b.is_empty(), "kept small: {} x {}", b.w, b.h);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn hex_colors_read_and_write() {
+        assert_eq!(parse_hex_color("#4080C0"), Some(0x4080C0));
+        assert_eq!(parse_hex_color(" 4080c0 "), Some(0x4080C0));
+        assert_eq!(parse_hex_color("0xFF0000"), Some(0xFF0000));
+        assert_eq!(parse_hex_color("#f80"), Some(0xFF8800));
+        assert_eq!(parse_hex_color("#12345"), None);
+        assert_eq!(parse_hex_color("#GG0000"), None);
+        assert_eq!(hex_color(0xFF4080C0), "#4080C0");
+    }
+
+    #[test]
+    fn recent_colors_keep_the_newest_once() {
+        let mut v = Vec::new();
+        for c in [1, 2, 3, 2, 0xFF000001] {
+            remember_color(&mut v, c);
+        }
+        assert_eq!(v, vec![1, 2, 3]);
+        for c in 10..30 {
+            remember_color(&mut v, c);
+        }
+        assert_eq!(v.len(), RECENT_COLORS);
+        assert_eq!(v[0], 29);
+    }
+
+    /// A file dialog opens in the folder it was last left in, before the
+    /// folder asked for; a folder chooser opens where it is asked to.
+    #[test]
+    fn a_file_dialog_opens_where_it_was_left() {
+        let base = std::env::temp_dir().join(format!("mb3d_dialog_dirs_{}", std::process::id()));
+        let (asked, left) = (base.join("asked"), base.join("left"));
+        std::fs::create_dir_all(&asked).unwrap();
+        std::fs::create_dir_all(&left).unwrap();
+        // the open file dialog (the one asked for last)
+        let open = |ui: &Ui| -> usize {
+            *ui.dialogs.iter().filter(|(_, s)| matches!(s, DialogState::File(_))).map(|(i, _)| i).max().expect("no file dialog")
+        };
+        let dir_of = |ui: &Ui| match ui.dialogs.get(&open(ui)) {
+            Some(DialogState::File(d)) => d.dir.clone(),
+            _ => unreachable!(),
+        };
+        let mut ui = Ui::default();
+        let o = FileOptions { initial_dir: Some(asked.clone()), ..Default::default() };
+        ui.open_dialog("t:open", &o);
+        assert_eq!(dir_of(&ui), asked);
+        let i = open(&ui);
+        ui.file_finish(i, left.join("a.m3p"));
+        assert_eq!(ui.dialog_dirs.get("t:open"), Some(&left));
+        let cancel = |ui: &mut Ui| {
+            let i = open(ui);
+            ui.forms[i].modal_result = MR_CANCEL;
+            ui.dialog_closed(i);
+        };
+        ui.open_dialog("t:open", &o);
+        assert_eq!(dir_of(&ui), left);
+        cancel(&mut ui);
+        // another dialog keeps its own
+        ui.open_dialog("t:other", &o);
+        assert_eq!(dir_of(&ui), asked);
+        cancel(&mut ui);
+        // the remembered folders forgotten (the Ini-dirs window, when its
+        // folders change): where it is asked to again
+        ui.dialog_dirs.clear();
+        ui.open_dialog("t:open", &o);
+        assert_eq!(dir_of(&ui), asked);
+        cancel(&mut ui);
+        // a folder chooser is not taken elsewhere
+        ui.dialog_dirs.insert("t:folder".into(), left.clone());
+        ui.folder_dialog("t:folder", "", Some(asked.clone()));
+        assert_eq!(dir_of(&ui), asked);
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// The hex field and the sliders follow each other; OK puts the colour
+    /// first in the recent ones.
+    #[test]
+    fn the_hex_field_sets_the_color() {
+        let mut ui = Ui::default();
+        ui.pick_color("t", 0x102030);
+        let i = ui.form_index("ColorDlg").unwrap();
+        assert_eq!(ui.forms[i].c("EHex").text, "#102030");
+        ui.forms[i].c_mut("EHex").set_text("#C08040");
+        let e = ui.forms[i].id("EHex").unwrap();
+        ui.dialog_event(i, &Raw { id: e, name: "OnChange", ev: Ev::Change });
+        assert_eq!(ui.forms[i].c("ERed").text, "192");
+        assert_eq!(ui.forms[i].c("TBlue").position, 64);
+        assert_eq!(ui.forms[i].c("Preview").brush_color & 0xFF_FFFF, 0xC08040);
+        ui.forms[i].modal_result = MR_OK;
+        ui.dialog_closed(i);
+        assert_eq!(ui.recent_colors.first().copied(), Some(0xC08040));
+        let got = ui.events.iter().find_map(|e| match &e.ev {
+            Ev::DialogResult(DialogResult::Color(c)) => Some(*c),
+            _ => None,
+        });
+        assert_eq!(got.flatten().map(|c| c & 0xFF_FFFF), Some(0xC08040));
+    }
+
+    /// The eyedropper takes the colour of a painted pixel: here the red
+    /// swatch of the dialog itself.
+    #[test]
+    fn the_eyedropper_takes_a_painted_pixel() {
+        let mut ui = Ui::default();
+        ui.pick_color("t", 0x000000);
+        let i = ui.form_index("ColorDlg").unwrap();
+        let b = ui.forms[i].id("PickBtn").unwrap();
+        ui.dialog_event(i, &Raw { id: b, name: "OnClick", ev: Ev::Click });
+        assert!(ui.eyedropper_active());
+        // the middle of the red swatch (basic colour 8), in window coordinates
+        let theme = ui.theme;
+        let f = &ui.forms[i];
+        let sw = f.c("Swatch8");
+        let (x, y) = (f.frame_w() + sw.left + 15, f.frame_w() + f.caption_h(&theme) + sw.top + 9);
+        assert!(ui.eyedropper_pick(i, x as f64 + 0.5, y as f64 + 0.5, 1.0));
+        assert!(!ui.eyedropper_active());
+        assert_eq!(ui.forms[i].c("EHex").text, "#FF0000");
+        // at twice the size
+        ui.dialog_event(i, &Raw { id: b, name: "OnClick", ev: Ev::Click });
+        let sw = ui.forms[i].c("Swatch18");
+        let want = sw.brush_color & 0xFF_FFFF;
+        let f = &ui.forms[i];
+        let (x, y) = (f.frame_w() + sw.left + 15, f.frame_w() + f.caption_h(&theme) + sw.top + 9);
+        assert!(ui.eyedropper_pick(i, x as f64 + 0.5, y as f64 + 0.5, 2.0));
+        assert_eq!(ui.forms[i].c("Preview").brush_color & 0xFF_FFFF, want);
+        // Esc: off without a colour
+        ui.dialog_event(i, &Raw { id: b, name: "OnClick", ev: Ev::Click });
+        ui.eyedropper_cancel();
+        assert!(!ui.eyedropper_active());
+    }
 
     /// Another file type in a save dialog changes the name's extension; a
     /// name without one gets the type's when accepted.

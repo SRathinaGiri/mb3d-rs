@@ -4,7 +4,7 @@
 use super::canvas::{line_height, Rect};
 use super::control::{Id, Kind};
 use super::form::*;
-use super::paint::{self, char_xs, combo_list_rect, memo_lines, menu_item_rects, menu_items, menu_size, sb_geom, track_geom, updown_rects, SB};
+use super::paint::{self, char_xs, combo_list_rect, combo_scrollbar, memo_lines, menu_item_rects, menu_items, menu_size, sb_geom, track_geom, updown_rects, SB};
 use std::time::{Duration, Instant};
 
 /// A raw event: the control, the VCL event property (`OnClick`) and its
@@ -111,7 +111,7 @@ impl Form {
             }
             Kind::ListBox => {
                 let inner = r.inset(if c.border { 2 } else { 0 });
-                let vis = (inner.h / c.item_height.max(8)).max(1);
+                let vis = self.listbox_rows(id);
                 if c.items.len() as i32 > vis && x >= inner.right() - SB {
                     let sr = Rect::new(inner.right() - SB, inner.y, SB, inner.h);
                     return sb_part(sr, true, 0, c.items.len() as i64 - vis as i64, vis as i64, c.top_index as i64, x, y);
@@ -121,7 +121,7 @@ impl Form {
             Kind::ListView => {
                 let (hh, _, vis, max, top) = self.listview_rows(id);
                 let inner = r.inset(2);
-                if c.row_count() as i32 > vis && x >= inner.right() - SB && y >= inner.y + hh {
+                if self.listview_lines(id) > vis && x >= inner.right() - SB && y >= inner.y + hh {
                     let sr = Rect::new(inner.right() - SB, inner.y + hh, SB, inner.h - hh);
                     return sb_part(sr, true, 0, max as i64, vis as i64, top as i64, x, y);
                 }
@@ -220,7 +220,21 @@ impl Form {
         if let Some(p) = self.popup.clone() {
             if self.popup_contains(&p, x, y) {
                 if let Popup::Combo { id, .. } = p {
-                    let _ = id;
+                    if button == MouseButton::Left {
+                        if let Some((sr, vis, max)) = combo_scrollbar(self, id) {
+                            if sr.contains(x, y) {
+                                let part = sb_part(sr, true, 0, max as i64, vis as i64, self.combo_top(id) as i64, x, y);
+                                self.capture = Some(id);
+                                self.cap_button = Some(button);
+                                self.cap_part = part;
+                                self.cap_start = (x, y);
+                                self.hot = Some(id);
+                                self.hot_part = part;
+                                self.combo_scroll_part(id, part);
+                                self.repeat_at = Some(Instant::now() + REPEAT_FIRST);
+                            }
+                        }
+                    }
                 }
                 return out;
             }
@@ -268,6 +282,10 @@ impl Form {
         // a double click on a list view's column headers is two column
         // clicks, not a double click on its selected row
         let on_header = kind == Kind::ListView && ly <= self.listview_rows(id).0 + 2;
+        if kind == Kind::SpeedButton && self.ctl[id].auto_repeat && button == MouseButton::Left && self.enabled(id) {
+            out.push(raw(id, "OnClick", Ev::Click));
+            self.repeat_at = Some(now + REPEAT_FIRST);
+        }
         if dbl && !on_header {
             out.push(raw(id, "OnDblClick", Ev::DblClick));
         }
@@ -411,7 +429,8 @@ impl Form {
             Kind::ListView => {
                 let (hh, rh, _, _, top) = self.listview_rows(id);
                 let (lx, ly) = self.local(id, x, y);
-                if ly <= hh + 2 {
+                let tiles = self.listview_tiles(id);
+                if ly <= hh + 2 && tiles.is_none() {
                     // A report-style ListView uses its column headers as
                     // ordinary clickable controls.  The chosen column is
                     // exposed through `col` for the OnColumnClick handler.
@@ -429,9 +448,14 @@ impl Form {
                         out.push(raw(id, "OnColumnClick", Ev::Click));
                     }
                 } else {
-                    let i = (ly - hh - 2) / rh + top;
+                    let i = match tiles {
+                        // (a click beside the last tile of a line or under the last line: none)
+                        Some((cols, cw, _)) if (lx - 2) / cw >= cols || ly < 2 => i32::MAX,
+                        Some((cols, cw, _)) => ((ly - 2) / rh + top) * cols + (lx - 2) / cw,
+                        None => (ly - hh - 2) / rh + top,
+                    };
                     let c = &mut self.ctl[id];
-                    if (i as usize) < c.row_count() {
+                    if i >= 0 && (i as usize) < c.row_count() {
                         if c.multi_select {
                             let n = c.row_count();
                             c.selected.resize(n, false);
@@ -454,7 +478,7 @@ impl Form {
                             out.push(raw(id, "OnChange", Ev::Change));
                         }
                     }
-                    if c.checkboxes && lx < 22 && (i as usize) < c.row_count() {
+                    if c.checkboxes && lx < 22 && i >= 0 && (i as usize) < c.row_count() {
                         let n = c.row_count();
                         c.checks.resize(n, false);
                         c.checks[i as usize] ^= true;
@@ -477,13 +501,30 @@ impl Form {
         self.layout();
         if let Some(Popup::Combo { id, top, .. }) = self.popup {
             let lr = combo_list_rect(self, id);
+            if self.capture == Some(id) && self.cap_part == PART_THUMB {
+                self.combo_scroll_drag(id, y);
+                return out;
+            }
             if lr.contains(x, y) {
+                self.hot = Some(id);
+                if let Some((sr, vis, max)) = combo_scrollbar(self, id) {
+                    if sr.contains(x, y) {
+                        self.hot_part = sb_part(sr, true, 0, max as i64, vis as i64, top as i64, x, y);
+                        self.dirty = true;
+                        return out;
+                    }
+                }
+                self.hot_part = PART_NONE;
                 let ih = line_height(&self.font(id)) + 2;
                 let h = top + (y - lr.y - 1) / ih;
                 if h >= 0 && (h as usize) < self.ctl[id].items.len() {
                     self.popup = Some(Popup::Combo { id, hot: h, top });
-                    self.dirty = true;
                 }
+                self.dirty = true;
+            } else {
+                self.hot = None;
+                self.hot_part = PART_NONE;
+                self.dirty = true;
             }
             return out;
         }
@@ -567,7 +608,7 @@ impl Form {
                     self.memo_range(id)
                 } else {
                     let c = &self.ctl[id];
-                    let vis = ((r.h - 4) / c.item_height.max(8)).max(1) as i64;
+                    let vis = self.listbox_rows(id) as i64;
                     (vis, (c.items.len() as i64 - vis).max(0))
                 };
                 let track = r.h - 4 - 2 * SB;
@@ -640,8 +681,17 @@ impl Form {
         self.dirty = true;
         self.repeat_at = None;
         if let Some(Popup::Combo { id, hot, .. }) = self.popup {
+            if self.capture == Some(id)
+                && matches!(self.cap_part, PART_UP | PART_DOWN | PART_THUMB | PART_PAGE_UP | PART_PAGE_DOWN)
+            {
+                self.capture = None;
+                self.cap_button = None;
+                self.cap_part = PART_NONE;
+                return out;
+            }
             let lr = combo_list_rect(self, id);
-            if lr.contains(x, y) {
+            let on_scrollbar = combo_scrollbar(self, id).is_some_and(|(sr, _, _)| sr.contains(x, y));
+            if lr.contains(x, y) && !on_scrollbar {
                 self.popup = None;
                 self.capture = None;
                 self.combo_select(id, hot, &mut out);
@@ -692,6 +742,8 @@ impl Form {
                         out.push(raw(id, "@ModalResult", Ev::Click));
                     }
                 }
+                // (one that repeats clicked when pressed)
+                Kind::SpeedButton if self.ctl[id].auto_repeat => {}
                 Kind::SpeedButton => {
                     self.speed_click(id);
                     out.push(raw(id, "OnClick", Ev::Click));
@@ -761,9 +813,7 @@ impl Form {
         self.hint = None;
         if let Some(Popup::Combo { id, hot, top }) = self.popup {
             let n = self.ctl[id].items.len() as i32;
-            let lr = combo_list_rect(self, id);
-            let ih = line_height(&self.font(id)) + 2;
-            let vis = (lr.h - 2) / ih;
+            let vis = paint::combo_rows(self, id);
             let t = (top - steps * 3).clamp(0, (n - vis).max(0));
             self.popup = Some(Popup::Combo { id, hot, top: t });
             self.dirty = true;
@@ -804,9 +854,8 @@ impl Form {
             let kind = self.ctl[id].kind;
             let done = match kind {
                 Kind::ListBox => {
-                    let r = self.abs_rect(id);
+                    let vis = self.listbox_rows(id);
                     let c = &mut self.ctl[id];
-                    let vis = ((r.h - 4) / c.item_height.max(8)).max(1);
                     c.top_index = (c.top_index - steps * 3).clamp(0, (c.items.len() as i32 - vis).max(0));
                     true
                 }
@@ -818,7 +867,9 @@ impl Form {
                 }
                 Kind::ListView => {
                     let (_, _, _, max, top) = self.listview_rows(id);
-                    self.ctl[id].scroll_y = (top - steps * 3).clamp(0, max);
+                    // (three rows a notch, or one line of tiles)
+                    let k = if self.ctl[id].tile.is_some() { 1 } else { 3 };
+                    self.ctl[id].scroll_y = (top - steps * k).clamp(0, max);
                     true
                 }
                 Kind::TrackBar if self.focus == Some(id) => {
@@ -855,7 +906,8 @@ impl Form {
         out
     }
 
-    /// Auto-repeat of held arrow buttons; returns events when it fired.
+    /// Auto-repeat of held arrow buttons (and repeating SpeedButtons);
+    /// returns events when it fired.
     pub fn tick(&mut self, now: Instant) -> Vec<Raw> {
         let mut out = Vec::new();
         let Some(t) = self.repeat_at else { return out };
@@ -870,8 +922,17 @@ impl Form {
             self.repeat_at = Some(now + REPEAT_NEXT);
             return out;
         }
+        if matches!(self.popup, Some(Popup::Combo { id: p, .. }) if p == id) {
+            if self.cap_part != PART_THUMB {
+                self.combo_scroll_part(id, self.cap_part);
+            }
+            self.repeat_at = Some(now + REPEAT_NEXT);
+            self.dirty = true;
+            return out;
+        }
         match self.ctl[id].kind {
             Kind::UpDown => self.updown_step(id, self.cap_part == PART_UP, &mut out),
+            Kind::SpeedButton if self.ctl[id].auto_repeat && self.enabled(id) => out.push(raw(id, "OnClick", Ev::Click)),
             Kind::ScrollBar | Kind::ListBox | Kind::ListView | Kind::Memo => {
                 if self.cap_part != PART_THUMB {
                     self.scroll_part(id, self.cap_part, &mut out)
@@ -988,7 +1049,6 @@ impl Form {
     /// Scroll bar part action on a scroll bar, list box or memo.
     fn scroll_part(&mut self, id: Id, part: i32, out: &mut Vec<Raw>) {
         let kind = self.ctl[id].kind;
-        let r = self.abs_rect(id);
         match kind {
             Kind::ScrollBar => {
                 let c = &mut self.ctl[id];
@@ -1008,52 +1068,28 @@ impl Form {
                 }
             }
             Kind::ListBox => {
+                let vis = self.listbox_rows(id);
                 let c = &mut self.ctl[id];
-                let vis = ((r.h - 4) / c.item_height.max(8)).max(1);
                 let max = (c.items.len() as i32 - vis).max(0);
-                let d = match part {
-                    PART_UP => -1,
-                    PART_DOWN => 1,
-                    PART_PAGE_UP => -vis,
-                    PART_PAGE_DOWN => vis,
-                    PART_THUMB => {
-                        self.cap_value = c.top_index as i64;
-                        0
-                    }
-                    _ => 0,
-                };
-                c.top_index = (c.top_index + d).clamp(0, max);
+                if part == PART_THUMB {
+                    self.cap_value = c.top_index as i64;
+                }
+                c.top_index = (c.top_index + sb_step(part, vis)).clamp(0, max);
             }
             Kind::ListView => {
                 let (_, _, vis, max, top) = self.listview_rows(id);
-                let d = match part {
-                    PART_UP => -1,
-                    PART_DOWN => 1,
-                    PART_PAGE_UP => -vis,
-                    PART_PAGE_DOWN => vis,
-                    PART_THUMB => {
-                        self.cap_value = top as i64;
-                        0
-                    }
-                    _ => 0,
-                };
-                self.ctl[id].scroll_y = (top + d).clamp(0, max);
+                if part == PART_THUMB {
+                    self.cap_value = top as i64;
+                }
+                self.ctl[id].scroll_y = (top + sb_step(part, vis)).clamp(0, max);
             }
             Kind::Memo => {
                 let (vis, max) = self.memo_range(id);
                 let c = &mut self.ctl[id];
-                let d = match part {
-                    PART_UP => -1,
-                    PART_DOWN => 1,
-                    PART_PAGE_UP => -(vis as i32),
-                    PART_PAGE_DOWN => vis as i32,
-                    PART_THUMB => {
-                        self.cap_value = c.scroll_y as i64;
-                        0
-                    }
-                    _ => 0,
-                };
-                c.scroll_y = (c.scroll_y + d).clamp(0, max as i32);
+                if part == PART_THUMB {
+                    self.cap_value = c.scroll_y as i64;
+                }
+                c.scroll_y = (c.scroll_y + sb_step(part, vis as i32)).clamp(0, max as i32);
             }
             _ => {}
         }
@@ -1160,6 +1196,41 @@ impl Form {
         let vis = paint::combo_rows(self, id).max(1);
         let hot = c.item_index;
         let top = if hot >= vis { (hot - vis / 2).clamp(0, (n - vis).max(0)) } else { 0 };
+        self.popup = Some(Popup::Combo { id, hot, top });
+        self.dirty = true;
+    }
+
+    fn combo_top(&self, id: Id) -> i32 {
+        match self.popup {
+            Some(Popup::Combo { id: p, top, .. }) if p == id => top,
+            _ => 0,
+        }
+    }
+
+    /// An arrow, page or thumb press on a combo popup's scroll bar.
+    fn combo_scroll_part(&mut self, id: Id, part: i32) {
+        let Some(Popup::Combo { id: p, hot, top }) = self.popup else { return };
+        if p != id {
+            return;
+        }
+        let Some((_, vis, max)) = combo_scrollbar(self, id) else { return };
+        if part == PART_THUMB {
+            self.cap_value = top as i64;
+        }
+        self.popup = Some(Popup::Combo { id, hot, top: (top + sb_step(part, vis)).clamp(0, max) });
+        self.dirty = true;
+    }
+
+    fn combo_scroll_drag(&mut self, id: Id, y: i32) {
+        let Some(Popup::Combo { id: p, hot, .. }) = self.popup else { return };
+        if p != id {
+            return;
+        }
+        let Some((sr, vis, max)) = combo_scrollbar(self, id) else { return };
+        let (_, _, track, thumb) = sb_geom(sr, true, 0, max as i64, vis as i64, self.cap_value);
+        let span = (track.h - thumb.h).max(1);
+        let d = y - self.cap_start.1;
+        let top = (self.cap_value as f64 + d as f64 / span as f64 * max as f64).round().clamp(0.0, max as f64) as i32;
         self.popup = Some(Popup::Combo { id, hot, top });
         self.dirty = true;
     }
@@ -1303,6 +1374,14 @@ impl Form {
         if total - c.scroll_x < tr.w - 2 {
             c.scroll_x = (total - tr.w + 2).max(0);
         }
+    }
+
+    /// The rows a list box shows: what fits inside its border (the
+    /// painting, the scroll bar and the keys count them here).
+    pub(crate) fn listbox_rows(&self, id: Id) -> i32 {
+        let c = &self.ctl[id];
+        let inner = self.abs_rect(id).h - if c.border { 4 } else { 0 };
+        (inner / c.item_height.max(8)).max(1)
     }
 
     fn editable(&self, id: Id) -> bool {
@@ -1570,16 +1649,17 @@ impl Form {
         }
         match kind {
             Kind::Edit | Kind::Memo | Kind::ComboBox if self.editable(id) || kind != Kind::ComboBox => {
+                // (Alt+Down before the arrows: it opens the list and picks nothing)
+                if kind == Kind::ComboBox && (key == vk::F4 || (key == vk::DOWN && shift & SS_ALT != 0)) {
+                    self.open_combo(id, &mut out);
+                    return out;
+                }
                 if kind == Kind::ComboBox && (key == vk::UP || key == vk::DOWN) {
                     let c = &self.ctl[id];
                     if !c.items.is_empty() {
                         let i = (c.item_index + if key == vk::UP { -1 } else { 1 }).clamp(0, c.items.len() as i32 - 1);
                         self.combo_select(id, i, &mut out);
                     }
-                    return out;
-                }
-                if kind == Kind::ComboBox && (key == vk::F4 || (key == vk::DOWN && shift & SS_ALT != 0)) {
-                    self.open_combo(id, &mut out);
                     return out;
                 }
                 self.edit_key(id, key, shift, &mut out);
@@ -1609,10 +1689,9 @@ impl Form {
                 _ => {}
             },
             Kind::ListBox => {
-                let r = self.abs_rect(id);
+                let vis = self.listbox_rows(id);
                 let c = &mut self.ctl[id];
                 let n = c.items.len() as i32;
-                let vis = ((r.h - 4) / c.item_height.max(8)).max(1);
                 let i = match key {
                     vk::UP => c.item_index - 1,
                     vk::DOWN => c.item_index + 1,
@@ -1680,9 +1759,16 @@ impl Form {
                 }
             }
             Kind::Button if key == vk::RETURN => out.extend(self.click_control(id)),
-            Kind::ListView | Kind::StringGrid if matches!(key, vk::UP | vk::DOWN) => {
+            Kind::ListView | Kind::StringGrid if matches!(key, vk::UP | vk::DOWN) || (kind == Kind::ListView && self.ctl[id].tile.is_some() && matches!(key, vk::LEFT | vk::RIGHT)) => {
+                // (tiles: up and down by a line of them, left and right by one)
+                let cols = self.listview_tiles(id).map_or(1, |t| t.0);
                 let c = &mut self.ctl[id];
-                let d = if key == vk::UP { -1 } else { 1 };
+                let d = match key {
+                    vk::UP => -cols,
+                    vk::DOWN => cols,
+                    vk::LEFT => -1,
+                    _ => 1,
+                };
                 if kind == Kind::ListView {
                     let i = (c.item_index + d).clamp(0, (c.row_count() as i32 - 1).max(0));
                     if c.row_count() > 0 && i != c.item_index {
@@ -1697,10 +1783,11 @@ impl Form {
                         }
                         out.push(raw(id, "OnChange", Ev::Change));
                     }
-                    // the selected row stays in view
+                    // the selected row (or line of tiles) stays in view
                     let (_, _, vis, max, top) = self.listview_rows(id);
                     let c = &mut self.ctl[id];
-                    c.scroll_y = top.clamp(c.item_index - vis + 1, c.item_index.max(0)).clamp(0, max);
+                    let line = c.item_index.max(0) / cols;
+                    c.scroll_y = top.clamp(line - vis + 1, line).clamp(0, max);
                 } else if (c.cells.len() as i32) > c.fixed_rows {
                     c.row = (c.row + d).clamp(c.fixed_rows, c.cells.len() as i32 - 1);
                     out.push(raw(id, "OnSelectCell", Ev::Select));
@@ -1870,6 +1957,18 @@ impl Form {
     }
 }
 
+/// How far an arrow or page press on a vertical scroll bar moves a list
+/// that shows `page` rows: one row or one page (the thumb does not step).
+fn sb_step(part: i32, page: i32) -> i32 {
+    match part {
+        PART_UP => -1,
+        PART_DOWN => 1,
+        PART_PAGE_UP => -page,
+        PART_PAGE_DOWN => page,
+        _ => 0,
+    }
+}
+
 fn sb_part(r: Rect, vertical: bool, min: i64, max: i64, page: i64, pos: i64, x: i32, y: i32) -> i32 {
     let (a1, a2, _, thumb) = sb_geom(r, vertical, min, max, page, pos);
     if a1.contains(x, y) {
@@ -1956,6 +2055,42 @@ fn thousands(v: i64) -> String {
 #[cfg(test)]
 mod tests {
     use super::wheel_steps;
+    use super::*;
+
+    /// A list box without a border shows as many rows as fit its whole
+    /// height: the keys scroll by what the painting shows (they took the
+    /// border's 4 pixels off all the same, and End left a row hidden
+    /// below the last one shown).
+    #[test]
+    fn a_borderless_list_box_scrolls_by_the_rows_it_shows() {
+        let items: String = (0..12).map(|i| format!("      'item {i}'\n")).collect();
+        let dfm = format!("object F: TForm\n  ClientWidth = 200\n  ClientHeight = 200\n  object L: TListBox\n    Left = 8\n    Top = 8\n    Width = 100\n    Height = 104\n    BorderStyle = bsNone\n    ItemHeight = 13\n    Items.Strings = (\n{})\n  end\nend\n", items.trim_end().to_string() + "\n");
+        let mut f = Form::from_dfm(&dfm, &super::super::theme::Theme::new(super::super::theme::Style::default())).unwrap();
+        f.layout();
+        let l = f.id("L").unwrap();
+        assert!(!f.ctl[l].border && f.ctl[l].item_height == 13 && f.ctl[l].items.len() == 12);
+        f.set_focus(Some(l), &mut Vec::new());
+        f.key_down(vk::END, 0);
+        // 104 / 13 = 8 rows shown: the last item is the eighth row
+        assert_eq!((f.ctl[l].item_index, f.ctl[l].top_index), (11, 4));
+    }
+
+    /// Alt+Down opens the list of a combo box one can type in, as F4 does
+    /// (Down alone picks the next item, also there).
+    #[test]
+    fn alt_down_opens_an_editable_combo() {
+        let dfm = "object F: TForm\n  ClientWidth = 200\n  ClientHeight = 100\n  object C: TComboBox\n    Left = 8\n    Top = 8\n    Width = 100\n    Height = 21\n    Items.Strings = (\n      'one'\n      'two'\n      'three')\n    ItemIndex = 0\n  end\nend\n";
+        let mut f = Form::from_dfm(dfm, &super::super::theme::Theme::new(super::super::theme::Style::default())).unwrap();
+        f.layout();
+        let c = f.id("C").unwrap();
+        assert!(f.editable(c), "a combo box without a style is typed in");
+        f.set_focus(Some(c), &mut Vec::new());
+        f.key_down(vk::DOWN, 0);
+        assert_eq!((f.ctl[c].item_index, f.popup.is_some()), (1, false));
+        f.key_down(vk::DOWN, SS_ALT);
+        assert_eq!(f.ctl[c].item_index, 1, "Alt+Down does not change the choice");
+        assert!(matches!(f.popup, Some(Popup::Combo { id, .. }) if id == c), "Alt+Down opens the list");
+    }
 
     #[test]
     fn wheel_notches_both_ways() {

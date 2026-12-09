@@ -130,6 +130,7 @@ możesz sprawdzić sam:
   | ![Motywy wizualne przy 100 %](../img/themes_100.png) | ![Motywy wizualne przy 150 %](../img/themes_150.png) |
 
   </details>
+* **Świecące punkty (eksperymentalne):** *Świecące punkty…* na karcie Internal rysuje bieżący widok jako miliony świecących punktów światła zamiast litej powierzchni, także jako parę stereo, we własnym oknie (główny obraz zostaje bez zmian). *Ślady orbit* rysują punkty, które odwiedza każda orbita wzoru lub hybrydy, 3D Buddhabrot; *świecąca powłoka dIFS* rysuje powłokę świecących punktów wokół kształtu dIFS. To nie są fractal flames (Apophysis, JWildFire). W wierszu poleceń: `mb3d orbit-trails` i `mb3d glow-shell`. Wkład SRathinaGiri.
 * **Osiem wyglądów** okien, każdy w pliku motywu, który można skopiować i
   zmienić: dwa odtwarzają wygląd MB3D, sześć jest nowych.
 
@@ -184,12 +185,17 @@ możesz sprawdzić sam:
   wcześniejszej wersji jako `.m3i`) i otwórz go tutaj lub w Mandelbulb3D,
   bez żadnej konwersji. (Rendery Monte Carlo mają własne zapisy, `.m3c`
   przebiegu jest zapisywany z `--m3c`.)
+* **Pozycja i obrót we własnych plikach**: *Zapisz* i *Wczytaj* w panelach Pozycja i Obrót głównego okna zachowują pozycję (`.m3xyz`) lub obrót (`.m3r`) widoku w małym pliku tekstowym, aby przenieść je do innej sceny; reszta tej sceny pozostaje bez zmian. Pomysł: Geoffrey N. Barnes.
+* **Inne programy mogą korzystać z silnika** (`mb3d serve`, eksperymentalne): program w dowolnym języku uruchamia mb3d i prosi go o obrazy wierszami JSON: otwarcie pliku parametrów lub formuły, zmiana ustawień i własnych wartości formuły, obliczenie obrazu wraz z głębią, z postępem i zatrzymaniem. mb3d działa dalej między obrazami, więc następny zaczyna się od razu, i pozostaje offline. [docs/API.md](../API.md) opisuje żądania i to samo jako bibliotekę Rust. Moduły dla Pythona i JavaScriptu oraz biblioteka C są w [mb3d-bindings](https://github.com/thr32423/mb3d-bindings); w [notatniku](https://mybinder.org/v2/gh/thr32423/mb3d-bindings/main?urlpath=lab%2Ftree%2Fnotebook%2Fmb3d.ipynb) można je wypróbować online, bez instalowania czegokolwiek.
+
+  <a href="../img/api_explorer.png"><img src="../img/api_explorer_small.png" width="300" alt="Strona w przeglądarce obraca fraktal, który w tle oblicza mb3d"></a>
+
 * **Skróty klawiszowe do okien**: kombinacja klawiszy przywołuje na
   wierzch okno główne, Nawigator, okno Animacji, Formuł, Oświetlenia,
   Postprocessingu lub Monte Carlo z dowolnego okna (Ctrl+1 do Ctrl+7), a
   Ctrl+W zamyka okno, w którym jesteś (na macOS Cmd). Własne ustawisz w
   *Ustaw. > Skróty*: kliknij pole i naciśnij klawisze, Backspace usuwa
-  skrót.
+  skrót. W oknie głównym Ctrl+O otwiera parametry, Ctrl+S je zapisuje, Ctrl+Shift+S zapisuje obraz, F5 oblicza lub zatrzymuje, a Ctrl+Z / Ctrl+Y cofają i ponawiają obliczone parametry.
 * **Interfejs w Twoim języku**: każdy tekst okien pochodzi z pliku
   językowego; dołączonych jest dwanaście języków, a program sam zapisze
   plik nowego języka do przetłumaczenia.
@@ -514,6 +520,7 @@ możesz sprawdzić sam:
   render, obraz Monte Carlo lub animację. Zob.
   [Renderowanie na kilku komputerach](#rendering-on-several-computers-the-swarm).
 * **Formuły i mapy społeczności**: 129 formuł i 154 mapy, których brakuje w oficjalnym repozytorium, z pakietu Mandelbulb3D 1.99.37, który Machina Infinitum udostępnia do bezpłatnego pobrania. Autorami formuł są Edgar Malinovsky, gnj, DarkBeam (Luca GN), bugman, Aexion, Buddhi, pupukuusikko, Jos Leys, Knighty, trafassel, Nrx, Eiffie, Quasihedron, Inigo Quilez, Yannis Picart, Jotero oraz inni, których pliki nie podają autora; `M3Formulas/CREDITS-community.md` podaje autora każdej formuły (`teapot.m3f` autorstwa DarkBeama jest na licencji CC BY-SA 3.0). Mapy pochodzą z kolekcji DarkBeama, na jego warunkach (swobodne użycie, bez sprzedaży w niezmienionej postaci), z obrazami udostępnionymi na DeviantArt przez CmdrChaos, Fractales75, Nic022 i UndeadAcademy; mapy 3046–3048 są autorstwa Kronpano (`M3Maps/CREDITS-community.md`). 608 ustawień światła w `M3Lights` pochodzi z tego samego pakietu; ich pliki nie podają autora (`M3Lights/CREDITS-community.md`).
+* **Mapy Geoffreya N. Barnesa**: 61 map (numery 10001–13015), które zrobił dla mb3d-rs: bezszwowe kolorowe tekstury, wzory, labirynty, pierścienie i obwody (`M3Maps/CREDITS-barnes.md`).
 * **Pomysły z Mandelbulb3D SE**: Mandelbulb3D SE (autor: Glenn Olander), aplikacja na macOS zbudowana na mb3d-rs, dała dwa pomysły: sprawdzanie w testach każdego shadera karty graficznej bez karty graficznej oraz zatrzymanie, które od razu kończy malowanie obrazu.
 * **Nowa formuła, PseudoKleinian:** „architektura kleinowska” z hal, łuków
   i kul jako jedna formuła z własną dokładną odległością.
@@ -568,8 +575,11 @@ możesz sprawdzić sam:
   prawego oka z ustawieniami stereo tej zakładki i pokazuje je obok siebie
   w oknie głównym. Są ułożone do oglądania równoległego (lewy obraz po
   lewej); **Podgląd krzyżowy** zamienia je miejscami do oglądania zezem.
-  To podgląd: oświetlenia i kolorów nie można potem zmienić bez ponownego
-  renderowania i nie działa on z kafelkami. Przyciski pojedynczych obrazów
+  Zmiana w oknie oświetlenia od razu maluje oba oczy na nowo, bez ponownego
+  renderowania (odbicia i głębia ostrości wymagają nowego renderowania,
+  bardzo duża para też); nie działa to z kafelkami. **Zapisz ustawienia
+  stereo** zachowuje Podgląd krzyżowy i trzy odległości na następne
+  uruchomienie programu. Przyciski pojedynczych obrazów
   dla każdego oka nadal są dostępne.
   
   <a href="../img/stereo_pair.jpg"><img src="../img/stereo_pair.jpg" width="760" alt="Para stereo Hydry Dainbramage'a, obok siebie do oglądania równoległego"></a>
@@ -829,6 +839,35 @@ możesz sprawdzić sam:
   `glow = strength, radius, threshold`, `finish_contrast`,
   `finish_saturation`, `finish_warmth`, `vignette`, `chromatic`. W dużym
   renderze złożonym z osobnych obrazów kafelków każdy kafelek świeci osobno.
+
+  </details>
+* **Efekt Droste**: obraz powtórzony w sobie samym, jak w *Galerii grafik* Eschera, wzdłuż spirali Eschera albo jako kopie współśrodkowe, i nieskończone przybliżanie, gdy animuje się fazę.
+
+  <a href="../img/droste.jpg"><img src="../img/droste.jpg" width="760" alt="Przykład Dodeca Torus mix tak, jak go obliczono, i z efektem Droste: fraktal zwija się spiralnie w siebie ku środkowi"></a>
+
+  <details><summary>Więcej</summary>
+
+  Okno Post processing, sekcja *Finishing*, przycisk *Efekt Droste...*: okno
+  pokazuje obliczony obraz w pomniejszeniu z efektem, na żywo. Zaznacz
+  *Powtórz obraz w nim samym*, kliknij lub przeciągnij na podglądzie, aby
+  ustawić środek, pokręć kółkiem myszy nad nim, aby zmienić promień
+  zewnętrzny (z Shift wewnętrzny), a *Maluj teraz* maluje go w pełnym
+  rozmiarze. Pierścień między dwoma promieniami to jedyna zachowana część
+  obrazu: powtarza się ku środkowi i na zewnątrz, coraz mniejszy i coraz
+  większy. *Skręt* 1 łączy kopie wzdłuż spirali Eschera, 0 daje kopie
+  współśrodkowe; *przenikanie* miesza sąsiednie kopie tam, gdzie wewnętrzna
+  krawędź pierścienia spotyka zewnętrzną; *faza* przybliża o jeden krok, a
+  obraz w fazie 1 jest tym z fazy 0, więc animacja fazy od 0 do 1 to
+  nieskończone, bezszwowe przybliżanie z jednego obliczonego obrazu.
+  Najlepiej działa z obiektem pośrodku obrazu albo widokiem w głąb otworu;
+  horyzont przecinający pierścień pokazuje krawędzie kopii. Klucze sceny
+  `droste = środek x, środek y, promień wewnętrzny, promień zewnętrzny`
+  (części rozmiaru obrazu, albo `off`), `droste_twist`, `droste_phase`,
+  `droste_blend`; są zapisywane z parametrami i interpolowane między
+  klatkami kluczowymi. Efekt potrzebuje całego obrazu, więc kafelki Big
+  Render i widoki Bulb Tracera go nie dostają; panorama 360 go nie ma.
+  Matematyka pochodzi od Barta de Smita i Hendrika Lenstry (2003), elementy
+  sterujące filtra idą za Joshem Sommersem i Tomem Beddardem.
 
   </details>
 * **Drobna rzeźba na powierzchni**: szorstka, kamień (grzbiety i pęknięcia)
@@ -1406,7 +1445,7 @@ kontynuuje się, a kilka komputerów może dzielić jedną.
   rejestrach procesora. Razem z szybszą pętlą po formułach (w każdym
   systemie) rendery CPU 80 plików przykładowych zajmują o 20 % mniej czasu
   niż w v0.2.74 (w niektórych do 60 %), a obrazy są identyczne co do bitu.
-  Scena zachowuje skompilowaną hybrydę tylko wtedy, gdy pomiar wykaże, że
+  Obie części kombinacji DE są kompilowane, każda jako osobna funkcja (wcześniej tylko pierwsza: dwa obiekty obok siebie renderują się od v0.3.3 do 27 % szybciej). Scena zachowuje skompilowaną hybrydę tylko wtedy, gdy pomiar wykaże, że
   jest szybsza; `MB3D_NO_JIT=1` ją wyłącza. W macOS też jest włączona, ale
   wciąż tam testowana: `./jit_check.sh` w rozpakowanym folderze ją
   sprawdza (porównuje skompilowane formuły z przetłumaczonymi i renderuje

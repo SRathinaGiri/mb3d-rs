@@ -251,7 +251,9 @@ pub fn raw_from_text(text: &str) -> Result<(Vec<u8>, String), String> {
 fn apply_extras(s: Scene, text: &str) -> (Scene, Vec<String>) {
     let mut lines: Vec<&str> = text.lines().collect();
     let mut warnings = Vec::new();
-    for _ in 0..=lines.len() {
+    // (every line left out reads the others again: a block of nothing but
+    // unreadable lines is given up after 200 of them, not after hours)
+    for _ in 0..=lines.len().min(200) {
         match s.clone().apply(&lines.join("\n")) {
             Ok(sc) => return (sc, warnings),
             Err(e) => {
@@ -1001,6 +1003,10 @@ fn parse_light(r: &Rd, w: &mut Vec<String>) -> Lighting {
     l.internal_gamma2 = add_opt & 1 != 0;
     l.yc_comb = add_opt & 4 != 0;
     l.bg_ambient = add_opt & 32 != 0;
+    // LoadBackgroundPicT (FileHandling.pas): the picture's load options
+    l.bg_smooth = tb_options & 0x80000 != 0;
+    l.bg_geographic = add_opt & 0x80 != 0;
+    l.bg_fit_borders = add_opt & 16 != 0;
     l.amb_rel_obj = tb_options & 0x2000_0000 != 0;
     l.dfog_options = r.u8(light(0) + 24) & 3;
     l.ex_mode = r.u8(light(2) + 24);
@@ -1152,6 +1158,37 @@ pub(crate) fn to_short_float(v: f32) -> u16 {
     (m as i8 as u8 as u16) | ((e as i8 as u8 as u16) << 8)
 }
 
+/// Writes a parameter file so that a write that fails (a full disk) leaves
+/// the file that was there: into a temporary file next to it, which then
+/// takes its name. What is not an ordinary file (a link, a device) and a
+/// folder that takes no new file are written directly, as before.
+pub fn write_file(path: &std::path::Path, data: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    let old = std::fs::symlink_metadata(path).ok();
+    let Some(name) = path.file_name().filter(|_| old.as_ref().is_none_or(|m| m.is_file())) else {
+        return std::fs::write(path, data);
+    };
+    let mut tmp_name = std::ffi::OsString::from(".");
+    tmp_name.push(name);
+    tmp_name.push(format!(".tmp{}", std::process::id()));
+    let tmp = path.with_file_name(tmp_name);
+    let Ok(mut f) = std::fs::File::create(&tmp) else {
+        return std::fs::write(path, data);
+    };
+    let done = f.write_all(data).and_then(|_| f.flush());
+    drop(f);
+    let done = done.and_then(|_| {
+        if let Some(m) = &old {
+            let _ = std::fs::set_permissions(&tmp, m.permissions());
+        }
+        std::fs::rename(&tmp, path)
+    });
+    if done.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    done
+}
+
 /// Writes a scene as a MB3D parameter file (`.m3p`, MandId 44): the
 /// `TMandHeader10` with the light record and the formula block.  Settings
 /// that this port does not model keep MB3D's neutral values.
@@ -1296,7 +1333,7 @@ pub fn write(sc: &Scene) -> Vec<u8> {
     put(&mut d, b, &(l.var_col_z.round() as i16).to_le_bytes());
     d[b + 2] = l.roughness.round().clamp(0.0, 255.0) as u8;
     prgb(&mut d, b + 4, l.dyn_fog_col2);
-    d[b + 7] = (l.bg_add_light as u8) << 3 | l.internal_gamma2 as u8 | (l.yc_comb as u8) << 2 | (l.bg_ambient as u8) << 5;
+    d[b + 7] = (l.bg_add_light as u8) << 3 | l.internal_gamma2 as u8 | (l.yc_comb as u8) << 2 | (l.bg_ambient as u8) << 5 | (l.bg_fit_borders as u8) << 4 | (l.bg_geographic as u8) << 7;
     d[b + 3] = l.diff_map as u8;
     let tbv = [
         (l.fog_offset.round() as i32 & 0xFFFF) | ((l.fog_far_offset.round() as i32 & 0xFFFF) << 16),
@@ -1314,7 +1351,7 @@ pub fn write(sc: &Scene) -> Vec<u8> {
     }
     let mut tbo: u32 = (l.interior_start.round() as u32 & 0x7F) | (l.interior_end.round() as u32 & 0x7F) << 7 | 7 << 20;
     tbo |= (l.amb_rel_obj as u32) << 29;
-    tbo |= (l.color_cycling as u32) << 14 | (l.bg_direct as u32) << 15 | (l.color_on_otrap as u32) << 17 | (l.far_fog as u32) << 18;
+    tbo |= (l.color_cycling as u32) << 14 | (l.bg_direct as u32) << 15 | (l.color_on_otrap as u32) << 17 | (l.far_fog as u32) << 18 | (l.bg_smooth as u32) << 19;
     tbo |= (l.gamma.round() as u32 & 0x3F) << 23 | ((l.depth_func as u32) & 3) << 30;
     if let Some((a1, a2)) = l.fine_col_adj {
         tbo |= 0x10000;
@@ -1598,7 +1635,7 @@ mod tests {
         assert_eq!(parse(&raw_from_text(&raw_to_text(&raw, "t")).unwrap().0).unwrap().scene.clouds, cl.clouds);
         // the surface material
         let mut m = plain.clone();
-        m.material = Some(crate::scene::Material { fresnel: 0.5, iridescence: 0.75, irid_shift: 0.25, glow: 1.5 });
+        m.material = Some(crate::scene::Material { fresnel: 0.5, iridescence: 0.75, irid_shift: 0.25, glow: 1.5, emission: [0.0, 0.0, 2.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 0.0], cast_rays: 8, subsurface: [0.0, 0.7, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0], subsurface_depth: 0.05 });
         assert_eq!(parse(&write(&m)).unwrap().scene.material, m.material);
         // the second part's place
         let mut q = plain.clone();
@@ -1662,7 +1699,7 @@ mod tests {
         let mut sc = Scene::preset("Integer Power").unwrap();
         sc.width = 6;
         sc.height = 4;
-        sc.material = Some(crate::scene::Material { fresnel: 0.5, iridescence: 0.75, irid_shift: 0.25, glow: 1.5 });
+        sc.material = Some(crate::scene::Material { fresnel: 0.5, iridescence: 0.75, irid_shift: 0.25, glow: 1.5, emission: [0.0, 0.0, 2.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 0.0], cast_rays: 8, subsurface: [0.0, 0.7, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0], subsurface_depth: 0.05 });
         let g = vec![crate::gbuffer::SiLight::default(); 24];
         let rgb: Vec<u8> = (0..24 * 3).map(|i| (i * 5) as u8).collect();
         let p = std::env::temp_dir().join(format!("mb3d-m3i-img-{}.m3i", std::process::id()));
@@ -1855,4 +1892,35 @@ pub fn write_m3i_image_to(path: &std::path::Path, sc: &Scene, gbuf: &[crate::gbu
 pub fn m3i_parts(sc: &Scene) -> (Vec<u8>, Vec<u8>) {
     let p = write(sc);
     (p[..HEADER_SIZE].to_vec(), p[HEADER_SIZE..].to_vec())
+}
+
+#[cfg(test)]
+mod background_option_tests {
+    use super::*;
+
+    /// The three load options of the background picture keep their bits
+    /// of MB3D's record (TBoptions bit 19, AdditionalOptions bits 7 and 4)
+    /// and their text keys.
+    #[test]
+    fn background_load_options_round_trip() {
+        for bits in 0..8u8 {
+            let mut sc = Scene::preset("Integer Power").unwrap();
+            sc.lighting.bg_image = "sky.png".into();
+            sc.lighting.bg_smooth = bits & 1 != 0;
+            sc.lighting.bg_geographic = bits & 2 != 0;
+            sc.lighting.bg_fit_borders = bits & 4 != 0;
+            let want = (sc.lighting.bg_smooth, sc.lighting.bg_geographic, sc.lighting.bg_fit_borders);
+            let raw = write(&sc);
+            let b = 432;
+            assert_eq!(raw[b + 44 + 2] & 8 != 0, want.0, "TBoptions bit 19");
+            assert_eq!(raw[b + 7] & 0x80 != 0, want.1, "AdditionalOptions bit 7");
+            assert_eq!(raw[b + 7] & 16 != 0, want.2, "AdditionalOptions bit 4");
+            let back = parse(&raw).unwrap().scene.lighting;
+            assert_eq!((back.bg_smooth, back.bg_geographic, back.bg_fit_borders), want);
+            let text = sc.to_text();
+            assert_eq!(text.contains("background_smooth = "), bits != 0);
+            let back = Scene::parse(&text).unwrap().lighting;
+            assert_eq!((back.bg_smooth, back.bg_geographic, back.bg_fit_borders), want);
+        }
+    }
 }

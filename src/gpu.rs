@@ -1,4 +1,4 @@
-//! Ray marching on the graphics card (prototype, cargo feature `gpu`).
+//! Ray marching on the graphics card (cargo feature `gpu`).
 //!
 //! The main calculation (`Marcher::march_pixel` for every pixel) runs as a
 //! wgpu compute shader (`gpu_march.wgsl`: Vulkan, Metal or DirectX 12) and
@@ -10,6 +10,7 @@
 //! 0, 2, 11), dIFS hybrids (option 20) and the DE combinations of two
 //! parts; [`unsupported`] says why a scene is calculated on the CPU.
 
+use crate::sync::Locked;
 use crate::calc::{CalcParams, PostJob};
 use crate::formulas::Formula;
 use crate::gbuffer::SiLight;
@@ -146,8 +147,9 @@ struct Resumer {
 /// (another scene starts with a new one: its turns may take much longer).
 static REFLECT_RESUMER: std::sync::Mutex<Vec<(usize, u64, Resumer)>> = std::sync::Mutex::new(Vec::new());
 
-/// Slots at most (about 1.3 KB of state each).
-const RESUME_SLOTS: usize = 1 << 15;
+/// Slots at most (about 1.3 KB of state each): the rays a card marches at
+/// once.
+pub const RESUME_SLOTS: usize = 1 << 15;
 
 /// The words of the marcher's state (`STATE_FIXED` in the shader).
 fn state_fixed() -> u32 {
@@ -234,15 +236,7 @@ impl Resumer {
             enc.copy_buffer_to_buffer(&self.queue, 0, &self.queue_read, 0, 32);
             g.queue.submit([enc.finish()]);
             let slice = self.queue_read.slice(..);
-            let (tx, rx) = std::sync::mpsc::channel();
-            slice.map_async(wgpu::MapMode::Read, move |r| {
-                let _ = tx.send(r);
-            });
-            g.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
-            if let Some(e) = take_error() {
-                return Err(e);
-            }
-            rx.recv().map_err(|e| e.to_string())?.map_err(|e| e.to_string())?;
+            g.map_read(slice)?;
             let q: Vec<u32> = slice.get_mapped_range().map_err(|e| e.to_string())?.chunks_exact(4).map(|b| u32::from_le_bytes(b.try_into().unwrap())).collect();
             self.queue_read.unmap();
             self.its = (self.its.0 + q[4] as u64, self.its.1 + q[5] as u64, self.its.2.max(q[6]));
@@ -323,6 +317,7 @@ fn guard<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
     IN_FLIGHT.fetch_add(1, Ordering::SeqCst);
     let _flight = Flight;
     if ABORT.load(Ordering::SeqCst) {
+        set_status("CPU: the program ends".into());
         return Err("the program ends".into());
     }
     let lost = |e: &str| match CARD.with(|c| c.get()) {
@@ -423,7 +418,20 @@ pub fn wait_idle(max: std::time::Duration) {
     }
 }
 
+thread_local! {
+    /// The last status set on this thread: the global one may already be
+    /// another thread's (tests run in parallel, and one that switched the
+    /// card off hid the real reason of another's failure on macOS).
+    static THREAD_LAST: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+}
+
+/// [`last_status`] as this thread set it.
+pub fn thread_status() -> String {
+    THREAD_LAST.with(|t| t.borrow().clone())
+}
+
 pub fn set_status(s: String) {
+    THREAD_LAST.with(|t| t.borrow_mut().clone_from(&s));
     // (a thread kept on the CPU does not speak for the main calculation)
     if CPU_HERE.with(|c| c.get()) {
         return;
@@ -438,6 +446,11 @@ pub fn unsupported(p: &CalcParams) -> Option<String> {
     let r = |s: &str| Some(s.to_string());
     if p.slice_2d != 0 {
         return r("2D calculation (not on the GPU yet)");
+    }
+    // (the march of this picture showed it: every later pass would
+    // overflow the same way, and has no check of its own)
+    if p.gpu_overflow.load(Ordering::Relaxed) && !p.gpu_double {
+        return r("single precision overflows in this scene's formulas");
     }
     if p.is_custom_de && !p.difs && ![2, 5, 6, 11].contains(&p.de_option) {
         return r("this analytic DE option (not on the GPU yet)");
@@ -566,13 +579,20 @@ fn scene_shader(p: &CalcParams) -> Result<SceneShader, String> {
     if needs_double(p) && !gpu()?.f64 {
         return Err("the zoom needs double precision (the graphics card has no doubles)".into());
     }
-    make_scene_shader(p)
+    // (the maps' size against the card's limit where there is a card;
+    // without one the scene goes to the CPU anyway)
+    let max = gpu().ok().map(|g| {
+        let l = g.device.limits();
+        (l.max_storage_buffer_binding_size as u64).min(l.max_buffer_size)
+    });
+    make_scene_shader(p, max)
 }
 
 /// [`scene_shader`] without asking the card whether it can calculate in
 /// doubles (the shader checks of the tests, also on machines without a
-/// card or without doubles).
-fn make_scene_shader(p: &CalcParams) -> Result<SceneShader, String> {
+/// card or without doubles). `max_buffer`: the most bytes the card takes
+/// in one buffer, `None` for no check.
+fn make_scene_shader(p: &CalcParams, max_buffer: Option<u64>) -> Result<SceneShader, String> {
     use crate::x86::lift_wgsl::{prelude, record_globals, CellTy, WgslFormula};
     use std::fmt::Write;
     let dbl = needs_double(p);
@@ -595,7 +615,8 @@ fn make_scene_shader(p: &CalcParams) -> Result<SceneShader, String> {
     for (n, sl) in p.slots.iter().enumerate() {
         let row = &mut slots[n];
         row[0] = sl.iterations as u32;
-        row[1] = sl.uncounted as u32;
+        // bit 0 uncounted, bit 1 j added after the formula (julia_add)
+        row[1] = sl.uncounted as u32 | (sl.julia_add as u32) << 1;
         row[3] = p.fhln[n].to_bits();
         if sl.iterations == 0 && !(ipol && n < 2) {
             continue;
@@ -926,6 +947,8 @@ fn make_scene_shader(p: &CalcParams) -> Result<SceneShader, String> {
     }
     let _ = writeln!(g, "        default: {{}}");
     let _ = writeln!(g, "    }}");
+    // a Menger formula in Julia mode: x, y, z += j (HybridSlot::julia_add)
+    let _ = writeln!(g, "    if ((slot(n, 1u) & 2u) != 0u) {{ v += j; }}");
     let _ = writeln!(g, "}}");
     // call_slot_difs: Machine::call_difs (esi = the record + 144, edx =
     // esi + 128, edi = the variables, ebx = the slot, ecx = the count)
@@ -971,6 +994,16 @@ fn make_scene_shader(p: &CalcParams) -> Result<SceneShader, String> {
     let mut maps = vec![nrs.len() as u32];
     let mut pixels: Vec<u32> = Vec::new();
     let head = 1 + 4 * nrs.len();
+    // the maps and the volumetric light's map (vol_maps) go into one
+    // buffer: larger than the card takes, the CPU calculates the scene
+    // (checked before the copy, which would take as much memory again)
+    if let Some(max) = max_buffer {
+        let vol = p.vol.as_ref().map_or(0, |v| v.sides.iter().map(|s| s.len()).sum::<usize>());
+        let words = head + vol + nrs.iter().map(|nr| 3 * crate::maps::by_number(*nr).unwrap().data().len()).sum::<usize>();
+        if words as u64 * 4 > max {
+            return Err(format!("its maps are too big for the graphics card ({} MB, the card takes {} MB)", (words as u64 * 4) >> 20, max >> 20));
+        }
+    }
     for nr in &nrs {
         let lm = crate::maps::by_number(*nr).unwrap();
         maps.extend_from_slice(&[*nr as u32, lm.width as u32, lm.height as u32, (head + pixels.len()) as u32]);
@@ -1022,25 +1055,72 @@ struct Gpu {
     driver: String,
 }
 
-/// The pipeline of the shader `code` (compiled once, then cached).
-fn pipeline(g: &Gpu, code: &str, constants: &[(&str, f64)]) -> Result<std::sync::Arc<wgpu::ComputePipeline>, String> {
-    pipeline_entry(g, code, "main", None, constants)
+impl Gpu {
+    /// A storage buffer holding the words `d` (one zero word for none: a
+    /// buffer cannot be empty).
+    fn words_buffer(&self, label: &'static str, d: &[u32]) -> wgpu::Buffer {
+        let d = if d.is_empty() { vec![0u32] } else { d.to_vec() };
+        let b = self.device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size: (d.len() * 4) as u64, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+        self.queue.write_buffer(&b, 0, &bytes(&d));
+        b
+    }
+
+    /// Maps a read-back buffer and waits for the card: the work submitted
+    /// before is done then; the card's error, had it one.
+    fn map_read(&self, slice: wgpu::BufferSlice) -> Result<(), String> {
+        let (tx, rx) = std::sync::mpsc::channel();
+        slice.map_async(wgpu::MapMode::Read, move |r| {
+            let _ = tx.send(r);
+        });
+        self.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
+        if let Some(e) = take_error() {
+            return Err(e);
+        }
+        rx.recv().map_err(|e| e.to_string())?.map_err(|e| e.to_string())
+    }
+}
+
+/// The pipeline of the scene shader `code` (compiled once, then cached).
+/// A compile takes seconds to minutes in the driver and cannot be
+/// interrupted, so it always runs on a thread of its own ([`prepare`]) and
+/// this waits for it: `cancel` ends the wait (the error "cancelled"; the
+/// compile goes on and is kept for the next time), so that a stopped
+/// calculation never hangs on a shader (the Navigator's picture at rest
+/// held a move back for the 20 s its reflection shader took to compile).
+fn pipeline(g: &'static Gpu, code: &str, constants: &[(&'static str, f64)], cancel: &dyn Fn() -> bool) -> Result<std::sync::Arc<wgpu::ComputePipeline>, String> {
+    let key = pipeline_key(code, "main", constants);
+    if !g.pipelines.lock().is_ok_and(|m| m.contains_key(&key)) {
+        let f = prepare(g, code.to_string(), "main", constants.to_vec());
+        wait_compiled(g, &f, cancel)?;
+    }
+    compile_entry(g, code, "main", None, constants, key)
+}
+
+/// Waits for the background compile with the flag `f` (see [`prepare`]),
+/// until `cancel`.
+fn wait_compiled(g: &Gpu, f: &AtomicBool, cancel: &dyn Fn() -> bool) -> Result<(), String> {
+    while !f.load(Ordering::SeqCst) {
+        if cancel() || ABORT.load(Ordering::SeqCst) {
+            return Err("cancelled".into());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    if LOST.load(Ordering::SeqCst) && g.index == 0 || g.index > 0 && FAILED.load(Ordering::SeqCst) & (1 << g.index.min(63)) != 0 {
+        return Err("the graphics card was lost".into());
+    }
+    Ok(())
 }
 
 /// The pipeline of the entry point `entry` of the shader `code`; `layout`
 /// when several pipelines share one bind group (the automatic layout of a
-/// pipeline is exclusive to it).
-fn pipeline_entry(g: &Gpu, code: &str, entry: &str, layout: Option<&wgpu::PipelineLayout>, constants: &[(&str, f64)]) -> Result<std::sync::Arc<wgpu::ComputePipeline>, String> {
+/// pipeline is exclusive to it).  For the small fixed shaders (ambient
+/// occlusion, depth of field), compiled here; a compile of the same shader
+/// running in the background is waited for, until `cancel`.
+fn pipeline_entry(g: &Gpu, code: &str, entry: &str, layout: Option<&wgpu::PipelineLayout>, constants: &[(&str, f64)], cancel: &dyn Fn() -> bool) -> Result<std::sync::Arc<wgpu::ComputePipeline>, String> {
     let key = pipeline_key(code, entry, constants);
-    // compiled in the background (see [`prepare`]): wait for it
-    let pending = PREPARING.lock().unwrap().iter().find(|(c, k, _)| (*c, *k) == (g.index, key)).map(|(.., f)| f.clone());
+    let pending = PREPARING.locked().iter().find(|(c, k, _)| (*c, *k) == (g.index, key)).map(|(.., f)| f.clone());
     if let Some(f) = pending {
-        while !f.load(Ordering::SeqCst) {
-            std::thread::sleep(std::time::Duration::from_millis(5));
-        }
-        if LOST.load(Ordering::SeqCst) && g.index == 0 || g.index > 0 && FAILED.load(Ordering::SeqCst) & (1 << g.index.min(63)) != 0 {
-            return Err("the graphics card was lost".into());
-        }
+        wait_compiled(g, &f, cancel)?;
     }
     compile_entry(g, code, entry, layout, constants, key)
 }
@@ -1155,20 +1235,20 @@ pub struct CompileJob {
 static JOBS: Mutex<Vec<CompileJob>> = Mutex::new(Vec::new());
 
 fn start_job(start: std::time::Instant, code: &str, constants: usize) -> usize {
-    let mut j = JOBS.lock().unwrap();
+    let mut j = JOBS.locked();
     j.push(CompileJob { start, secs: None, bytes: code.len(), lines: code.lines().count(), double: code.contains("f64"), constants });
     j.len() - 1
 }
 
 fn end_job(i: usize, secs: f64) {
-    if let Some(j) = JOBS.lock().unwrap().get_mut(i) {
+    if let Some(j) = JOBS.locked().get_mut(i) {
         j.secs = Some(secs);
     }
 }
 
 /// The compiles that ran at some time after `since` (or still run).
 pub fn compile_jobs(since: std::time::Instant) -> Vec<CompileJob> {
-    JOBS.lock().unwrap().iter().filter(|j| j.secs.is_none_or(|s| j.start + std::time::Duration::from_secs_f64(s) > since)).cloned().collect()
+    JOBS.locked().iter().filter(|j| j.secs.is_none_or(|s| j.start + std::time::Duration::from_secs_f64(s) > since)).cloned().collect()
 }
 
 fn pipeline_key(code: &str, entry: &str, constants: &[(&str, f64)]) -> u64 {
@@ -1201,17 +1281,31 @@ fn compiling_any() -> bool {
     PREPARING.lock().map(|l| !l.is_empty()).unwrap_or(false)
 }
 
-/// Waits until no shader is being compiled any more (at most `max`).  The
-/// command line program calls it before it ends: a compile its CPU threads
-/// overtook would die with the process and never reach the driver's cache,
-/// so the next run of the same scene would be just as cold.
-pub fn wait_compiles(max: std::time::Duration) {
+/// The limit of `MB3D_COMPILE_WAIT_SECS` on the wait for the card when a
+/// program ends, None when it is not set.
+pub fn compile_wait_limit() -> Option<std::time::Duration> {
+    std::env::var("MB3D_COMPILE_WAIT_SECS").ok().and_then(|v| v.trim().parse().ok()).map(std::time::Duration::from_secs)
+}
+
+/// Waits until no shader is being compiled any more (at most `max`, None:
+/// as long as it takes).  The command line program calls it before it
+/// ends: a compile its CPU threads overtook would die with the process and
+/// never reach the driver's cache, so the next run of the same scene would
+/// be just as cold.  (A limit of 120 s once cut off the scenes whose
+/// compile takes about that long, Abominog-Ua's 115-120 s on a GTX 1650:
+/// every run of them compiled again and none was ever cached.)
+pub fn wait_compiles(max: Option<std::time::Duration>) {
     let t = std::time::Instant::now();
-    let mut said = false;
-    while compiling_any() && t.elapsed() < max {
-        if !said {
-            crate::elog!("  (waiting for the graphics card's shader compile, kept for the next time)");
-            said = true;
+    let mut said = 0u64;
+    while compiling_any() && max.is_none_or(|m| t.elapsed() < m) {
+        let secs = t.elapsed().as_secs();
+        if said == 0 || secs >= said + 30 {
+            if said == 0 {
+                crate::elog!("  (waiting for the graphics card's shader compile, kept for the next time)");
+            } else {
+                crate::elog!("  (still compiling after {secs} s; MB3D_COMPILE_WAIT_SECS=0 ends the program without waiting)");
+            }
+            said = secs.max(1);
         }
         std::thread::sleep(std::time::Duration::from_millis(50));
     }
@@ -1258,7 +1352,7 @@ struct CompileRoom;
 impl CompileRoom {
     fn take() -> CompileRoom {
         let (m, cv) = &COMPILES_RUNNING;
-        let mut n = m.lock().unwrap_or_else(|e| e.into_inner());
+        let mut n = m.locked();
         let mut waiting = false;
         loop {
             if compile_room(*n, crate::render::memory_available()) {
@@ -1288,7 +1382,7 @@ fn compile_room(running: usize, free: Option<u64>) -> bool {
 impl Drop for CompileRoom {
     fn drop(&mut self) {
         let (m, cv) = &COMPILES_RUNNING;
-        *m.lock().unwrap_or_else(|e| e.into_inner()) -= 1;
+        *m.locked() -= 1;
         cv.notify_all();
     }
 }
@@ -1298,6 +1392,7 @@ impl Drop for CompileRoom {
 /// with the card and driver it was compiled for.  A batch tells from it
 /// how many of its files bring formula combinations new to the card.
 mod seen {
+    use crate::sync::Locked;
     use std::collections::HashSet;
     use std::sync::Mutex;
 
@@ -1308,7 +1403,7 @@ mod seen {
     }
 
     fn with<R>(f: impl FnOnce(&mut HashSet<(String, u64)>) -> R) -> R {
-        let mut g = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+        let mut g = SEEN.locked();
         let set = g.get_or_insert_with(|| {
             std::fs::read_to_string(path())
                 .unwrap_or_default()
@@ -1360,7 +1455,7 @@ fn prepare(g: &'static Gpu, code: String, entry: &'static str, constants: Vec<(&
     if g.pipelines.lock().is_ok_and(|m| m.contains_key(&key)) {
         return std::sync::Arc::new(AtomicBool::new(true));
     }
-    let mut list = PREPARING.lock().unwrap();
+    let mut list = PREPARING.locked();
     if let Some((.., f)) = list.iter().find(|(c, k, _)| (*c, *k) == (g.index, key)) {
         return f.clone();
     }
@@ -1382,7 +1477,7 @@ fn prepare(g: &'static Gpu, code: String, entry: &'static str, constants: Vec<(&
             }
         }
         f.store(true, Ordering::SeqCst);
-        PREPARING.lock().unwrap().retain(|(c, k, _)| (*c, *k) != (g.index, key));
+        PREPARING.locked().retain(|(c, k, _)| (*c, *k) != (g.index, key));
     });
     flag
 }
@@ -1566,7 +1661,7 @@ pub fn post_on_card(
         // (no copy of the whole buffer: 15360 x 15360 is 4.7 GB, issue #7)
         let buf = std::sync::Mutex::new(gbuf);
         let band = |row0: usize, rows: usize| {
-            let g = buf.lock().unwrap();
+            let g = buf.locked();
             let (a, b) = ((row0 * w).min(g.len()), ((row0 + rows) * w).min(g.len()));
             g[a..b].to_vec()
         };
@@ -1579,7 +1674,7 @@ pub fn post_on_card(
             progress,
             cancel,
             &mut |y, row| {
-                let mut g = buf.lock().unwrap();
+                let mut g = buf.locked();
                 if y * w + row.len() <= g.len() {
                     g[y * w..y * w + row.len()].copy_from_slice(row);
                 }
@@ -1587,10 +1682,30 @@ pub fn post_on_card(
             None,
             Some(&band),
             false,
-        )?;
-        Ok(())
+        )
+        .and_then(|(_, len)| post_verdict(p, len))
     })
 }
+
+/// The verdict on a post pass's rows, as the march's on its own: the
+/// shadows and the occlusion march the scene's formulas too, and where
+/// too many of their pixels overflowed single precision the rows are not
+/// usable (the caller calculates them on the CPU) and no later pass of
+/// the picture goes to the card (`CalcParams::gpu_overflow`).
+fn post_verdict(p: &CalcParams, len: usize) -> Result<(), String> {
+    let n = OVERFLOW.with(|c| c.get());
+    if std::env::var_os("MB3D_GPU_TIMING").is_some() {
+        crate::elog!("  DE overflow in {n} of {len} pixels (shadows, occlusion)");
+    }
+    if n * 500 > len && !needs_double(p) {
+        p.gpu_overflow.store(true, Ordering::Relaxed);
+        return Err(format!("{POST_OVERFLOW} ({n} of {len} pixels)"));
+    }
+    Ok(())
+}
+
+/// How the error of a post pass whose rows overflowed begins.
+pub const POST_OVERFLOW: &str = "single precision overflows in the shadows or the occlusion";
 
 /// The post passes of `post` (shadows, DE ambient occlusion) on the card
 /// for the bands of rows that `bands` hands out (None: no more), on the
@@ -1608,8 +1723,7 @@ pub fn post_bands(
     guard(|| {
         let g = gpu()?;
         let sh = scene_shader(p)?;
-        run(g, p, &sh, post, None, &|_, _| {}, cancel, sink, Some(bands), Some(upload), false)?;
-        Ok(())
+        run(g, p, &sh, post, None, &|_, _| {}, cancel, sink, Some(bands), Some(upload), false).and_then(|(_, len)| post_verdict(p, len))
     })
 }
 
@@ -2165,6 +2279,12 @@ pub fn rows_overflowed() -> bool {
     ROWS_BAD.with(|c| c.get())
 }
 
+/// Before a picture's march: the verdict of the march before it on this
+/// thread is not this picture's.
+pub fn clear_rows_overflowed() {
+    ROWS_BAD.with(|c| c.set(false));
+}
+
 fn bytes(v: &[u32]) -> Vec<u8> {
     v.iter().flat_map(|x| x.to_le_bytes()).collect()
 }
@@ -2316,6 +2436,8 @@ pub struct ReflectTask {
     /// the ground plane is left out (a mirror ray rising from the water,
     /// water_layer)
     pub no_ground: bool,
+    /// the longest march (steps; 0: to the far end, as the reflections)
+    pub max_len: f32,
 }
 
 /// The result of a task: the G-buffer value of the hit (normal, depth,
@@ -2433,7 +2555,7 @@ fn reflect_batch_card(p: &CalcParams, tasks: &[ReflectTask], offset: usize, o: &
     let r_hs = !o.lights.is_empty() || o.soft_radius > 0.0;
     let r_ao = o.ao.is_some();
     let split = (r_hs || r_ao) && std::env::var_os("MB3D_GPU_NOSPLIT").is_none();
-    let kind = |march: bool, hs: bool, ao: bool| pipeline(g, &sh.code, &reflect_constants(p, march, hs, ao));
+    let kind = |march: bool, hs: bool, ao: bool| pipeline(g, &sh.code, &reflect_constants(p, march, hs, ao), cancel);
     let mut pls = vec![if split { kind(true, false, false)? } else { kind(true, r_hs, r_ao)? }];
     if split {
         pls.push(kind(false, r_hs, r_ao)?);
@@ -2451,6 +2573,7 @@ fn reflect_batch_card(p: &CalcParams, tasks: &[ReflectTask], offset: usize, o: &
             }
             w[6] = t.zz.to_bits();
             w[7] = t.pixel;
+            w[20] = t.max_len.to_bits();
             w[23] = t.inside as u32 | (t.ao_q as u32) << 8 | (t.no_ground as u32) << 16;
             w
         })
@@ -2459,12 +2582,7 @@ fn reflect_batch_card(p: &CalcParams, tasks: &[ReflectTask], offset: usize, o: &
     let buf = g.device.create_buffer(&wgpu::BufferDescriptor { label: Some("reflection tasks"), size, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
     g.queue.write_buffer(&buf, 0, &bytes(&words));
     let read = g.device.create_buffer(&wgpu::BufferDescriptor { label: Some("reflection read"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
-    let make = |label: &'static str, d: &[u32]| {
-        let d = if d.is_empty() { vec![0u32] } else { d.to_vec() };
-        let b = g.device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size: (d.len() * 4) as u64, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
-        g.queue.write_buffer(&b, 0, &bytes(&d));
-        b
-    };
+    let make = |label: &'static str, d: &[u32]| g.words_buffer(label, d);
     let cst = make("constants", &sh.cst);
     let rtpl = make("record", &sh.rtpl);
     let maps = make("maps", &vol_maps(p, &sh));
@@ -2515,7 +2633,7 @@ fn reflect_batch_card(p: &CalcParams, tasks: &[ReflectTask], offset: usize, o: &
             // still need the shadow and occlusion pass after the march,
             // which the CPU does with each ray)
             want = want.min(sh.cap.max(started));
-            let mut st = sh.state.lock().unwrap();
+            let mut st = sh.state.locked();
             st.0 = st.0.max(want.min(st.1));
             st.0.saturating_sub(offset)
         };
@@ -2523,7 +2641,7 @@ fn reflect_batch_card(p: &CalcParams, tasks: &[ReflectTask], offset: usize, o: &
         // to do, is faster for single long rays
         let give_up = |left: usize| -> bool {
             share.filter(|_| pi == 0).is_some_and(|sh| {
-                let st = sh.state.lock().unwrap();
+                let st = sh.state.locked();
                 left <= sh.tail && st.0 >= st.1
             })
         };
@@ -2563,15 +2681,9 @@ fn reflect_batch_card(p: &CalcParams, tasks: &[ReflectTask], offset: usize, o: &
     enc.copy_buffer_to_buffer(&buf, 0, &read, 0, size);
     g.queue.submit([enc.finish()]);
     let slice = read.slice(..);
-    let (tx, rx) = std::sync::mpsc::channel();
-    slice.map_async(wgpu::MapMode::Read, move |r| {
-        let _ = tx.send(r);
-    });
-    g.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
-    if let Some(e) = take_error() {
-        return Err(e);
-    }
-    rx.recv().map_err(|e| e.to_string())?.map_err(|e| e.to_string())?;
+    g.map_read(slice)?;
+    // the rays whose DE overflowed single precision (see `post_verdict`)
+    let overflow = std::cell::Cell::new(0usize);
     let out = {
         let data = slice.get_mapped_range().map_err(|e| e.to_string())?;
         data.chunks_exact(36 * 4)
@@ -2580,6 +2692,7 @@ fn reflect_batch_card(p: &CalcParams, tasks: &[ReflectTask], offset: usize, o: &
                 let f = |k: usize| f32::from_bits(u(k));
                 let (a, b, z, s, amb) = (u(8), u(9), u(10), u(11), u(12));
                 let flags = u(18);
+                overflow.set(overflow.get() + (flags & 16 != 0) as usize);
                 ReflectHit {
                     si: SiLight {
                         normal: [a as u16 as i16, (a >> 16) as u16 as i16, b as u16 as i16],
@@ -2606,6 +2719,18 @@ fn reflect_batch_card(p: &CalcParams, tasks: &[ReflectTask], offset: usize, o: &
             .collect()
     };
     read.unmap();
+    // The verdict on the batch, as the march's on its rows: the bounces
+    // march the scene's formulas too.  Too many overflowed: the batch is not
+    // usable (the caller calculates the band on the CPU) and no later pass
+    // of the picture goes to the card.
+    let (n, len) = (overflow.get(), n_card.get().saturating_sub(unfinished.len()));
+    if timing {
+        crate::elog!("    DE overflow in {n} of {len} rays (reflections)");
+    }
+    if n * 500 > len.max(1) && !dbl {
+        p.gpu_overflow.store(true, Ordering::Relaxed);
+        return Err(format!("single precision overflows in the reflections ({n} of {len} rays)"));
+    }
     Ok((out, n_card.get(), unfinished))
 }
 
@@ -2616,7 +2741,7 @@ static MC_RESUMER: std::sync::Mutex<Vec<(usize, u64, Resumer)>> = std::sync::Mut
 /// a new one (one is kept per card: see [`keep_resumer`]).
 fn cached_resumer(cache: &Mutex<Vec<(usize, u64, Resumer)>>, key: u64, g: &Gpu, sh: &SceneShader) -> Resumer {
     let card = CARD.with(|c| c.get());
-    let mut c = cache.lock().unwrap();
+    let mut c = cache.locked();
     match c.iter().position(|(k, h, _)| *k == card && *h == key) {
         Some(i) => c.swap_remove(i).2,
         None => Resumer::new(g, sh),
@@ -2625,7 +2750,7 @@ fn cached_resumer(cache: &Mutex<Vec<(usize, u64, Resumer)>>, key: u64, g: &Gpu, 
 
 fn keep_resumer(cache: &Mutex<Vec<(usize, u64, Resumer)>>, key: u64, r: Resumer) {
     let card = CARD.with(|c| c.get());
-    let mut c = cache.lock().unwrap();
+    let mut c = cache.locked();
     c.retain(|(k, ..)| *k != card);
     c.push((card, key, r));
 }
@@ -2661,7 +2786,7 @@ fn on_cards<T: Clone + Default + Send>(
     }
     // the cards' part: before the CPU's (with one card its limit)
     let region = share.map_or(n, |sh| sh.cap.min(n));
-    let rates = RAY_RATES.lock().unwrap()[kind];
+    let rates = RAY_RATES.locked()[kind];
     let rate = |i: usize| if rates[i.min(63)] > 0.0 { rates[i.min(63)] } else { 1.0 };
     let all: f64 = rate(0) + extra.iter().map(|&k| rate(k)).sum::<f64>();
     let mut slices = Vec::new();
@@ -2673,7 +2798,7 @@ fn on_cards<T: Clone + Default + Send>(
     }
     // (the CPU stays behind them)
     if let Some(sh) = share {
-        let mut st = sh.state.lock().unwrap();
+        let mut st = sh.state.locked();
         st.0 = st.0.max(at.min(st.1));
     }
     // each slice's counts: the rays its card started (`.0`), the end it may
@@ -2686,7 +2811,7 @@ fn on_cards<T: Clone + Default + Send>(
     let stops: Vec<AtomicBool> = slices.iter().map(|_| AtomicBool::new(false)).collect();
     let set_rate = |k: usize, rays: usize, secs: f64| {
         if rays > 0 && secs > 0.0 {
-            let r = &mut RAY_RATES.lock().unwrap()[kind][k.min(63)];
+            let r = &mut RAY_RATES.locked()[kind][k.min(63)];
             let now = rays as f64 / secs;
             *r = if *r > 0.0 { 0.7 * *r + 0.3 * now } else { now };
         }
@@ -2723,7 +2848,7 @@ fn on_cards<T: Clone + Default + Send>(
                 }
                 // what it has not started: no more for it, the first card's
                 let s0 = {
-                    let mut st = counts[i].state.lock().unwrap();
+                    let mut st = counts[i].state.locked();
                     st.1 = st.0;
                     st.0
                 };
@@ -2825,19 +2950,15 @@ pub fn vol_map(p: &CalcParams, map: &crate::vollight::VolLightMap, max_dist: f64
 fn vol_map_card(p: &CalcParams, map: &crate::vollight::VolLightMap, max_dist: f64, claim: &(dyn Fn(usize) -> usize + Sync)) -> Result<Vec<f32>, String> {
     let g = gpu()?;
     let sh = scene_shader(p)?;
-    let pl = pipeline(g, &sh.code, &march_constants(p, 1))?;
+    // (no stop reaches the light map's card pass yet)
+    let pl = pipeline(g, &sh.code, &march_constants(p, 1), &|| false)?;
     let cs = map.cube_size as usize;
     let sides = if map.is_pos_light { 6 } else { 1 };
     let n = sides * cs * cs;
     let size = (n.max(1) * 4) as u64;
     let buf = g.device.create_buffer(&wgpu::BufferDescriptor { label: Some("light map"), size, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC, mapped_at_creation: false });
     let read = g.device.create_buffer(&wgpu::BufferDescriptor { label: Some("light map read"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
-    let make = |label: &'static str, d: &[u32]| {
-        let d = if d.is_empty() { vec![0u32] } else { d.to_vec() };
-        let b = g.device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size: (d.len() * 4) as u64, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
-        g.queue.write_buffer(&b, 0, &bytes(&d));
-        b
-    };
+    let make = |label: &'static str, d: &[u32]| g.words_buffer(label, d);
     let cst = make("constants", &sh.cst);
     let rtpl = make("record", &sh.rtpl);
     let maps = make("maps", &sh.maps);
@@ -2884,15 +3005,7 @@ fn vol_map_card(p: &CalcParams, map: &crate::vollight::VolLightMap, max_dist: f6
     enc.copy_buffer_to_buffer(&buf, 0, &read, 0, size);
     g.queue.submit([enc.finish()]);
     let slice = read.slice(..);
-    let (tx, rx) = std::sync::mpsc::channel();
-    slice.map_async(wgpu::MapMode::Read, move |r| {
-        let _ = tx.send(r);
-    });
-    g.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
-    if let Some(e) = take_error() {
-        return Err(e);
-    }
-    rx.recv().map_err(|e| e.to_string())?.map_err(|e| e.to_string())?;
+    g.map_read(slice)?;
     let data = slice.get_mapped_range().map_err(|e| e.to_string())?;
     Ok(data.chunks_exact(4).take(n).map(|b| f32::from_le_bytes(b.try_into().unwrap())).collect())
 }
@@ -2929,7 +3042,7 @@ fn mc_batch_card(p: &CalcParams, tasks: &[crate::mc::McReq], offset: usize, seca
     let dbl = needs_double(p);
     let g = gpu()?;
     let sh = scene_shader(p)?;
-    let pl = pipeline(g, &sh.code, &mc_constants(p))?;
+    let pl = pipeline(g, &sh.code, &mc_constants(p), stop)?;
     let n = tasks.len();
     let words: Vec<u32> = tasks
         .iter()
@@ -2958,12 +3071,7 @@ fn mc_batch_card(p: &CalcParams, tasks: &[crate::mc::McReq], offset: usize, seca
     let buf = g.device.create_buffer(&wgpu::BufferDescriptor { label: Some("mc tasks"), size, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
     g.queue.write_buffer(&buf, 0, &bytes(&words));
     let read = g.device.create_buffer(&wgpu::BufferDescriptor { label: Some("mc read"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
-    let make = |label: &'static str, d: &[u32]| {
-        let d = if d.is_empty() { vec![0u32] } else { d.to_vec() };
-        let b = g.device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size: (d.len() * 4) as u64, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
-        g.queue.write_buffer(&b, 0, &bytes(&d));
-        b
-    };
+    let make = |label: &'static str, d: &[u32]| g.words_buffer(label, d);
     let cst = make("constants", &sh.cst);
     let rtpl = make("record", &sh.rtpl);
     let maps = make("maps", &vol_maps(p, &sh));
@@ -3006,13 +3114,13 @@ fn mc_batch_card(p: &CalcParams, tasks: &[crate::mc::McReq], offset: usize, seca
         if want > sh.cap && (started < sh.cap || slots.get() - free > slots.get() / 4) {
             want = sh.cap.max(started);
         }
-        let mut st = sh.state.lock().unwrap();
+        let mut st = sh.state.locked();
         st.0 = st.0.max(want.min(st.1));
         st.0.saturating_sub(offset)
     };
     let give_up = |left: usize| -> bool {
         share.is_some_and(|sh| {
-            let st = sh.state.lock().unwrap();
+            let st = sh.state.locked();
             left <= sh.tail && st.0 >= st.1
         })
     };
@@ -3041,15 +3149,7 @@ fn mc_batch_card(p: &CalcParams, tasks: &[crate::mc::McReq], offset: usize, seca
     enc.copy_buffer_to_buffer(&buf, 0, &read, 0, size);
     g.queue.submit([enc.finish()]);
     let slice = read.slice(..);
-    let (tx, rx) = std::sync::mpsc::channel();
-    slice.map_async(wgpu::MapMode::Read, move |r| {
-        let _ = tx.send(r);
-    });
-    g.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
-    if let Some(e) = take_error() {
-        return Err(e);
-    }
-    rx.recv().map_err(|e| e.to_string())?.map_err(|e| e.to_string())?;
+    g.map_read(slice)?;
     let out = {
         let data = slice.get_mapped_range().map_err(|e| e.to_string())?;
         data.chunks_exact(MC_WORDS * 4)
@@ -3113,7 +3213,7 @@ fn de_probe_card(p: &CalcParams, mzz: f64) -> Result<Vec<DeProbe>, String> {
 
 #[allow(clippy::too_many_arguments)]
 fn run(
-    g: &Gpu,
+    g: &'static Gpu,
     p: &CalcParams,
     sh: &SceneShader,
     post: &PostJob,
@@ -3167,7 +3267,7 @@ fn run(
     // takes effect before all of its passes), and a pipeline per kind of pass
     let mut pls = Vec::new();
     for &m in &modes {
-        pls.push(pipeline(g, &sh.code, &march_constants(p, m))?);
+        pls.push(pipeline(g, &sh.code, &march_constants(p, m), cancel)?);
     }
     let pars: Vec<wgpu::Buffer> = modes
         .iter()
@@ -3180,17 +3280,7 @@ fn run(
             })
         })
         .collect();
-    let words = |label: &'static str, d: &[u32]| {
-        let d = if d.is_empty() { vec![0u32] } else { d.to_vec() };
-        let b = g.device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some(label),
-            size: (d.len() * 4) as u64,
-            usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        g.queue.write_buffer(&b, 0, &bytes(&d));
-        b
-    };
+    let words = |label: &'static str, d: &[u32]| g.words_buffer(label, d);
     let cst = words("constants", &sh.cst);
     let rtpl = words("record", &sh.rtpl);
     let maps = words("maps", &vol_maps(p, sh));
@@ -3400,15 +3490,7 @@ fn read_back(g: &Gpu, out: &wgpu::Buffer, read: &wgpu::Buffer, offset: u64, len:
     enc.copy_buffer_to_buffer(out, offset, read, 0, len);
     g.queue.submit([enc.finish()]);
     let slice = read.slice(..len);
-    let (tx, rx) = std::sync::mpsc::channel();
-    slice.map_async(wgpu::MapMode::Read, move |r| {
-        let _ = tx.send(r);
-    });
-    g.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
-    if let Some(e) = take_error() {
-        return Err(e);
-    }
-    rx.recv().map_err(|e| e.to_string())?.map_err(|e| e.to_string())?;
+    g.map_read(slice)?;
     let v = slice.get_mapped_range().map_err(|e| e.to_string())?.to_vec();
     read.unmap();
     Ok(v)
@@ -3439,9 +3521,9 @@ fn ssao24_card(gbuf: &mut [SiLight], w: usize, h: usize, zc_mul: f64, zcorr: f64
     let bgl = g.device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("ssao"), entries: &entries });
     let layout = g.device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("ssao"), bind_group_layouts: &[Some(&bgl)], immediate_size: 0 });
     let (pl_h, pl_v, pl_s) = (
-        pipeline_entry(g, code, "blur_h", Some(&layout), &[])?,
-        pipeline_entry(g, code, "blur_v", Some(&layout), &[])?,
-        pipeline_entry(g, code, "sample", Some(&layout), &[])?,
+        pipeline_entry(g, code, "blur_h", Some(&layout), &[], &|| false)?,
+        pipeline_entry(g, code, "blur_v", Some(&layout), &[], &|| false)?,
+        pipeline_entry(g, code, "sample", Some(&layout), &[], &|| false)?,
     );
     let levels = crate::ssao::level_count(w, h);
     let z_scale = ((256.0 / zc_mul + 1.0).powi(2) - 1.0) / zcorr;
@@ -3623,15 +3705,7 @@ fn ssao24_card(gbuf: &mut [SiLight], w: usize, h: usize, zc_mul: f64, zcorr: f64
     enc.copy_buffer_to_buffer(&acc, 0, &read, 0, (w * h * 4) as u64);
     g.queue.submit([enc.finish()]);
     let slice = read.slice(..);
-    let (tx, rx) = std::sync::mpsc::channel();
-    slice.map_async(wgpu::MapMode::Read, move |r| {
-        let _ = tx.send(r);
-    });
-    g.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
-    if let Some(e) = take_error() {
-        return Err(e);
-    }
-    rx.recv().map_err(|e| e.to_string())?.map_err(|e| e.to_string())?;
+    g.map_read(slice)?;
     mem("waited for the card");
     {
         let data = slice.get_mapped_range().map_err(|e| e.to_string())?;
@@ -3658,7 +3732,7 @@ fn ssao15_card(gbuf: &mut [SiLight], w: usize, h: usize, zc_mul: f64, zcorr: f64
         return Ok(());
     }
     let g = gpu()?;
-    let pl = pipeline_entry(g, include_str!("gpu_ssao15.wgsl"), "sample15", None, &[])?;
+    let pl = pipeline_entry(g, include_str!("gpu_ssao15.wgsl"), "sample15", None, &[], &|| false)?;
     let lv = crate::ssao15::build_levels(gbuf, w, h, p.wrap_x);
     let (szrt, smul, st2) = crate::ssao15::sampling_constants(&lv, zc_mul, zcorr, p);
     let levels: Vec<u32> = lv.lev.iter().flat_map(|l| l.iter().map(|&v| v as u32)).collect();
@@ -3704,7 +3778,7 @@ pub fn dof_strip(s: &DofStrip, cancel: &(dyn Fn() -> bool + Sync)) -> Result<Vec
 
 fn dof_strip_card(s: &DofStrip, cancel: &(dyn Fn() -> bool + Sync)) -> Result<Vec<f32>, String> {
     let g = gpu()?;
-    let pl = pipeline_entry(g, include_str!("gpu_dof.wgsl"), "main", None, &[])?;
+    let pl = pipeline_entry(g, include_str!("gpu_dof.wgsl"), "main", None, &[], cancel)?;
     let storage = wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST;
     let upload = |label: &'static str, words: &[u32]| {
         let b = g.device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size: (words.len().max(1) * 4) as u64, usage: storage, mapped_at_creation: false });
@@ -3819,7 +3893,7 @@ pub fn compile_time(wgsl: &str, entry: &str) -> Result<f64, String> {
     let g = gpu()?;
     std::env::set_var("MB3D_GPU_NOCACHE", "1");
     let t = std::time::Instant::now();
-    pipeline_entry(g, wgsl, entry, None, &[])?;
+    pipeline_entry(g, wgsl, entry, None, &[], &|| false)?;
     Ok(t.elapsed().as_secs_f64())
 }
 
@@ -3943,6 +4017,28 @@ mod tests {
             .unwrap_or_else(|e| panic!("{what}: {}", e.emit_to_string(code)));
     }
 
+    /// A scene whose maps do not fit into one buffer of the card is left to
+    /// the CPU (with the reason), checked before the maps are copied; at
+    /// the card's limit exactly it still goes to the card.
+    #[test]
+    fn maps_too_big_for_the_card_go_to_the_cpu() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        crate::formulas::add_formula_dir(root.join("M3Formulas-community"));
+        crate::maps::add_map_dir(root.join("M3Maps-community"));
+        let mut sc = crate::scene::Scene::preset("Integer Power").unwrap();
+        let mut f = crate::formulas::lookup("HeightMapLimIFS").unwrap();
+        let Formula::Custom(c) = &mut f else { panic!("HeightMapLimIFS is no .m3f") };
+        c.values[0] = 100.0; // the map number (M3Maps-community/100.jpg)
+        sc.formulas[0].formula = f;
+        let p = CalcParams::new(&sc).unwrap();
+        let sh = make_scene_shader(&p, None).unwrap();
+        let bytes = sh.maps.len() as u64 * 4;
+        assert!(bytes > 100_000, "the map is in the buffer ({bytes} bytes)");
+        assert!(make_scene_shader(&p, Some(bytes)).is_ok());
+        let e = make_scene_shader(&p, Some(bytes - 4)).err().unwrap();
+        assert!(e.contains("its maps are too big for the graphics card"), "{e}");
+    }
+
     /// Every shader is valid WGSL, checked without a graphics card (so CI
     /// catches a broken shader): the post shaders and the scene shader of
     /// each built-in formula, the test scenes, the formulas of this program
@@ -4002,7 +4098,7 @@ mod tests {
                     continue;
                 }
             };
-            let sh = match make_scene_shader(&p) {
+            let sh = match make_scene_shader(&p, None) {
                 Ok(sh) => sh,
                 Err(e) => {
                     // (calculated on the CPU)
@@ -4014,7 +4110,7 @@ mod tests {
             if !needs_double(&p) {
                 let mut p2 = p.clone();
                 p2.gpu_double = true;
-                validate_wgsl(&format!("{what} (double precision)"), &make_scene_shader(&p2).unwrap().code);
+                validate_wgsl(&format!("{what} (double precision)"), &make_scene_shader(&p2, None).unwrap().code);
             }
             checked += 1;
         }
@@ -4038,7 +4134,7 @@ mod tests {
             }
             let dp = crate::deao::DeaoParams::default();
             let job = PostJob { shadows: None, deao: Some(dp) };
-            let g = march(&p, &job, &|_, _| {}, &|| false, |_, _| {}).expect(&last_status());
+            let g = march(&p, &job, &|_, _| {}, &|| false, |_, _| {}).expect(&thread_status());
             let mut cpu = g.clone();
             let [_, _, w, h] = p.rect;
             crate::deao::deao(&p, &mut cpu, w as usize, h as usize, &dp, 8, &|_, _| {}, &|| false);
@@ -4060,6 +4156,25 @@ mod tests {
         }
     }
 
+    /// A picture whose march overflowed single precision on the card keeps
+    /// its later passes (shadows, occlusion, reflections) off the card:
+    /// they march the same formulas and have no overflow check of their
+    /// own (the shadows came out wrong, unlike a calculation on the CPU).
+    #[test]
+    fn an_overflowed_picture_stays_off_the_card() {
+        let sc = crate::scene::Scene::parse("width = 64\nheight = 48\n").unwrap();
+        let mut p = CalcParams::new(&sc).unwrap();
+        // (the rule only: without a card, or a card without doubles, the
+        // scene stays off it for that reason, as on the CI machines)
+        let overflow = |p: &CalcParams| unsupported(p).is_some_and(|r| r.contains("single precision"));
+        assert!(!overflow(&p));
+        p.gpu_overflow.store(true, Ordering::Relaxed);
+        assert!(overflow(&p));
+        // (in double precision the card does not overflow)
+        p.gpu_double = true;
+        assert!(!overflow(&p));
+    }
+
     fn gbuffer_matches_cpu(scene: &str, scale: f64) {
         let mut sc = crate::scene::Scene::parse(scene).unwrap();
         sc.scale_image(scale);
@@ -4070,7 +4185,7 @@ mod tests {
             return;
         }
         let t = std::time::Instant::now();
-        let g = march(&p, &PostJob::default(), &|_, _| {}, &|| false, |_, _| {}).expect(&last_status());
+        let g = march(&p, &PostJob::default(), &|_, _| {}, &|| false, |_, _| {}).expect(&thread_status());
         let gpu_s = t.elapsed().as_secs_f64();
         let [x0, y0, w, h] = p.rect;
         let t = std::time::Instant::now();
@@ -4115,7 +4230,7 @@ mod tests {
         crate::elog!(
             "{}: GPU {gpu_s:.3}s (one thread on the CPU {cpu_s:.3}s); same background/object {:.2}%, \
              mean |zpos difference| {zd:.1} of 32768, mean normal cosine {nd:.4}, normals off by more than 25 degrees {:.2}%",
-            last_status(),
+            thread_status(),
             same * 100.0,
             bad * 100.0
         );

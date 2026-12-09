@@ -30,6 +30,14 @@ code = EN
 [Labels]
 A360DegreeAnimationForVR=A 360 degree animation for VR headsets: every frame a spherical panorama, twice as wide as high; with 'Render stereo animation' the video has the eyes one above the other, and the ffmpeg command marks the MP4 for VR players
 ;AnimationForm.Vr360Check.Hint
+A3DEscapeTimeFormulaWith=A 3D escape-time formula with a numerical distance estimate: the shape works alone and combines with others; slower than analytic DE.
+;the program
+A3DEscapeTimeFormulaWith2=A 3D escape-time formula with an analytic distance estimate: fast and robust; a good first formula.
+;the program
+A4DFormulaTheFourthCoordinate=A 4D formula: the fourth coordinate and the 4D rotation of the Formulas window apply; numerical DE, so it is slow.
+;the program
+A4DFormulaWithAnAnalytic=A 4D formula with an analytic distance estimate: the 4D rotation applies, and it renders fast.
+;the program
 A4dQuaternionFormulaOneIteration=A 4d quaternion formula, one iteration:\n\nx' = x*x - y*y - z*z - w*w + Cx\ny' = 2*(y*x + z*w) + Cy\nz' = 2*(z*x + YW_multiplier*y*w) + Cz\nw' = 2*(w*x + y*z) + W_add + Cw
 ;the program
 ABulbFormulaAsSuggestedBy=A bulb formula as suggested by Aexion:\nhttp://www.fractalforums.com/the-3d-mandelbulb/iterating-c/\n\nAdded two options to power-rotate the Constant by the distance of the current vectors of Z and C (Cond Phi=1),\nand the following Mode options:\n(Bits of Mode value)\nBit1: Flip atan theta components\nBit2: Flip atan phi components\nBit3: Flip theta and phi\nBit4: Flip CyCz for angle calc\nBit5: Multiply powerC by the distance of vector Z and C
@@ -38,6 +46,12 @@ ACalculationIsRunningStopIt=A calculation is running: stop it first.
 ;the program
 ACoarseRayPerBlockOf=A coarse ray per block of 16, then of 4 pixels marches with the block's spread taken off the distance estimate, and every pixel's march starts at its depth. Up to 60 % faster through open space; thin parts can be lost where the estimate is far off.
 ;ExperimentalFrm.ConeNote.Caption
+AConstantAddedEachIterationIt=a constant added each iteration; it moves the shape and breaks its symmetry
+;the program
+ADIFSShapeADistanceEstimated=A dIFS shape: a distance-estimated solid (sphere, box, tube ...). Combine it only with other dIFS formulas; mixing it with escape-time formulas gives the error 'formula option is not valid'.
+;the program
+ADIFSTransformationItBendsRepeats=A dIFS transformation: it bends, repeats or cuts the dIFS shapes in the slots after it.
+;the program
 AFasterMethodThanBinsearchBut=A faster method than binsearch, but can lead to failures if DE's are bad
 ;MCForm.CheckBox6.Hint
 AFewSecondsLeft=a few seconds left
@@ -60,10 +74,22 @@ AMultiplierThatDefinesTheMiximal=A multiplier that defines the miximal length of
 ;PostProForm.Edit5.Hint
 AOCalcTime=AO calc time:
 ;Mand3DForm.Label47.Caption
+APlanarOpticWithAField=A planar optic with a field of view of 1 degree: nearly orthographic, no perspective in the height map. Calculate again afterwards.
+;TextureFrm.CameraBtn.Hint; the program
+ARotationAppliedEachIterationIn=a rotation applied each iteration, in degrees
+;the program
 ASineIntegerPowerBulbWith=A sine integer power bulb with foldings before, like in the amazing box.
 ;the program
+ASphereInversionOfTheSpace=a sphere inversion of the space; its centre and radius decide which part is turned inside out
+;the program
+ASphericalPanoramaGetsTheEXIF=A spherical panorama gets the EXIF camera of a 360 camera (RICOH THETA S) besides the Photo Sphere tags, so Facebook shows it as a 360 photo. For every 360 picture the program saves.
+;ShareFrm.CamCheck.Hint
 AStoppedOrInterruptedRenderKeeps=A stopped or interrupted render keeps what it calculated; Calculate 3D of the same parameters continues it.
 ;UnfinishedFrm.Label1.Caption
+ATransformationItChangesThePoint=A transformation: it changes the point only and has no shape of its own. Use it in a slot before or between shaping formulas, never alone.
+;the program
+ATransformationShowsNothingAlonePut=A transformation shows nothing alone: put a shape in slot 1 and this in slot 2, or the other way round.
+;the program
 ATransparentBackgroundNeedsPNGFrames=A transparent background needs PNG frames: choose PNG as the output format.
 ;the program
 AVideoNeedsImagesChooseBMP=A video needs images: choose BMP, PNG or JPG as the output format.
@@ -86,6 +112,8 @@ AboutHMinLeft=about {} h {} min left
 ;the program
 AboutMinLeft=about {} min left
 ;the program
+AboutThisFormula=About this formula...
+;FormulaGUIForm.AboutThisFormula1.Caption
 AbsoluteAbsorptionAmountInsideTheMaterial=Absolute absorption amount inside the material (high zooms need big values). The diffuse object color is also for inside.
 ;PostProForm.Edit13.Hint
 AbsoluteDistanceOfTheSmoothCombine=Absolute distance of the smooth combine functions,\nyou can use scientific notation like 3e-5 for small values.\nTry 1/zoom to get close to a working value.
@@ -154,6 +182,8 @@ AllFiles=All files
 ;the program
 AllFilesParen=All files (*.*)
 ;the program
+AllFormulas=All formulas
+;the program
 AllKinds=All kinds
 ;LogFrm.ComboBox3.Items
 AllRealworldUnitsInMeter=All realworld units in meter.
@@ -180,6 +210,8 @@ AmbientLower=ambient
 ;the program
 AmbientOcclusion=ambient occlusion
 ;the program
+AmbientOcclusion16Bit=Ambient occlusion (16 bit)
+;TextureFrm.AoCheck.Caption
 AmbientRaysDepth=Ambient rays depth:
 ;MCForm.Label9.Caption
 AmbientShadow=Ambient shadow
@@ -194,6 +226,8 @@ Amount=Amount:
 ;PostProForm.Label12.Caption
 AnAIAssistantOnThisComputer=An AI assistant on this computer can use Mandelbulb 3D: ask it in plain words, or by voice, to describe, change and render your pictures, to make variations or to render what you worked on last. Mandelbulb 3D stays offline: the assistant's app starts it on this computer.
 ;AiConnectFrm.Label1.Caption
+AnInterpolationHybridTheInterpolateTab=An interpolation hybrid (the "Interpolate" tab of the Formula window) blends two fractal formulas step by step; dIFS formulas cannot be blended. Use "Alternate" or "DEcombinate" for them.
+;the program
 AnUnfinishedCalculationOfThisPicture=An unfinished calculation of this picture was kept ({}).\n\nContinue it?  "No" calculates it again from the start.
 ;the program
 AnUnfinishedMonteCarloRenderOf=An unfinished Monte Carlo render of these parameters was kept ({}).\n\nContinue it?  "No" renders it again from the start.
@@ -218,6 +252,8 @@ Animation2=Animation: {}
 ;the program
 AnimationCurves=Animation curves
 ;CurvesFrm.Caption
+AnimationFramesRendered=Animation: all {} frames rendered.
+;the program
 AnimationLower=animation
 ;the program
 AnimationMaker=Animation maker
@@ -244,6 +280,8 @@ AnimationVideoWritten=Animation: video written: {}
 ;the program
 Animations=Animations
 ;HistoryFrm.ComboBox1.Items, Mand3DForm.SpeedButton12.Caption
+AnotherFolder=Another folder…
+;the program
 AntiAliasing=Anti aliasing:
 ;MCForm.Label24.Caption
 Antialiasing=Antialiasing:
@@ -252,6 +290,8 @@ Aperture=Aperture:
 ;PostProForm.Label5.Caption
 Appearance=Appearance
 ;MeshPreviewFrm.GroupBox1.Caption
+ApplyTheRecommendedSetting=Apply the recommended setting
+;StepsFrm.ApplyBtn.Caption
 ApplyToImage=Apply to image
 ;Mand3DForm.Button7.Caption
 ApplyYourChangedValuesBecauseEdits=Apply your changed values, because edits are only output
@@ -264,6 +304,8 @@ Around=Around:
 ;AnimTemplatesFrm.PivotLabel.Caption
 AroundTheMiddleAnObject=Around the middle (an object)
 ;SplatFrm.AroundCmb.Items
+Artist=Artist:
+;ShareFrm.Label2.Caption
 AsFullBackgroundSphere=As full background sphere:
 ;LightAdjustForm.CheckBox12.Caption
 Aspect=Aspect:
@@ -280,6 +322,8 @@ Author2=Author
 ;the program
 Auto=Auto
 ;Mand3DForm.CalcOnCombo.Items, SplatFrm.AroundCmb.Items
+AutoRecommended=Auto (recommended)
+;GlowFrm.ModeCmb.Items
 AutoRenderAllFollowingTiles=Auto render all following tiles
 ;TilingForm.CheckBox4.Caption
 AutoSavingTheM3cFile=Auto-saving the m3c file:
@@ -340,6 +384,10 @@ BatchProcessing=Batch processing
 ;BatchForm1.Caption; the program
 BatchProcessingPictureOf=Batch processing: picture {} of {}
 ;the program
+Benchmark=Benchmark...
+;Mand3DForm.BenchBtn.Caption
+Benchmark2=Benchmark
+;BenchFrm.Caption
 Between=between:
 ;AnimationForm.Label21.Caption
 Big=big
@@ -380,11 +428,17 @@ Box=Box
 ;MCForm.ComboBox1.Items
 BoxSharpGoodAAGaussBit=Box: sharp, good AA\nGauss: bit blurry, very good AA
 ;the program
+BringOverFromTheFolder=Bring over your settings and files from the copy in the folder "{}"?\n\nYour settings are copied, and everything you made moves into this copy. The old copy still starts, without your files; you can delete its folder later.
+;the program
+BringThemOver=Bring them over
+;the program
 BringsTheWindowToTheFront=Brings the window to the front from any window, or closes the current one. Click a field and press the keys; Backspace takes the hotkey away.
 ;HotkeysFrm.InfoLabel.Caption
 Browse=Browse...
 ;SwarmFrm.Button1.Caption
 BuiltIn=built in
+;the program
+BuiltInFormula=Built-in formula
 ;the program
 BuiltWithoutIntelOpenImageDenoise=built without Intel Open Image Denoise
 ;the program
@@ -396,6 +450,8 @@ BulbTracer2SettingsBtrace2=BulbTracer2 settings (*.btrace2)
 ;the program
 By=By
 ;SwarmFrm.Caption
+By2={} by {}
+;the program
 ByOfDone={} ({}, by {}): {} of {} {} done
 ;the program
 CPU=CPU
@@ -412,8 +468,14 @@ Calculate3D=Calculate 3D
 ;Mand3DForm.Button2.Caption; the program
 Calculate3DAndTheBatchWindow=Calculate 3D and the Batch window with the swarm, in
 ;SwarmFrm.Label11.Caption
+Calculate3DStop=Calculate 3D / Stop:
+;HotkeysFrm.Label12.Caption
 CalculateAFast8x8BlockyImage=Calculate a fast 8x8 blocky image without proper lighting
 ;Mand3DForm.Button11.Hint
+CalculateAPictureFirst=Calculate a picture first.
+;the program
+CalculateAPictureFirstOrUntick=Calculate a picture first, or untick the picture.
+;the program
 CalculateASAutomatically=Calculate A.S. automatically
 ;PostProForm.CheckBox11.Caption
 CalculateColors=Calculate Colors
@@ -484,6 +546,8 @@ Camera=Camera
 ;Mand3DForm.TabSheet1.Caption
 CameraColon=Camera:
 ;FNavigator.RadioGroup2.Caption
+CameraForTextures=Camera for textures
+;TextureFrm.CameraBtn.Caption
 CameraLense=Camera lense:
 ;Mand3DForm.RadioGroup2.Caption
 Cancel=Cancel
@@ -510,12 +574,18 @@ CautionTheProcessingsBelowMustBe=Caution:  The processings below must be calcula
 ;PostProForm.Label3.Caption
 CeilSmallestIntegerXXMaxInt={ Ceil: Smallest integer >= X, |X| < MaxInt }
 ;JITFormulaEditorForm.SupportedFunctionsEdit.Lines
+CentreX=Centre x:
+;DrosteFrm.CxLabel.Caption
+CentreY=Centre y:
+;DrosteFrm.CyLabel.Caption
 Change=Change
 ;MutaGenFrm.Label7.Caption, MutaGenFrm.Label11.Caption
 ChangeParams=Change Params
 ;MutaGenFrm.Label6.Caption
 ChangeTheJuliaValuesWithRadius=Change the julia values with radius, longitude and latitude
 ;FNavigator.CheckBox8.Hint
+ChangesTheColouringOnlyNotThe=changes the colouring only, not the shape
+;the program
 CheckColors=Check colors
 ;MCForm.Button5.Caption
 CheckThisIfYouWantTo=Check this if you want to make a loop animation.\nThe interpolation behaves like behind the last keyframe\ncomes the first keyframe again and vice versa.
@@ -532,8 +602,14 @@ ChooseAMap=Choose a map
 ;the program
 ChooseASharedFolderFirstOne=choose a shared folder first (one every computer of the swarm can see)
 ;the program
+ChooseAnotherFolder=Choose another folder…
+;the program
 ChooseOption=Choose Option:
 ;FNavigator.ChooseOption1.Caption
+ChooseTheFolder=Choose the folder…
+;the program
+ChoosesAVariantOfTheFormula=chooses a variant of the formula; whole numbers only
+;the program
 ChoseTheme=Chose Theme:
 ;VisualThemesFrm.Label1.Caption
 ClaudeCodeInATerminal=Claude Code (in a terminal)
@@ -550,6 +626,8 @@ ClearTheWholeList=Clear the whole list
 ;BatchForm1.Clearthewholelist1.Caption
 ClickAButtonToChangeA=(Click a button to change a directory)
 ;IniDirForm.Label1.Caption
+ClickAColourEsc=Click a color (Esc)
+;the program
 ClickAColumnHeaderToSort=Click a column header to sort.
 ;HistoryFrm.Label4.Caption
 ClickALanguageToSwitchThe=Click a language to switch the windows to it
@@ -557,7 +635,7 @@ ClickALanguageToSwitchThe=Click a language to switch the windows to it
 ClickAParameterFileForIts=Click a parameter file for its preview.
 ;the program
 ClickAndPressTheKeysOf=Click and press the keys of the hotkey
-;HotkeysFrm.Edit1.Hint, HotkeysFrm.Edit2.Hint, HotkeysFrm.Edit3.Hint and 5 more
+;HotkeysFrm.Edit1.Hint, HotkeysFrm.Edit2.Hint, HotkeysFrm.Edit3.Hint and 11 more
 ClickImage=click image
 ;the program
 ClickOnButtonAndAfterwardsOn=Click on button and afterwards on the object in image\nto set the midpoint for the light.
@@ -574,8 +652,14 @@ ClickOnTheButtonAndAfterwards3=Click on the button and afterwards on the object 
 ;Mand3DForm.Button17.Hint
 ClickOnTheObjectInThe=Click on the object in the image to be centered.\nThe camera direction will not be changed, use the rotation\noptions to rotate around the midpoint.
 ;Mand3DForm.SpeedButton30.Hint
+ClickOrDragOnThePreview=Click or drag on the preview to set the centre; the mouse wheel over it changes the outer radius, with Shift the inner one.\n\nThe ring between the two radii is repeated towards the centre and outwards, ever smaller and ever larger. A twist of 1 joins the copies along Escher's spiral, 0 gives concentric copies. The phase zooms through one step: an animation from 0 to 1 is an endless zoom.
+;DrosteFrm.NoteLabel.Caption
+ClickThenClickAnyPixelIn=Click, then click any pixel in the program's windows (the picture, a map, a palette, another window) to take its color. Esc stops.
+;the program
 ClickToChangeBetweenDynfogOn=Click to change between Dynfog on its and Color on its
 ;FNavigator.SpeedButton33.Hint
+ClickToChooseAPicture=Click to choose a picture from the maps folder.
+;LightAdjustForm.Image3.Hint, LightAdjustForm.Image4.Hint, LightAdjustForm.Image5.Hint
 ClickToChooseTheOutputFile=Click to choose the output file
 ;BulbTracer2Frm.SelectOutputFilenameBtn.Hint, SplatFrm.FileBtn.Hint
 ClickToChooseTheOutputFolder=Click to choose the output folder
@@ -611,7 +695,7 @@ ClickToTypeTheZoomIt=Click to type the zoom (it stays: fixed zoom).
 ClippingR=ClippingR:
 ;PostProForm.Label2.Caption
 Close=Close
-;AiConnectFrm.Button3.Caption, AnimTemplatesFrm.CloseBtn.Caption, BulbTracer2Frm.CloseButton.Caption and 7 more
+;AiConnectFrm.Button3.Caption, AnimTemplatesFrm.CloseBtn.Caption, BenchFrm.CloseBtn.Caption and 14 more
 CloseMesh=Close Mesh
 ;BulbTracer2Frm.CloseMeshCheckbox.Caption
 CloseTheCurrentWindow=Close the current window:
@@ -641,7 +725,7 @@ ColCycling=Col cycling
 ColVarOnZ=Col. var. on Z
 ;LightAdjustForm.Label12.Caption
 Color=Color
-;the program
+;TextureFrm.ColorCheck.Caption; the program
 ColorAdjustment=Color adjustment
 ;ColorForm.Caption
 ColorEnd=Color end
@@ -658,6 +742,10 @@ ColorStart=Color start
 ;LightAdjustForm.Label5.Caption, LightAdjustForm.Label10.Caption
 Coloring=Coloring
 ;Mand3DForm.TabSheet3.Caption
+ColorsFromFile=Colors from file...
+;ColorForm.ColorsFileBtn.Caption; the program
+ColorsTakenFrom=Colors taken from {}
+;the program
 Colour0Grey1AsIt=Colour: 0 grey, 1 as it is, 2 twice as colourful
 ;PostProForm.FinSatEdit.Hint
 ColourFringes=Colour fringes
@@ -722,6 +810,12 @@ CopyParamsToClipboard=Copy Params to Clipboard
 ;MutaGenFrm.ToClipboardItm.Caption
 CopyTheCommandToPasteIt=Copy the command, to paste it into a terminal
 ;AiConnectFrm.Button2.Hint
+CopyTheName=Copy the name
+;FormulaBookFrm.CopyBtn.Caption
+CopyThePostText=Copy the post text
+;ShareFrm.CopyBtn.Caption
+CopyTheResult=Copy the result
+;BenchFrm.CopyBtn.Caption
 CopyTheSelectedLineOrAll=Copy the selected line, or all the lines shown when none is selected
 ;LogFrm.Button1.Hint
 CopyTheValues=Copy the values
@@ -780,9 +874,13 @@ CreateLanguageFile=Create language file
 ;LanguageFrm.CreateBtn.Caption
 CreateMeshes=Create Meshes
 ;Mand3DForm.MeshExportBtn.Hint
+Credit=Credit:
+;ShareFrm.Label3.Caption
 CrossEyedPreview=Cross-eyed preview
 ;Mand3DForm.StereoCrossCheck.Caption
-Ctrl1ToCtrl7In=Ctrl+1 to Ctrl+7 in the order of the list, Ctrl+W to close
+Crossfade=Crossfade:
+;DrosteFrm.BlendLabel.Caption
+Ctrl1ToCtrl7In2=Ctrl+1 to Ctrl+7 in the order of the list, Ctrl+W to close; in the main window Ctrl+O, Ctrl+S, Ctrl+Shift+S, F5, Ctrl+Z and Ctrl+Y
 ;HotkeysFrm.DefaultsBtn.Hint
 Curves=Curves
 ;AnimationForm.CurvesBtn.Caption
@@ -832,6 +930,8 @@ DEOcclusionAtHalfResolution=DE occlusion at half resolution
 ;ExperimentalFrm.HalfBox.Caption
 DEStop=DE stop:
 ;AniProcessForm.Label18.Caption, BulbTracer2Frm.Label12.Caption, Mand3DForm.Label18.Caption
+DEStopOfThePostPasses=DE stop of the post passes:
+;StepsFrm.DeLabel.Caption
 DEcombinate=DEcombinate
 ;FormulaGUIForm.TabControl2.Tabs
 DEstop=DEstop:
@@ -842,10 +942,18 @@ DFog=d.Fog
 ;LightAdjustForm.Fog.Caption
 DIFS=dIFS
 ;FormulaGUIForm.SpeedButtonEx9.Caption, FormulaGUIForm.SpeedButtonEx10.Caption, FormulaGUIForm.SpeedButtonEx11.Caption
+DIFSDepthHandling=dIFS depth handling
+;GlowFrm.OcclusionLabel.Caption
+DIFSGlowShell=dIFS glow shell
+;GlowFrm.ModeCmb.Items; the program
+DIFSGlowShellNeedsADIFS=dIFS glow shell needs a dIFS shape. Choose Auto or Orbit trails for this formula.
+;the program
 DIFSShapes=dIFS shapes
-;FormulaGUIForm.SpeedButtonEx9.Hint, FormulaGUIForm.SpeedButtonEx10.Hint
+;FormulaGUIForm.SpeedButtonEx9.Hint, FormulaGUIForm.SpeedButtonEx10.Hint; the program
+DIFSThickness=dIFS thickness
+;GlowFrm.ThicknessLabel.Caption
 DIFSTransformations=dIFS transformations
-;FormulaGUIForm.SpeedButtonEx11.Hint
+;FormulaGUIForm.SpeedButtonEx11.Hint; the program
 DOUBLEIMAGESIZE=DOUBLE IMAGESIZE
 ;PostProForm.GroupBox6.Caption
 DateModified=Date modified
@@ -928,6 +1036,8 @@ Depth=Depth
 ;LightAdjustForm.SpeedButton10.Caption
 DepthColon=Depth:
 ;PostProForm.Label11.Caption
+DepthColour=Depth colour
+;GlowFrm.DepthColorLabel.Caption
 DepthGradientFunctionWorksOnlyIf=Depth gradient function, works only if not 'Relative to object'.
 ;LightAdjustForm.SpeedButton5.Hint, LightAdjustForm.SpeedButton7.Hint, LightAdjustForm.SpeedButton8.Hint
 DepthOfField=\sDepth of Field
@@ -1034,6 +1144,8 @@ Done2={} done ({}).
 ;the program
 DoneOf=Done: {} of {}{}
 ;the program
+DoneYourSettingsAndFilesAre=Done: your settings and files are in this copy now. Close mb3d-rs and start it again so that your settings are used.
+;the program
 Double=Double
 ;ParamValueEditFrm.TypeCmb.Items
 DoubleClickToChangeTheNavi=Double click to change the navi mode
@@ -1048,6 +1160,16 @@ DownscaleDiffuseKeepReflections=Downscale diffuse, keep reflections
 ;FColorOptions.Button1.Caption
 DownscaleSpecular=Downscale specular
 ;FColorOptions.Button3.Caption
+DrawsTheSceneAsGlowingLight=Draws the scene as glowing light instead of a solid surface (experimental)
+;Mand3DForm.GlowBtn.Hint
+DrawsTheSceneAsGlowingLight2=Draws the scene as glowing points of light instead of a solid surface. Orbit trails draws the points each orbit of the formula visits (a 3D Buddhabrot); dIFS glow shell draws a glowing shell of points around a dIFS shape. Auto picks the one that fits the scene.
+;GlowFrm.IntroLabel.Caption
+DropTheLoosePiecesSmallerThan=Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
+;BulbTracer2Frm.IslandsLbl.Hint, BulbTracer2Frm.IslandsEdit.Hint
+DrosteEffect=Droste effect
+;DrosteFrm.Caption
+DrosteEffect2=Droste effect...
+;PostProForm.DrosteBtn.Caption
 Ds=Ds:
 ;FormulaGUIForm.Label18.Caption; the program
 DunnoDoNothing=Dunno, do nothing
@@ -1068,6 +1190,8 @@ DynamicFogOrVolumetricLightParams=Dynamic fog or volumetric light params. See 'C
 ;LightAdjustForm.Label44.Caption
 DynamicFogTheLowerTheNumber=Dynamic fog:\nThe lower the number the farer away from the object the fog shows up.\nWith dIFS, the fog is around the object part calculated at this iteration.\nZero to disable this feature and do the dynamic fog on raystep count as usual.\nHint: Check the 'First step random' option to prevent steps.\nVolumetric light:\nChoose the light nr from which lightscattering will be calculated.
 ;the program
+EachMapIsAPNGOf=Each map is a PNG of its own next to the others: <name>_color, _height, _normal, _ao. The height is the depth of the surface, the normals are in the OpenGL convention, the occlusion is the ambient shadow of the picture.
+;TextureFrm.NoteLabel.Caption
 EdgesColor=Edges color
 ;MeshPreviewFrm.Label1.Caption
 Edit=Edit
@@ -1093,6 +1217,8 @@ EditSelectedOption=Edit selected option
 Elapsed=Elapsed
 ;the program
 ElapsedTimeS=Elapsed time: {} s
+;the program
+EmissionLightLower=emission light
 ;the program
 Enable=Enable
 ;PostProForm.CheckBox21.Caption
@@ -1134,6 +1260,12 @@ EveryNewPictureOfTheMain=Every new picture of the main window is filtered (the s
 ;PostProForm.NoiseAutoCbx.Hint
 Everything=Everything
 ;HistoryFrm.ComboBox1.Items, LogFrm.ComboBox1.Items
+Example0=Example: {0}
+;the program
+ExampleFiles=Example files
+;FormulaBookFrm.Label5.Caption
+ExampleFilesUsingIt0=Example files using it: {0}
+;the program
 ExchangeAdd=Exchange, add
 ;MutaGenFrm.Label1.Caption
 ExchangeThisFormulaWithTheNext=Exchange this formula with the next one
@@ -1159,7 +1291,7 @@ ExportACubeAsAStack=Export a cube as a stack of PNG files
 ExportTheFractalAsGaussianSplats=Export the fractal as Gaussian splats, to look at from every side in Blender and other splat viewers
 ;BulbTracer2Frm.SplatBtn.Hint
 Exposure=Exposure
-;PostProForm.FinExpLbl.Caption
+;GlowFrm.ExposureLabel.Caption, PostProForm.FinExpLbl.Caption
 Exposure025=Exposure:  0.25
 ;MCForm.Label2.Caption
 ExposureInStops1TwiceAs=Exposure in stops: +1 twice as bright, -1 half as bright
@@ -1168,12 +1300,18 @@ ExtractingAmbientInformationFromTheOriginal=Extracting ambient information from 
 ;BRInfoForm.Label1.Caption
 ExtremeTesting={ Extreme testing }
 ;JITFormulaEditorForm.SupportedFunctionsEdit.Lines
+Eyedropper=Eyedropper
+;the program
 FFmpegCommand=FFmpeg command
 ;AnimationForm.FfmpegBtn.Caption
 FNr=F.nr:
 ;FNavigator.Label45.Caption
 FOVy=FOVy:
 ;Mand3DForm.Label21.Caption, FNavigator.Label8.Caption; the program
+FacebookSize2048Px360Photos=Facebook size (2048 px, 360 photos 6000 px)
+;ShareFrm.SizeCombo.Items
+FacebookTurnsParametersPastedIntoA=Facebook turns parameters pasted into a post into links, and groups ask for them as a text file: post this file with the picture or put it into the group's files.
+;ShareFrm.ParamCheck.Hint
 FailedToImportFractalParametersAll=Failed to import fractal parameters. All other settings where imported?
 ;the program
 FarDepthFog=Far depth fog
@@ -1208,6 +1346,8 @@ Filmic=Filmic
 ;PostProForm.FinFilmicCbx.Caption
 FilmicToneMappingBrightLightRolls=Filmic tone mapping: bright light rolls off softly instead of turning flat white
 ;PostProForm.FinFilmicCbx.Hint
+Filter=Filter
+;GlowFrm.FilterLabel.Caption
 FilterNewPicturesAutomatically=Filter new pictures automatically
 ;PostProForm.NoiseAutoCbx.Caption
 FilterNow=Filter now
@@ -1218,6 +1358,8 @@ Fine=fine
 ;LightAdjustForm.SBFineAdj.Caption, FNavigator.RadioGroup1.Items
 FineTuneThePositionsWithThe=fine tune the positions with the arrow buttons
 ;LightAdjustForm.UpDown1.Hint, LightAdjustForm.UpDown2.Hint, LightAdjustForm.UpDown3.Hint
+FineTuningOfTheDistanceEstimate=fine-tuning of the distance estimate: raise it when the surface shows holes, lower it when it looks swollen
+;the program
 FinishThePicture=Finish the picture
 ;PostProForm.FinishCbx.Caption
 FinishedRenderingSlices=Finished rendering slices.
@@ -1226,6 +1368,8 @@ FinishedTracingObject=Finished tracing object.
 ;the program
 Finishing=Finishing
 ;PostProForm.FinishBtn.Caption; the program
+First=first
+;the program
 First4RaysNoisy=first 4 rays (noisy)
 ;the program
 FirstCalculationOfThisFormulaCombination=First calculation of this formula combination: the graphics card's shaders are being compiled (10-30 s, only once - the driver keeps them). The CPU calculates meanwhile, the card joins when they are ready.
@@ -1262,6 +1406,8 @@ FogOffset=Fog offset
 ;LightAdjustForm.Label1.Caption
 Folder=Folder
 ;HistoryFrm.Caption; the program
+Folder2=Folder:
+;ShareFrm.Label5.Caption, TextureFrm.FolderLabel.Caption; the program
 FolderOfTheLanguageFiles=Folder of the language files:
 ;LanguageFrm.Label3.Caption
 FollowTheNewest=Follow the newest
@@ -1276,10 +1422,14 @@ Formula1=Formula1 •
 ;FormulaGUIForm.TabControl1.Tabs
 Formula12=Formula1
 ;the program
+FormulaBook=Formula book
+;FormulaBookFrm.Caption
 FormulaCombinationsInThisBatchThat=Formula combinations in this batch that are new to the graphics card (their shaders compile first, 10 to 30 s each; the CPU calculates meanwhile, and a compile waits while memory is short):
 ;the program
 FormulaEditor=Formula editor
 ;FormulaEditor.Caption
+FormulaFile0=Formula file: {0}
+;the program
 FormulaLower=formula
 ;the program
 FormulaM3f=Formula (*.m3f)
@@ -1288,19 +1438,23 @@ FormulaName=Formula name:
 ;JITFormulaEditorForm.Label1.Caption
 FormulaNotFound=Formula '{}' not found.
 ;the program
+FormulaNotInstalled=Formula not installed
+;the program
 FormulaNrWhereThe2ndPart=Formula nr where the 2nd part of the hybrid starts
 ;FormulaGUIForm.UpDown1.Hint
 FormulaValues=Formula values:
 ;FNavigator.Button3.Caption
 Formulas=Formulas
 ;FormulaGUIForm.Caption, Mand3DForm.Button10.Caption, MutaGenFrm.Label4.Caption
+Formulas2=Formulas: {}
+;the program
 FormulasColon=Formulas:
 ;HotkeysFrm.Label4.Caption
 Forward=Forward
 ;PostProForm.RadioGroup2.Items
 FoundOnThisComputerNotConnected=Found on this computer, not connected yet.
 ;the program
-FoundOnThisComputerRunThis=Found on this computer. Run this command once in a terminal, then start a new Claude Code session:
+FoundOnThisComputerRunThis=Found on this computer. Run this command once in a terminal (on Windows: PowerShell or Command Prompt, not the Run box), then start a new Claude Code session:
 ;the program
 FpName=fp name:
 ;FNavigator.LabelF0.Caption, FNavigator.LabelF1.Caption, FNavigator.LabelF2.Caption
@@ -1322,12 +1476,16 @@ Fresnel=Fresnel:
 ;PostProForm.FresnelLbl.Caption
 Fresnel0To1MoreReflection=Fresnel (0 to 1): more reflection where the surface turns away from the view, as with glass, water and lacquer (shows best with the reflections)
 ;PostProForm.FresnelEdit.Hint
+FromAnEarlierVersion=From an earlier version…
+;IniDirForm.Button15.Caption
 FromClipboard=From Clipboard
-;Mand3DForm.SpeedButton8.Caption
+;ColorForm.ColorsClipBtn.Caption, Mand3DForm.SpeedButton8.Caption; the program
 FromTheCameraAllAroundA=From the camera, all around (a scene seen from inside)
 ;SplatFrm.AroundCmb.Items
 FullM3IImageFiles=Full M3I image files:
 ;IniDirForm.Button3.Caption
+FullSize=Full size
+;ShareFrm.SizeCombo.Items
 FunctionArcCosConstXDoubleDouble=function ArcCos(const X : Double) : Double;
 ;JITFormulaEditorForm.SupportedFunctionsEdit.Lines
 FunctionArcCoshConstXDoubleDouble=function ArcCosh(const X: Double): Double;
@@ -1483,14 +1641,22 @@ Glow=Glow:
 Glow0AndUpTheSurface=Glow (0 and up): the surface shines in its own colour, without light
 ;PostProForm.GlowEdit.Hint
 Glow2=Glow
-;PostProForm.FinGlowLbl.Caption
+;GlowFrm.GlowLabel.Caption, PostProForm.FinGlowLbl.Caption
 GlowAroundBrightLightStrengthReach=Glow around bright light: strength, reach (a part of the picture's diagonal), and from which brightness it glows (0 to 1 of white)
 ;PostProForm.FinGlowEdit.Hint, PostProForm.FinGlowRadEdit.Hint, PostProForm.FinGlowThrEdit.Hint
+GlowPoints=Glow points...
+;Mand3DForm.GlowBtn.Caption
+GlowPointsExperimental=Glow points (experimental)
+;GlowFrm.Caption
+GlowPointsRenderFailed=Rendering the glow points failed: {}
+;the program
 GlueSliders=Glue sliders
 ;ColorForm.CheckBox1.Caption
 GoToNext=Go to next
 ;AnimationForm.Label20.Caption
 GoneLastSeenSAgo=gone (last seen {} s ago)
+;the program
+GoodFirstFormulaFewValuesFast=Good first formula: few values, fast, and example files to start from.
 ;the program
 Grain=Grain
 ;PostProForm.DetailKindCB.Items
@@ -1518,14 +1684,22 @@ HardShadows=\sHard Shadows
 ;PostProForm.HardShadowsBtn.Caption
 HardShadowsLower=hard shadows
 ;the program
+HaveYouUsedMb3dRsBefore=Have you used mb3d-rs before?\n\nEvery copy of mb3d-rs keeps your things in its own folder: your settings, the History of your pictures, the parameters you saved, the maps you added, your Big renders and meshes. A new copy starts without them.\n\nChoose the folder…: pick the folder of the copy you used before. Your settings are copied, and everything you made moves into this copy.\nThis is my first: this copy starts fresh. You can still bring your files over later: the {} tab, {}, "From an earlier version…".
+;the program
 Height=Height:
 ;AnimationForm.Label18.Caption, Mand3DForm.Label25.Caption
+Height16BitNearestPointWhite=Height (16 bit, nearest point white)
+;TextureFrm.HeightCheck.Caption
 HeightMapGenerator=HeightMap Generator
 ;HeightMapGenFrm.Caption
 HeightMapGeneratorPreview=HeightMap Generator Preview
 ;the program
 HelpfulIfYouWantToRedo=Helpful if you want to redo an unwanted drawing for example.
 ;PostProForm.CheckBox30.Hint
+HereTheDIFSFormulasAndThe=Here the dIFS formulas and the others take turns in the slots: move the dIFS formulas after the others first (a right click on a formula tab of the Formula window shifts and copies formulas), then use "DEcombinate".
+;the program
+Hex=Hex:
+;the program
 HiQual=HiQual
 ;FNavigator.CheckBox4.Caption
 HiQual1=HiQual 1
@@ -1540,6 +1714,8 @@ High=high
 ;Mand3DForm.SpeedButton6.Caption
 HighlightsMoveAsInThePictures=Highlights move as in the pictures. A splat takes about 160 bytes at 2, 68 when off.
 ;SplatFrm.ShNote.Caption
+Hints=Hints:
+;the program
 History=History
 ;HistoryFrm.Caption; the program
 HistoryThePicturesCalculatedTheFiles=History: the pictures calculated, the files opened and saved (click to browse)
@@ -1548,6 +1724,8 @@ HoldShiftKeyForFinerSteps=(Hold Shift key for finer steps)
 ;FNavigator.Label14.Caption
 Hotkeys=Hotkeys
 ;HotkeysFrm.Caption, Mand3DForm.HotkeysBtn.Caption
+HowManyCopiesWithinCopiesThe=how many copies within copies the shape has; each level costs time
+;the program
 HowMuchLightTheWaterLets=How much light the water lets through (0 to 1, 0: opaque): with the reflections (Post processing) or in Monte Carlo the fractal shows under the surface, bent by the refraction and fading with depth
 ;Mand3DForm.GroundTranspEdit.Hint
 HowMuchThePlaneReflects0=How much the plane reflects (0 to 1): its highlights, and its mirror when the reflections are calculated (Post processing)
@@ -1560,6 +1738,8 @@ HowMurkyTheWaterIsHow=How murky the water is: how fast light fades in it, per fr
 ;Mand3DForm.GroundVisEdit.Hint
 HowStrongTheNoiseIsThat=How strong the noise is that is removed (1 to 30, as GIMP's "Denoise DCT").\nHigher removes more noise, and more fine detail.
 ;PostProForm.NoiseSigmaEdit.Hint
+HowTheValueChangesWithThe=how the value changes with the iteration count; 0 keeps it constant
+;the program
 HowThickTheCloudsAre1=How thick the clouds are (1: a full layer lets about 2 % of the light through) and how much of the sky they cover (0 to 1)
 ;PostProForm.CloudDensityEdit.Hint, PostProForm.CloudCoverEdit.Hint
 HowThisComputerIsListedIn=How this computer is listed in the swarm
@@ -1648,6 +1828,8 @@ InOut=In+Out
 ;FVoxelExport.RadioGroup4.Items
 InOutOption=In/out option:
 ;FVoxelExport.RadioGroup4.Caption
+InTheMainWindow=In the main window:
+;HotkeysFrm.Label15.Caption
 InTheSwarm=In the swarm:
 ;SwarmFrm.Label5.Caption
 InThisModeRightAndLeft=In this mode right and left-eye images are rendered for each subframe.
@@ -1683,7 +1865,9 @@ Info=info
 Infos=Infos
 ;Mand3DForm.TabSheet5.Caption
 IniDirs=Ini Dirs
-;Mand3DForm.IniDirsBtn.Caption
+;Mand3DForm.IniDirsBtn.Caption; the program
+InnerRadius=Inner radius:
+;DrosteFrm.InnerLabel.Caption
 Input=Input
 ;the program
 InputTheHeightDivisor=Input the height divisor:
@@ -1718,6 +1902,8 @@ InsideColor=Inside color
 ;ColorForm.Label4.Caption
 InsideRender=Inside render
 ;FormulaGUIForm.ComboBox1.Items
+InstalledFormulasWithASimilarName=Installed formulas with a similar name: {}
+;the program
 Int=Int.:
 ;LightAdjustForm.Label33.Caption
 Int64=Int64
@@ -1752,10 +1938,16 @@ Iridescence=Iridescence:
 ;PostProForm.IridLbl.Caption
 Iridescence0To1TheColours=Iridescence (0 to 1): the colours of a thin film, changing with the angle of view, and their shift (0 to 1)
 ;PostProForm.IridEdit.Hint, PostProForm.IridShiftEdit.Hint
+IsNotAPositionFile={} is not a position file.
+;the program
+IsNotARotationFile={} is not a rotation file.
+;the program
 IsNotAValidFloatingPoint='{}' is not a valid floating point value
 ;the program
 IsNotAValidIntegerValue='{}' is not a valid integer value
 ;the program
+Islands=Islands %
+;BulbTracer2Frm.IslandsLbl.Caption
 Iteration=Iteration
 ;FormulaEditor.StaticText14.Caption
 IterationCount=Iteration Count
@@ -1804,6 +1996,8 @@ JuliaOn=Julia On
 ;the program
 JuliaValuesXYZ=Julia values (x,y,z):
 ;FNavigator.Button2.Caption
+Keep=Keep %
+;BulbTracer2Frm.KeepLbl.Caption
 KeepAspect=keep aspect
 ;Mand3DForm.CheckBox10.Caption
 KeepLights=Keep lights
@@ -1838,6 +2032,8 @@ KeysThatBringAWindowTo=Keys that bring a window to the front from any window
 ;Mand3DForm.HotkeysBtn.Hint
 Kind=Kind
 ;HistoryFrm.Caption, LogFrm.Caption, SwarmFrm.Caption and 1 more
+Kind0=Kind: {0}
+;the program
 LGamma05=L-Gamma:  0.5
 ;MCForm.Label29.Caption
 LIGHTSTROKES=LIGHT STROKES
@@ -1935,7 +2131,7 @@ List=List
 LliMultiplier=Lli multiplier:
 ;Mand3DForm.Label2.Caption
 Load=Load
-;HistoryFrm.Button1.Caption, HistoryFrm.Load1.Caption, JITFormulaEditorForm.LoadFormulaBtn.Caption; the program
+;HistoryFrm.Button1.Caption, HistoryFrm.Load1.Caption, JITFormulaEditorForm.LoadFormulaBtn.Caption and 2 more; the program
 LoadANewFormulaFile=Load a new formula file
 ;FormulaGUIForm.SpeedButton11.Hint
 LoadBtrace2=Load btrace2...
@@ -1956,6 +2152,10 @@ LoadTheParametersOfTheSelected=Load the parameters of the selected render and co
 ;UnfinishedFrm.Button1.Hint
 LoadTheParametersOfTheSelected2=Load the parameters of the selected render only
 ;UnfinishedFrm.Button2.Hint
+LoadTheViewSRotationFrom=Load the view's rotation from a file. The rest of the scene stays as it is.
+;Mand3DForm.LoadRotationBtn.Hint
+LoadXYAndZMid=Load X, Y and Z mid, Z start, Z end and zoom from a file. The rest of the scene stays as it is.
+;Mand3DForm.LoadPositionBtn.Hint
 LoadingAndSavingInitialDirectories=Loading and saving initial directories
 ;IniDirForm.Caption
 Log=Log
@@ -2002,6 +2202,10 @@ M3DMonteCarloFileM3c=M3D monte carlo file (*.m3c)
 ;the program
 M3DParameterM3p=M3D Parameter (*.m3p)
 ;the program
+M3DPositionM3xyz=M3D position (*.m3xyz)
+;the program
+M3DRotationM3r=M3D rotation (*.m3r)
+;the program
 M3DVoxelProjectM3v=M3D voxel project (*.m3v)
 ;the program
 M3FFormulaFilesLoad=M3F formula files load:
@@ -2030,6 +2234,8 @@ MMBWheelZoom=MMB/Wheel: zoom
 ;HeightMapGenFrm.Label2.Caption, MeshPreviewFrm.Label16.Caption
 MRelObj=M.rel.obj.
 ;LightAdjustForm.CheckBox14.Caption
+MadeWithMb3dRsMandelbulb3DFor=Made with mb3d-rs {} (Mandelbulb3D for Windows, Linux and macOS)
+;the program
 MainCalcTime=Main calc time:
 ;Mand3DForm.Label51.Caption
 MainParas=main paras
@@ -2046,6 +2252,8 @@ MakeSureThatNoLightWill=Make sure that no light will be subtracted in non-blend 
 ;LightAdjustForm.CheckBox23.Hint
 MakeSureThatTheCalcAutomatic=Make sure that the 'Calc... automatic.' options for the hard\nand ambient shadows are set, if you wish to consider them.
 ;PostProForm.Button15.Hint
+MakeTheFiles=Make the files
+;ShareFrm.MakeBtn.Caption
 MakeTheLightOfThatPicture=Make the light of that picture warmer and render it again.
 ;the program
 MakeTheTopBottomGradientOf=Make the top-bottom gradient of the ambient and background colors\nrelative to the objects coordinate system.\nUse it in animations to fix the lights to the scenery.
@@ -2056,20 +2264,44 @@ MakesReflectionsALittleDiffuseValue=Makes reflections a little diffuse, value ra
 ;MCForm.Edit2.Hint
 MakingTheVideo=Making the video...
 ;the program
+MandelbulberSettingsFract=Mandelbulber settings (*.fract)
+;the program
+ManyValuesChangeOneAtA=Many values: change one at a time and keep what you like with the History window.
+;the program
 MapNotFound=Map not\nfound
 ;LightAdjustForm.Label39.Caption, LightAdjustForm.Label40.Caption
 MapNumber=Map number
-;HeightMapGenFrm.MapNumberEdit.Hint, LightAdjustForm.Edit2.Hint, MapSequencesFrm.FirstImageEdit.Hint and 1 more
+;HeightMapGenFrm.MapNumberEdit.Hint, MapSequencesFrm.FirstImageEdit.Hint, MapSequencesFrm.LastImageEdit.Hint
 MapNumber2=Map Number:
 ;HeightMapGenFrm.Label1.Caption
 MapNumberColon=Map number:
 ;LightAdjustForm.Label34.Caption
+MapNumberRightClickToChoose=Map number. Right-click to choose a picture: any name, any folder (it is copied into the maps folder with a number, so the parameters find it next time and in MB3D)
+;LightAdjustForm.Edit2.Hint, LightAdjustForm.Edit21.Hint; the program
 MapOnOutputVector=Map on output vector
 ;Mand3DForm.RadioGroup1.Items
 MapSequences=Map Sequences
 ;Mand3DForm.MapSequencesBtn.Caption
 MapType=Map Type:
 ;HeightMapGenFrm.Label19.Caption
+MapsOfTheCalculatedPicture=Maps of the calculated picture:
+;TextureFrm.MapsLabel.Caption
+MatEmission=Emission:
+;PostProForm.EmissionLbl.Caption
+MatEmissionHint=Ten numbers, one for each colour of the palette from left to right (0 and up): where the surface has that colour it shines in it.\nExample: 20 0 0 0 0 0 0 0 0 0 lets the first colour shine.
+;PostProForm.EmissionEdit.Hint
+MatLightRays=Light rays:
+;PostProForm.LightRaysLbl.Caption
+MatLightRaysHint=The rays each pixel sends for the light the shining parts cast on what is around them (0 = none, 8 to 16 is usual, at most 64).\nMore rays: less noise, more time.
+;PostProForm.LightRaysEdit.Hint
+MatSubsurface=Subsurface:
+;PostProForm.SubsurfaceLbl.Caption
+MatSubsurfaceDepth=Depth:
+;PostProForm.SubsurfaceDepthLbl.Caption
+MatSubsurfaceDepthHint=How far light goes into the material, as a part of the picture's width (0.03 is usual; more: light comes through thicker parts).
+;PostProForm.SubsurfaceDepthEdit.Hint
+MatSubsurfaceHint=Ten numbers, one for each colour of the palette from left to right (0 to 1): where the surface has that colour, light goes into it and comes out softened and tinted, and thin parts glow when lit from behind (wax, jade, marble).\nExample: 0 1 0 0 0 0 0 0 0 0 for the second colour.
+;PostProForm.SubsurfaceEdit.Hint
 Material=Material
 ;MeshPreviewFrm.MaterialSheet.Caption, PostProForm.MaterialBtn.Caption; the program
 Max=Max
@@ -2194,6 +2426,8 @@ MonteCarloRendering2=Monte carlo rendering\s
 ;MCForm.Caption
 MoreOptionsSendParasToMain=More options: send paras to main, adjust and import.
 ;MCForm.Label3.Caption, MCForm.Label25.Caption
+MoreSamplesShowMoreDetailAnd=More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
+;GlowFrm.PresetNote.Caption
 MotionBlur=Motion blur:
 ;AnimationForm.BlurLbl.Caption
 MotionBlurThePicturesAveragedFor=Motion blur: the pictures averaged for each frame, so that what moves smears (1 = off); rendering takes that many times as long
@@ -2232,7 +2466,11 @@ Mutation=Mutation {}
 ;the program
 MutationType=Mutation type
 ;MutaGenFrm.MinIterLabel.Caption
+N0IsAutomaticOtherwiseAPart=0 is automatic; otherwise a part of the visible height.
+;GlowFrm.ThicknessNote.Caption
 N0No255FullTransparency=0: no, 255: Full transparency
+;the program
+N0Of1Formulas={0} of {1} formulas
 ;the program
 N0To1DarkerCorners=0 to 1: darker corners
 ;PostProForm.FinVigEdit.Hint
@@ -2266,18 +2504,30 @@ N360Orbit=360° orbit
 ;AnimTemplatesFrm.TemplateCmb.Items
 N360Panorama=360 Panorama
 ;Mand3DForm.RadioGroup2.Items
+N360PhotoTaggedForFacebookRICOH=360 photo: tagged for Facebook (RICOH THETA camera, Photo Sphere XMP)
+;the program
+N360PhotosTheCameraTagFacebook=360 photos: the camera tag Facebook looks for
+;ShareFrm.CamCheck.Caption
 N360VR=360° VR
 ;AnimationForm.Vr360Check.Caption
 N3DAnalyticFormula=3D analytic formula
 ;FormulaEditor.TabControl1.Tabs
+N3DEscapeTimeFormulas=3D escape-time formulas
+;the program
 N3DFormula=3D formula
 ;FormulaEditor.TabControl1.Tabs
+N3DFormulasWithAnalyticDEFast=3D formulas with analytic DE (fast)
+;the program
 N3Da=3Da
 ;FormulaGUIForm.SpeedButtonEx2.Caption
 N4DAnalyticFormula=4D analytic formula
 ;FormulaEditor.TabControl1.Tabs
 N4DFormula=4D formula
 ;FormulaEditor.TabControl1.Tabs
+N4DFormulas=4D formulas
+;the program
+N4DFormulasWithAnalyticDE=4D formulas with analytic DE
+;the program
 N4DRotationOfTheWholeBulb=4D rotation of the whole bulb:
 ;FormulaGUIForm.Label22.Caption
 N4Da=4Da
@@ -2287,25 +2537,17 @@ N4dRotationXwYwZw=4d rotation (xw,yw,zw):\s
 N8BitPNG=8 Bit PNG
 ;the program
 Name=Name:
-;ParamValueEditFrm.Label2.Caption
+;ParamValueEditFrm.Label2.Caption, TextureFrm.NameLabel.Caption
 Name2=Name
 ;HistoryFrm.Caption, UnfinishedFrm.ListView1.Caption; the program
 NamedParams=Named Params:
 ;JITFormulaEditorForm.Label4.Caption
-NaviExpBright=True brightness
-;FNavigator.ExpBrightCBx.Caption
-NaviExpBrightHint=Shows the picture as calculated: the brightness slider is not applied.
-;FNavigator.ExpBrightCBx.Hint
-NaviExpDetail=Main window's detail
-;FNavigator.ExpDetailCBx.Caption
-NaviExpDetailHint=Calculates with the main window's raystep, DE stop and binary search steps instead of the navigator's faster settings.\nSlower, but the surface detail looks like the main picture.
-;FNavigator.ExpDetailCBx.Hint
-NaviExpLight=Main window's lighting
-;FNavigator.ExpLightCBx.Caption
-NaviExpLightHint=Uses the main window's lighting and follows its changes in the Lighting window.\nChoosing a light preset or the dynamic fog here turns it off.
-;FNavigator.ExpLightCBx.Hint
 NaviExperimental=Experimental: match the main window
 ;FNavigator.GroupBox1.Caption
+NaviMainLook=Main window's look
+;FNavigator.MainLookCBx.Caption
+NaviMainLookHint=Uses the main window's lighting and brightness.\nWhen the camera rests, the view is calculated as the main window would show it: with its detail, shadows, ambient occlusion, reflections and depth of field.\nMoving on stops it at once.\nOff, the picture is drawn faster, for exploring.\nChoosing a light preset or the dynamic fog here turns it off.
+;FNavigator.MainLookCBx.Hint
 Navigator=Navigator
 ;Mand3DForm.SpeedButton15.Caption, FNavigator.Caption
 Navigator2=Navigator: {}
@@ -2336,7 +2578,15 @@ No=no
 ;PostProForm.RadioGroup5.Items
 No2=No
 ;the program
+No360TagsTheCalculatedPicture=No 360 tags: the calculated picture is not a spherical panorama twice as wide as high ({0} x {1}). Set the optic, the size and calculate again.
+;the program
+NoCopyOfMb3dRsInTheFolder=There is no copy of mb3d-rs that was used in the folder "{}".\n\nChoose the folder of the copy you used before: the one with the program Mandelbulb3D in it.
+;the program
+NoDescriptionFromTheAuthor=No description from the author.
+;the program
 NoDoFOnTiles=No DoF on tiles.
+;the program
+NoExampleFileUsesItTry=No example file uses it; try it alone first, then in slot 2 behind an Amazing Box.
 ;the program
 NoFacesInTheFile=no faces in the file
 ;the program
@@ -2378,6 +2628,8 @@ Noise=-noise
 ;MCForm.Button6.Caption
 NoiseAI=-noise AI
 ;MCForm.Button10.Caption
+NoiseDoctor=Noise doctor
+;StepsFrm.DoctorLabel.Caption; the program
 NoiseFilter=\sNoise Filter
 ;PostProForm.NoiseFilterBtn.Caption
 NoiseFilterOnTheShownPicture=Noise filter on the shown picture (DCT denoising as GIMP's "Denoise DCT"),\nits strength estimated from the rays. The rendering itself is not changed;\nthe next update shows it unfiltered again.
@@ -2386,8 +2638,12 @@ NoiseFilterStrength=Noise filter: strength {}
 ;the program
 None=none
 ;the program
+NoneOfTheFormulaSlotsHolds=None of the formula slots holds a formula that makes a fractal: each one is empty, has 0 iterations, or holds a formula that only changes space ({}).\n\nPut a fractal formula, such as Integer Power or Amazing Box, into a slot and give it at least 1 iteration.
+;the program
 Normal=Normal
 ;Mand3DForm.ComboBox2.Items
+NormalMap=Normal map
+;TextureFrm.NormalCheck.Caption
 NormalStatusForThisFormula=Normal status for this formula
 ;FormulaGUIForm.Ratethisformulaasnormal1.Caption
 NormalsOnDE=Normals on DE:
@@ -2406,7 +2662,9 @@ NotAvailableForLinuxUseClaude=Not available for Linux: use Claude Code below.
 ;the program
 NotEnoughMemoryAvailable=Not enough memory available
 ;the program
-NotFoundIfYouUseIt=Not found. If you use it, run this command once in a terminal:
+NotFoundIfYouUseIt=Not found. Claude's desktop app needs only the Connect button above. To use Claude Code, install it in PowerShell (not the Run box) with  {}  then open a new PowerShell window and run this command once:
+;the program
+NotFoundToUseClaudeCode=Not found. To use Claude Code, install it in a terminal with  {}  then open a new terminal and run this command once:
 ;the program
 NotInstalledGetItFromClaude=Not installed. Get it from claude.ai/download, start it once, then come back here.
 ;the program
@@ -2418,6 +2676,8 @@ NotSharingTickShareThisComputer2=Not sharing: tick "Share this computer" to rend
 ;the program
 NoteToPreviewVertexColorsChoose=Note: to preview vertex colors, choose point-mode in the preview-window
 ;BulbTracer2Frm.Label6.Caption
+NothingCalculatedThePictureSWidth=Nothing calculated: the picture's width and height must be whole numbers of at least 1.
+;the program
 NothingRenderedYet={}: nothing rendered yet
 ;the program
 NothingToSave=nothing to save
@@ -2486,6 +2746,8 @@ OnlyToTheActualKeyframe=Only to the actual keyframe
 ;AniProcessForm.Button6.Caption
 OnlyWorkingIfSmoothNormalsWas=Only working if 'Smooth normals' was set bigger than zero on calculation.
 ;LightAdjustForm.TrackBar24.Hint
+OpaqueDepth=Opaque depth
+;GlowFrm.OcclusionCmb.Items
 Open=Open
 ;Mand3DForm.TabSheet7.Caption; the program
 Open2=&Open
@@ -2528,12 +2790,18 @@ OpenParameter=Open parameter
 ;Mand3DForm.Button5.Hint
 OpenParameterFromClipboardTextSelect=Open parameter from Clipboard text:\nSelect parameter text including 'Mandel...{..}',\npress ctrl+c and afterwards the open-txt button.
 ;Mand3DForm.SpeedButton8.Hint
+OpenParameters=Open parameters:
+;HotkeysFrm.Label9.Caption
 OpenProject=Open project
 ;TilingForm.SpeedButton11.Caption
 OpenTextParameters=Open text parameters
 ;FTextBox.Caption
 OpenTheAnimationMaker=Open the animation maker
 ;Mand3DForm.SpeedButton12.Hint
+OpenTheExample=Open the example
+;FormulaBookFrm.OpenBtn.Caption
+OpenTheFolder=Open the folder
+;ShareFrm.OpenBtn.Caption, TextureFrm.OpenBtn.Caption
 OpenTheFolderOfTheFile=Open the folder of the file
 ;HistoryFrm.Button2.Hint
 OpenTheFolderOfTheLog=Open the folder of the log files (one a day, kept 30 days)
@@ -2562,6 +2830,8 @@ OrMousewheel=(or mousewheel)
 ;FNavigator.Label31.Caption
 OrNegativeWhichIsSpecifiedIn=// or negative, which is specified in the high-order, sign bit.
 ;JITFormulaEditorForm.SupportedFunctionsEdit.Lines
+OrbitTrails=Orbit trails
+;GlowFrm.ModeCmb.Items; the program
 OrbitTrapMindistTo0=Orbit trap (mindist. to 0)
 ;Mand3DForm.RadioGroup1.Items
 Orig=Orig:
@@ -2570,6 +2840,8 @@ OriginalParameterSizeWidthHeight=Original parameter size (width, height):
 ;TilingForm.Label2.Caption
 OtherFiles=Other files
 ;HistoryFrm.ComboBox1.Items
+OuterRadius=Outer radius:
+;DrosteFrm.OuterLabel.Caption
 OutputFile=Output file:
 ;BulbTracer2Frm.SelectOutputFilenameBtn.Caption, SplatFrm.FileLabel.Caption
 OutputFolder=Output folder:
@@ -2594,6 +2866,8 @@ OverwriteExistingImages=Overwrite existing images
 ;AnimationForm.CheckBox6.Caption
 OverwriteExistingM3IFiles=Overwrite existing M3I files
 ;BatchForm1.CheckBox1.Caption
+OwnStepSettingsForThePasses=Own step settings for the passes after the main one (shadows, occlusion, volumetric light, reflections)
+;StepsFrm.PostCheck.Caption
 PGM16BitPgm=PGM 16 bit (*.pgm)
 ;the program
 PNG=PNG
@@ -2613,13 +2887,15 @@ PNGTransparentBackgroundPng=PNG transparent background (*.png)
 PaintClouds=Paint clouds
 ;PostProForm.CloudsCbx.Caption
 PaintNow=Paint now
-;PostProForm.CloudsNowBtn.Caption, PostProForm.MaterialNowBtn.Caption, PostProForm.FinishNowBtn.Caption
+;DrosteFrm.PaintBtn.Caption, PostProForm.CloudsNowBtn.Caption, PostProForm.MaterialNowBtn.Caption and 1 more
 PaintOnImage=Paint on image
 ;ColorForm.CheckBox3.Caption
 PaintingAPreview=painting a preview
 ;the program
 PaintsThePictureAgainWithThe=Paints the picture again with the clouds as set here
-;PostProForm.CloudsNowBtn.Hint, PostProForm.MaterialNowBtn.Hint, PostProForm.FinishNowBtn.Hint
+;DrosteFrm.PaintBtn.Hint, PostProForm.CloudsNowBtn.Hint, PostProForm.MaterialNowBtn.Hint and 1 more
+PaletteShiftDegrees=Palette shift (degrees)
+;GlowFrm.ShiftLabel.Caption
 Pano=pano.
 ;FNavigator.RadioGroup2.Items
 PanoramaModeTheFOVIsChoosen=Panorama mode:\n- The FOV is choosen automatically\n- Use the 24bit SSAO or DEAO for ambient shadows\n- A 2:1 aspect ratio is recommended, but not necessary.
@@ -2632,6 +2908,12 @@ Parameter=Parameter
 ;FNavigator.SpeedButton11.Caption
 Parameters=Parameters
 ;HistoryFrm.ComboBox1.Items
+ParametersAndLights=Parameters and lights
+;the program
+ParametersAsATextFileTxt=Parameters as a text file (.txt)
+;ShareFrm.ParamCheck.Caption
+ParametersAttached=Parameters: {} (attached)
+;the program
 ParametersCopiedToTheClipboard=Parameters copied to the clipboard.
 ;the program
 ParametersLoadedPressCalculate3DTo=Parameters loaded, press "Calculate 3D" to render.
@@ -2648,6 +2930,8 @@ Pass=pass {}
 ;the program
 Passes=Passes
 ;PostProForm.RadioGroup1.Caption
+PatienceA4DFormulaWithNumerical=Patience: a 4D formula with numerical DE renders slowly; start small and raise the detail later.
+;the program
 PauseRendering=Pause rendering
 ;the program
 PausedPressToContinue=Paused, press to continue
@@ -2656,8 +2940,14 @@ PausingOnNextFrame=Pausing on next frame...
 ;the program
 PercentOfLocalDE=Percent of local DE
 ;FNavigator.Edit1.Hint
+Phase=Phase:
+;DrosteFrm.PhaseLabel.Caption
 Picture=picture
 ;the program
+PictureJPEG=Picture (JPEG)
+;ShareFrm.PicCheck.Caption
+PictureSizePerEye=Picture size (per eye)
+;GlowFrm.SizeLabel.Caption
 Pictures=pictures
 ;the program
 PicturesAndFilesTheAssistantMakes=Pictures and files the assistant makes go into {}; nothing is deleted. Pictures larger than 4K are made only after you agreed, and a calculation stops after 10 minutes. Everything it does is in the log.
@@ -2676,10 +2966,14 @@ Png=Png
 ;TilingForm.RadioGroup1.Items
 PngPar=png par:
 ;Mand3DForm.Label42.Caption
+PointRadiusInPixelsSmallerIs=Point radius in pixels: smaller is sharper, larger is smoother
+;GlowFrm.FilterEdit.Hint
 Points=Points
 ;MeshPreviewFrm.DisplayStyleGrp.Items
 PointsColor=Points color
 ;MeshPreviewFrm.Label3.Caption
+PointsInS={}: {} points in {} s
+;the program
 PortableGrayMap=Portable Gray Map
 ;the program
 PortableNetworkGraphic=Portable Network Graphic
@@ -2702,12 +2996,14 @@ PostProcessingColon=Post processing:
 ;HotkeysFrm.Label6.Caption
 PostProcessingLower=post processing
 ;the program
+PostText=Post text:
+;ShareFrm.Label4.Caption
 Postprocess=Postprocess
 ;Mand3DForm.Button15.Caption
 PowerRaiseBaseToAnyPower={ Power: Raise base to any power.
 ;JITFormulaEditorForm.SupportedFunctionsEdit.Lines
 Prefs=Prefs
-;Mand3DForm.TabSheet13.Caption
+;Mand3DForm.TabSheet13.Caption; the program
 PreprocessedCode=Preprocessed code
 ;JITFormulaEditorForm.PreprocessedCodeSheet.Caption
 PresetFlower=preset <flower>
@@ -2810,6 +3106,8 @@ Range=Range
 ;MapSequencesFrm.Label2.Caption
 RawValuesMappedValuesClampedValues=Raw Values:\n  {}..\n  {}\nMapped Values:\n  {}..\n  {}\nClamped Values:\n  {}..\n  {}\n
 ;the program
+RayStepOfThePostPasses=Ray step of the post passes:
+;StepsFrm.RayLabel.Caption
 Rays=Rays:
 ;PostProForm.Label16.Caption
 RaystepDivisor=Raystep divisor:
@@ -2818,6 +3116,8 @@ RaystepMultiplier=Raystep multiplier:
 ;AniProcessForm.Label22.Caption, Mand3DForm.Label22.Caption
 RaystepSubDEstop=Raystep sub DEstop:
 ;Mand3DForm.CheckBox2.Caption
+ReadingTheExampleFiles=Reading the example files ...
+;the program
 ReadingTheHistoryEntries=Reading the history... {} entries
 ;the program
 ReadsTheLanguageFilesAgainAfter=Reads the language files again, after you edited one
@@ -2827,6 +3127,8 @@ Rec=Rec
 RecalculateASelection=\sRecalculate a Selection
 ;PostProForm.RecalcSectionBtn.Caption
 RecalculatingTheSelection=recalculating the selection
+;the program
+RecentColours=Recent colors:
 ;the program
 RecordedSKeyframesOfTheFlight=Recorded {} keyframes of the flight
 ;the program
@@ -2838,6 +3140,10 @@ RectLower=rect.
 ;FNavigator.RadioGroup2.Items
 Rectilinear=Rectilinear
 ;Mand3DForm.RadioGroup2.Items
+Redo=Redo:
+;HotkeysFrm.Label14.Caption
+ReduceTheMeshToThisShare=Reduce the mesh to this share of its vertices (percent, vertex clustering); 100 keeps it as traced
+;BulbTracer2Frm.KeepLbl.Hint, BulbTracer2Frm.KeepEdit.Hint
 ReducesBlockyArtifactsNoMoreThat=Reduces blocky artifacts, no more that important due to spline interpolation.
 ;LightAdjustForm.CheckBox13.Hint
 ReducesTheRaystepMultiplierToAvoid=Reduces the raystep multiplier to avoid overstepping.\nMakes the rendering slower.
@@ -2888,6 +3194,8 @@ Remove=Remove
 ;HistoryFrm.Button3.Caption, HistoryFrm.Remove1.Caption
 RemoveThisFormulaFromTheLocal=Remove this formula from the local appdata folder
 ;FormulaGUIForm.Deletethisformulapermanently1.Caption
+Render=Render
+;GlowFrm.PreviewBtn.Caption; the program
 RenderAllTilesIncludedInThe=Render all tiles included in the lines:
 ;TilingForm.CheckBox6.Caption
 RenderBothEyeImagesAndShow=Render both eye images and show a side-by-side stereo preview without saving it.
@@ -2920,12 +3228,24 @@ RenderThisTile=Render this tile
 ;TilingForm.Renderthistile1.Caption; the program
 RenderThisTileAgain=Render this tile again
 ;the program
+Renderer=Renderer
+;GlowFrm.ModeLabel.Caption
+Rendering=Rendering...
+;the program
 RenderingNow=rendering now
 ;the program
 RenderingSliceOf=Rendering slice: {} of {}
 ;the program
+RendersBothEyesWithTheDistances=Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
+;GlowFrm.StereoCheck.Hint
+RendersTheFixedBenchmarkSceneInteger=Renders the fixed benchmark scene (Integer Power, 640 x 512, 120 iterations, the main pass) on the processor and on the graphics card, so results from different computers compare. Post the text as it is.
+;BenchFrm.NoteLabel.Caption
+RendersTheMiddleOfThePicture=Renders the middle of the picture with the main pass alone under three step settings and counts the specks and holes in each. The recommended setting can be applied to the scene.
+;StepsFrm.DoctorNote.Caption
 RepeatFromHere=Repeat from here
 ;FormulaGUIForm.CheckBox1.Caption
+RepeatThePictureInItself=Repeat the picture in itself (the Droste effect)
+;DrosteFrm.OnCheck.Caption
 RerenderAllKeyframePreviewImages=Rerender all keyframe preview images
 ;AniProcessForm.Button5.Caption
 Reset=reset
@@ -2933,7 +3253,7 @@ Reset=reset
 Reset0=Reset 0
 ;Mand3DForm.ButtonR0.Caption
 Reset2=Reset
-;FormulaGUIForm.SpeedButton3.Caption
+;DrosteFrm.ResetBtn.Caption, FormulaGUIForm.SpeedButton3.Caption
 ResetNow=Reset now
 ;PostProForm.Button16.Caption
 ResetOffsetScale=Reset offset+scale
@@ -2994,6 +3314,8 @@ RoughImage=rough image
 ;the program
 Roughness=Roughness
 ;LightAdjustForm.Label28.Caption
+RoundsTheEdgesSmallValuesKeep=rounds the edges; small values keep the shape, large ones melt it
+;the program
 RoutAngleOfXY=Rout angle of X, Y
 ;Mand3DForm.RadioGroup1.Items
 RoutAngleOfXZ=Rout angle of X, Z
@@ -3004,6 +3326,14 @@ Rows=Rows
 ;HistoryFrm.ComboBox2.Items
 RowsOfTiles=Rows of tiles
 ;SwarmFrm.Edit6.Hint
+RunTheBenchmark=Run the benchmark
+;BenchFrm.RunBtn.Caption
+RunTheNoiseDoctor=Run the noise doctor
+;StepsFrm.RunBtn.Caption
+Running0=Running: {0} ...
+;the program
+RunningTheNoiseDoctor=Running the noise doctor ...
+;the program
 SLeft={} s left
 ;the program
 SSAO15=SSAO15
@@ -3014,14 +3344,16 @@ SSAO24=SSAO24
 ;PostProForm.TabControl1.Tabs
 SSAO24r=SSAO24r
 ;PostProForm.TabControl1.Tabs
+SamplesMillions=Samples (millions)
+;GlowFrm.SamplesLabel.Caption
 SartTheMainRenderingOfThe=Sart the main rendering of the image.
 ;the program
 Saturation=Saturation
-;PostProForm.FinSatLbl.Caption
+;GlowFrm.SaturationLabel.Caption, PostProForm.FinSatLbl.Caption
 Saturation0=Saturation:   0\s\s
 ;MCForm.Label31.Caption
 Save=Save
-;JITFormulaEditorForm.SaveBtn.Caption, Mand3DForm.TabSheet10.Caption
+;JITFormulaEditorForm.SaveBtn.Caption, Mand3DForm.SavePositionBtn.Caption, Mand3DForm.SaveRotationBtn.Caption and 1 more
 Save2=&Save
 ;the program
 SaveAM3cFile=Save a m3c file
@@ -3042,6 +3374,8 @@ SaveAsImageAtTheLocation=Save as image at the location you specify
 ;HeightMapGenFrm.SaveImgBtn.Hint
 SaveBtrace2=Save btrace2...
 ;BulbTracer2Frm.SaveBTracer2FileBtn.Caption
+SaveColors=Save colors...
+;ColorForm.ColorsSaveBtn.Caption; the program
 SaveCompleteM3I=Save complete M3I
 ;Mand3DForm.Button8.Hint
 SaveExit=Save + exit
@@ -3056,24 +3390,30 @@ SaveM3iFiles=Save m3i files
 ;TilingForm.CheckBox3.Caption
 SaveM3iFilesIncludingTheInternal=Save m3i files including the internal image buffer, saving reflections etc.
 ;Mand3DForm.CheckBox16.Hint
+SaveParameters=Save parameters:
+;HotkeysFrm.Label10.Caption
 SaveParametersOnly=Save parameters only
 ;Mand3DForm.Button4.Hint
 SaveParametersToClipboardAsText=Save parameters to Clipboard as text,\nafterwards you can press ctrl+v to insert the text somewhere else.
 ;Mand3DForm.SpeedButton7.Hint
 SavePic=Save pic
 ;Mand3DForm.TabSheet12.Caption
+SavePicture=Save picture:
+;HotkeysFrm.Label11.Caption
+SavePicture2=Save picture...
+;GlowFrm.SaveBtn.Caption
 SaveProject=Save project
 ;TilingForm.SpeedButton9.Caption
 SaveStereoSettings=Save stereo settings
 ;Mand3DForm.StereoSettingsSaveButton.Caption
-SaveTheCurrentStereoPreviewLayoutAndDistances=Save Cross-eyed Preview, Image Width, Screen Distance, and Minimal Distance as the defaults for the next program start.
-;Mand3DForm.StereoSettingsSaveButton.Hint
 SaveTextParametersInThePNG=Save text parameters in the PNG file, if selected.\nYou can see these for example in gimp under\n'Image Properties' -> Comment.
 ;Mand3DForm.CheckBox13.Hint
 SaveTheAnimationParameters=Save the animation parameters
 ;AnimationForm.SpeedButton9.Hint, MapSequencesFrm.SpeedButton9.Hint
 SaveTheCodeF5=Save the code <F5>
 ;JITFormulaEditorForm.SaveBtn.Hint
+SaveTheCurrentStereoPreviewLayoutAndDistances=Save Cross-eyed Preview, Image Width, Screen Distance, and Minimal Distance as the defaults for the next program start.
+;Mand3DForm.StereoSettingsSaveButton.Hint
 SaveTheImageAsBMPOr=Save the image as BMP or PNG file, scaled like the current view.
 ;Mand3DForm.Button3.Hint
 SaveTheImageAsBMPOr2=Save the image as BMP or PNG file. When the option 'With ZBuffer' is enabled then the z-buffer is saved as well.
@@ -3082,10 +3422,14 @@ SaveTheImageAsJPEGFile=Save the image as JPEG file, scaled like the current view
 ;Mand3DForm.SBsaveJPEG.Hint
 SaveTheM3CFileEveryUpdate=Save the M3C file every update and 5 minutes passed
 ;MCForm.CheckBox5.Hint
+SaveTheViewSRotationIn=Save the view's rotation in a file, to use it in another scene.
+;Mand3DForm.SaveRotationBtn.Hint
 SaveThisVoxelProject=Save this voxel project
 ;FVoxelExport.SpeedButton9.Hint
 SaveType=Save type:
 ;BulbTracer2Frm.Label10.Caption
+SaveXYAndZMid=Save X, Y and Z mid, Z start, Z end and zoom in a file, to use them in another scene.
+;Mand3DForm.SavePositionBtn.Hint
 SaveZBufferPng=Save Z buffer (png)
 ;TilingForm.CheckBox2.Caption
 SaveZBufferToo=Save Z buffer too
@@ -3104,8 +3448,10 @@ SavedStereoSettings=Stereo settings saved.
 ;the program
 SavedTransparentBackground=Saved {} (transparent background)
 ;the program
+SavesTheLightingWithTheseColors=Saves the lighting with these colors as a light file (.m3l, also for MB3D); "Colors from file" takes the colors back from it.
+;ColorForm.ColorsSaveBtn.Hint
 Saving=Saving:
-;TilingForm.Label5.Caption
+;TilingForm.Label5.Caption; the program
 SavingSucceeded=Saving succeeded
 ;the program
 Scale=Scale:
@@ -3122,6 +3468,8 @@ ScaleTheValuesByTheSelected=Scale the values by the selected percentage.
 ;FVoxelExport.RadioGroup3.Hint
 ScaleValueOfTheBeginningFormula=Scale value of the beginning formula, affects the DE accuracy
 ;FormulaGUIForm.Edit25.Hint
+ScalesOneCoordinateEachIteration1=scales one coordinate each iteration; -1 mirrors it, 0 flattens it
+;the program
 ScalesTheMaximumLengthOfThe=Scales the maximum length of the ambient rays to be calculated.\nUse a value bigger than 1 to give more depth to the shadows,\nvalues below 1 gives more local shadows.
 ;PostProForm.Edit8.Hint
 ScanPreview=Scan Preview
@@ -3135,11 +3483,13 @@ ScriptEditor=Script Editor
 ScrollBy1=Scroll by 1
 ;AnimationForm.SpeedButton6.Hint, AnimationForm.SpeedButton7.Hint
 Search=Search
-;HistoryFrm.Label1.Caption, LogFrm.Label1.Caption
+;FormulaBookFrm.Label1.Caption, HistoryFrm.Label1.Caption, LogFrm.Label1.Caption
 SecantSearchForTheSurface=Secant search for the surface
 ;ExperimentalFrm.SecantBox.Caption
 SecantSearchmode=Secant searchmode:
 ;MCForm.CheckBox6.Caption
+Second=second
+;the program
 SecondFocusPointIfDifferentFrom=Second focus point, if different from the first one\nyou get a focus line instead of a focus point.\n(physically not very realistic, but good to have)\s
 ;PostProForm.Edit10.Hint
 SeeAlsoTheMapColoringOptions=See also the map coloring options in the main windows 'Coloring' tab.
@@ -3182,6 +3532,8 @@ SessionsAndCrashes=Sessions and crashes
 ;LogFrm.ComboBox3.Items
 Set=Set
 ;CurvesFrm.SetBtn.Caption
+SetItUpNowTheFormulas=Set it up now? The formulas stay in their slots: the first part takes {}, the second part {}, joined with min (both objects).
+;the program
 SetLightfuncToCosine=Set lightfunc to cosine
 ;PostProForm.CheckBox10.Caption
 SetTheMapsOrientationRelativeTo=Set the maps orientation relative to the object.\nUse it in animations to fix the lights to the scenery.
@@ -3190,6 +3542,8 @@ SetTheVisualThemeOfThe=Set the visual theme of the application
 ;Mand3DForm.VisualThemesBtn.Hint
 SetTo0=set to 0
 ;LightAdjustForm.FogResetButton.Caption
+SetUpDECombination=Set up DE combination
+;the program
 SetsAutomaticallyTheCorrespondendingLightFunctio=Sets automatically the correspondending light function to cosine,\nwhen the shadow is calculated.\nThe cosine and the quadratic cosine function works well with the shadow.
 ;PostProForm.CheckBox10.Hint
 SettingTheVisualTheme=Setting the Visual Theme
@@ -3198,12 +3552,18 @@ ShadersCompiling=shaders compiling
 ;the program
 ShadowsAndAO=shadows and AO
 ;the program
+Share=Share
+;ShareFrm.Caption
 ShareRenderingBetweenYourComputersThrough=Share rendering between your computers through a shared folder
 ;Mand3DForm.SwarmBtn.Hint
+ShareThePictureItsParametersAs=Share: the picture, its parameters as a text file and the text of a post, ready for a group
+;the program
 ShareThisComputerRenderTheJobs=Share this computer: render the jobs of the folder, and give mine to the swarm
 ;SwarmFrm.CheckBox1.Caption
 SharedFolder=Shared folder:
 ;SwarmFrm.Label1.Caption
+SharedInThePostTextIs=Saved in the folder "{}"; the post text is on the clipboard.
+;the program
 SharingButNoOtherComputerIs=Sharing, but no other computer is in the swarm yet: renders run on this computer alone
 ;the program
 SharingStopped=sharing stopped: {}
@@ -3270,6 +3630,10 @@ Sliding=Sliding
 ;FNavigator.Label1.Caption
 SlidingWalkingStep=Sliding+Walking step:
 ;FNavigator.Label7.Caption
+Slot=slot {}
+;the program
+SlotsTo=slots {} to {}
+;the program
 SmoothDEcomb=Smooth DEcomb:
 ;FNavigator.Label53.Caption
 SmoothImageOnLoad=Smooth image on load
@@ -3284,6 +3648,10 @@ SmoothSolidWithEdges=Smooth Solid with Edges
 ;MeshPreviewFrm.DisplayStyleGrp.Items
 SoftClipping=Soft clipping:
 ;MCForm.CheckBox8.Caption
+SoftDepthKeepsTheGlowSee=Soft depth keeps the glow see-through but shows which surface is in front
+;GlowFrm.OcclusionCmb.Hint
+SoftDepthRecommended=Soft depth (recommended)
+;GlowFrm.OcclusionCmb.Items
 SoftensTheHardShadowsTheValue=Softens the hard shadows. The value is relative to the size of the lightsource, a bigger value leads to a softer shadow.
 ;MCForm.Edit3.Hint
 SofterHS=Softer H.S.
@@ -3322,6 +3690,8 @@ StartBatchRendering=Start batch rendering
 ;BatchForm1.Button1.Caption, MCForm.BatchRenderBtn.Caption; the program
 StartFrom=Start from
 ;AnimTemplatesFrm.StartLabel.Caption
+StartFromAnExampleOpenOne=Start from an example: open one and change the values a little at a time.
+;the program
 StartIndex=Start index:
 ;AnimationForm.Label6.Caption
 StartRendering=Start rendering
@@ -3334,6 +3704,8 @@ StartRenderingAnimationImages=Start rendering animation images
 ;the program
 StartRenderingSlices=Start rendering slices
 ;FVoxelExport.Button2.Caption
+StartWithoutThem=Start without them
+;the program
 StartsRenderingAllSelectedM3PFiles=Starts rendering all selected M3P files
 ;BatchForm1.Button1.Hint
 Statistics=Statistics
@@ -3344,13 +3716,21 @@ StepRelax=Step relax:
 ;ExperimentalFrm.RelaxLabel.Caption
 StepcountForBinarySearch=Stepcount for \nbinary search:
 ;AniProcessForm.Label13.Caption, Mand3DForm.Label13.Caption
+StepsAndNoise=Steps and noise
+;StepsFrm.Caption
+StepsAndNoise2=Steps and noise...
+;Mand3DForm.StepsBtn.Caption
 StepwidthLimiter=Stepwidth limiter:
 ;AniProcessForm.Label2.Caption, Mand3DForm.Label26.Caption
 Stereo=Stereo
 ;Mand3DForm.TabSheet6.Caption
 StereoComposingPreview=stereo: composing preview
 ;the program
+StereoCurrentSettings=Stereo (current settings)
+;GlowFrm.StereoCheck.Caption
 StereoPairsCannotBeRenderedWith=Stereo pairs cannot be rendered with tiles. Turn tiling off first.
+;the program
+StereoPointsInS=Stereo {}: {} points in {} s
 ;the program
 StereoRenderingLeftEye=stereo: rendering left eye
 ;the program
@@ -3374,6 +3754,8 @@ StopRenderingTheAnimation=Stop rendering the animation.
 ;the program
 StopTheCurrentCalculation=Stop the current calculation.
 ;the program
+Stopped=Stopped.
+;the program
 Stopping=Stopping...
 ;the program
 StoppingThisComputerFinishesThePart=Stopping: this computer finishes the part it is rendering
@@ -3394,6 +3776,8 @@ StrengthOfDynamicFog=Strength of dynamic fog.
 ;FNavigator.UpDown1.Hint
 StrengthSizeFractalUnitsAndFineness=Strength, size (fractal units) and fineness (0.2 smooth to 0.8 grainy) of the relief
 ;PostProForm.DetailStrEdit.Hint, PostProForm.DetailSizeEdit.Hint, PostProForm.DetailRoughEdit.Hint
+StretchesTheSpaceEachIterationAround=stretches the space each iteration; around 2 or 3 gives the classic shape, a minus sign mirrors it, values between 1 and 1.5 melt it
+;the program
 StretchesUpperAndLowerPartsMaybe=Stretches upper and lower parts, maybe useful for a common image in full sphere option.
 ;LightAdjustForm.CheckBox5.Hint
 SubframeCountMultiplicator=Subframe count\nmultiplicator:
@@ -3404,6 +3788,8 @@ SubframesToRender=Subframes to render
 ;AnimationForm.Label15.Caption
 SubframesToRenderBetween=Subframes to  \nrender between:
 ;AniProcessForm.Label15.Caption
+SubsurfaceLightLower=subsurface light
+;the program
 SubtractAnAmountOfDEstopFrom=Subtract an amount of DEstop from next raystep, recommended on high DEstop values.
 ;Mand3DForm.CheckBox2.Hint
 SupportNetworkRendering=Support network rendering
@@ -3438,12 +3824,22 @@ SwitchBackToTheDefaultTheme=Switch back to the default theme
 ;VisualThemesFrm.DefaultThemeBtn.Hint
 TakeTheEntryOutOfThe=Take the entry out of the history (a calculated picture's parameters and thumbnail are deleted; other files stay where they are)
 ;HistoryFrm.Button3.Hint
+TakesOnlyTheColorsFromThe=Takes only the colors from the parameters on the clipboard (copied from a post, for example).
+;ColorForm.ColorsClipBtn.Hint
+TakesOnlyTheColorsTheSurface=Takes only the colors (the surface palette, its transparency and the inside colors) from a parameter file (.m3p, .m3i, text) or a light file (.m3l): the lights, the fractal and the view stay as they are.
+;ColorForm.ColorsFileBtn.Hint
 TargetMapSlot=Target Map Slot
 ;MapSequencesFrm.Label3.Caption
 TargetMapSlotUseThisNumber=Target Map Slot. Use this number as map in your fractal, e. g. as heightmap, in order to have an animated map
 ;MapSequencesFrm.DestChannelEdit.Hint
 Template=Template:
 ;AnimTemplatesFrm.TemplateLabel.Caption
+TextureExport=Texture export...
+;Mand3DForm.TexBtn.Caption
+TextureExport2=Texture export
+;TextureFrm.Caption
+ThatIsThisCopysOwnFolder=That is the folder of this copy. Choose the folder of the copy you used before.
+;the program
 TheAmazingBoxAkaMandboxFormula=The 'Amazing Box' aka Mandbox formula, invented by TGlad at fractalforums.com.\n\nThe formula for one iteration looks like this:\n\nx = abs(x+Fold) - abs(x-Fold) - x\ny = abs(y+Fold) - abs(y-Fold) - y\nz = abs(z+Fold) - abs(z-Fold) - z\nrr = x*x + y*y + z*z\nif rr < sqr(Min_R) then m = Scale/sqr(Min_R) else\nif rr < 1 then m = Scale/rr else m = Scale\nx = x * m + Cx\ny = y * m + Cy\nz = z * m + Cz
 ;the program
 TheAmountOfAddedDiffuseAnd=The amount of added diffuse and specular colors are bigger 1,\nshould i downscale them for a more realistic coloring?
@@ -3462,10 +3858,14 @@ TheBTracer2CacheFormatIsNot2=The BTracer2 cache format is not supported, the mes
 ;the program
 TheBackgroundImageCouldNotBe=The background image could not be loaded.
 ;the program
+TheBackgroundPictureWasCopiedInto=The background picture {} was copied into the maps folder: {}
+;the program
 TheBailoutValueForEscapetimeFormulas=The bailout value for escapetime formulas.\nIf the 3d value exceeds this value while iterating,\nthe current point does not belong to the object.
 ;FormulaGUIForm.RBailoutEdit.Hint
 TheBlurRadiusWillBeLimited=The blur radius will be limited at this value.\nCan speedup rendering when the radius becomes very huge in some image parts.
 ;PostProForm.Edit2.Hint
+TheBoxFoldSLimitWhat=the box fold's limit: what lies beyond is mirrored back; 1 is the classic box, smaller folds more
+;the program
 TheCalculationFailed=The calculation failed: {}
 ;the program
 TheCalculationFailedLower=the calculation failed
@@ -3476,11 +3876,17 @@ TheCameraFliesOnIntoThe=The camera flies on into the fractal, the zoom following
 ;the program
 TheCameraLeftTheFractal=the camera left the fractal
 ;the program
+TheCentreAsAPartOf=The centre as a part of the picture's width and height; 0.5 is the middle
+;DrosteFrm.CxEdit.Hint, DrosteFrm.CyEdit.Hint
 TheChosenValueOverAllFrames=The chosen value over all frames of the animation: drag a keyframe's square up or down, or click it and type its value
 ;AnimationForm.CurvesBtn.Hint, CurvesFrm.Image1.Hint
+TheColourAsHexadecimalRGBAs=The color as hexadecimal RGB, as #RRGGBB (the # is optional; #RGB works too)
+;the program
 TheColourOfDeepWaterThe=The colour of deep water: the water's own light, and the colour what lies under it turns to with depth (click to change)
 ;Mand3DForm.GroundWaterColBtn.Hint
 TheCommandLineProgramMb3dWas=The command line program mb3d was not found next to this program: install the program again.
+;the program
+TheDIFSFormulasHereOnlyTransform=The dIFS formulas here ({}) only transform space: they move, turn, fold or repeat it. A dIFS chain also needs a dIFS shape formula after them that draws something, such as boxIFS, cylinderIFS or HeightMapIFS.
 ;the program
 TheDefaultNumberingIncludes2Numbers=The default numbering includes 2 numbers, seperated in X and Y.\nIf you choose this option, the numbering is only one number,\nincreasing in each column and follows on the next row.
 ;TilingForm.CheckBox7.Hint
@@ -3500,6 +3906,8 @@ TheEntriesUnderTheirDaysA=The entries under their days; a day's entries and pict
 ;HistoryFrm.CheckBox2.Hint
 TheEntryCouldNotBeRemoved=The entry could not be removed.
 ;the program
+TheExponentOfTheBulb8=the exponent of the bulb; 8 gives the classic Mandelbulb, 2 is smooth, higher values give more folds
+;the program
 TheFileIsNotThereAny=The file is not there any more.
 ;the program
 TheFileM3fAlreadyExistsDo=The file <{}.m3f> already exists. Do you want to overwrite it?
@@ -3510,9 +3918,19 @@ TheFirstFocusPointTheValue=The (first) focus point.\nThe value is relative to th
 ;PostProForm.Edit1.Hint
 TheFlyThroughCannotStartHere=The fly-through cannot start here: {}
 ;the program
+TheFoldSOffsetOnOne=the fold's offset on one axis; 1 is the plain shape, other values shift the copies
+;the program
 TheFolderDoesNotExistOr=the folder does not exist (or is not reachable)
 ;the program
+TheFolderOfYourEarlierCopy=The folder of your earlier copy of mb3d-rs
+;IniDirForm.Button15.Hint; the program
+TheFormulaAloneAtItsDefault=The formula alone, at its default values
+;the program
+TheFormulaBookEveryFormulaIn=The formula book: every formula in words, with a picture, its values explained and example files
+;FormulaGUIForm.SpeedButton12.Hint
 TheFormulaNameShouldStartWith=The formula name should start with "JIT" in order to distinguish those formulas from the ASM-based formulas
+;the program
+TheFourthCoordinateThisStartsIt=the fourth coordinate: this starts it away from 0; the 4D rotation turns it
 ;the program
 TheFractalIsInNoneOf=The fractal is in none of the views.
 ;the program
@@ -3534,6 +3952,8 @@ TheImageSizeChangedCalculateThe=the image size changed: calculate the image agai
 ;the program
 TheItsTrapModeDependsOn=The its.trap mode depends on the calculated option in the "Coloring" tab.
 ;LightAdjustForm.RadioGroup1.Hint
+TheJuliaConstantOfThisFormula=the Julia constant of this formula alone; the scene's Julia mode is in the Formulas window
+;the program
 TheLastKeyframe=The last keyframe
 ;AnimTemplatesFrm.StartCmb.Items
 TheLastSessionCrashed=The last session crashed: {}. More in the Log window (the icon in the title bar).
@@ -3542,6 +3962,8 @@ TheLastSessionDidNotEnd=The last session did not end properly (it froze, was kil
 ;the program
 TheMainEditorIsStillRendering=The main editor is still rendering. Please stop it first or wait until it is done.
 ;the program
+TheMainPassCanMarchWith=The main pass can march with a very fine ray step while the shadows, the occlusion and the reflections keep a normal one: the fine step then costs time only where it shows. Kept with the parameters.
+;StepsFrm.PostNote.Caption
 TheMainWindowSView=The main window's view
 ;AnimTemplatesFrm.StartCmb.Items
 TheMapOptionsCalculatesXY=The map options calculates x,y coordinates from the specific\nvector for spherical maps, this changes also the first color choice\nthat is usually based on smooth iterations.\nYou have to recalculate the image to see the result of this\noptions changes.
@@ -3558,12 +3980,24 @@ TheNewestJobSoFarRendered=The newest job so far: rendered parts, parts under way
 ;SwarmFrm.Image1.Hint
 TheParametersDoNotMatchThe=The parameters do not match the unfinished calculation any more: press "Calculate 3D" to calculate them.
 ;the program
+ThePartOfAStepOverWhich=0 to 1: the part of a step over which neighbouring copies crossfade; 0 leaves hard edges
+;DrosteFrm.BlendEdit.Hint
+ThePartOfTheDECombination=The {} part of the DE combination mixes dIFS formulas ({}) with others ({}). Each part calculates one kind only: put the dIFS formulas in one part and the others in the other part (the "DEcombinate" tab of the Formula window sets where the second part starts).
+;the program
 ThePictureDoesNotMatchIts=The picture does not match its calculation: calculate it again.
 ;the program
+ThePictureRepeatedInItself=The picture repeated in itself, as in Escher's Print Gallery: a last pass over the whole picture, saved with the parameters
+;DrosteFrm.OnCheck.Hint, PostProForm.DrosteBtn.Hint
 ThePictureSFinishingAfterAll=The picture's finishing after all other passes: exposure, glow around bright light, filmic tone mapping, colour grading, a vignette and colour fringes
 ;PostProForm.FinishCbx.Hint
 ThePlaneSColourClickTo=The plane's colour (click to change)
 ;Mand3DForm.GroundColBtn.Hint
+ThePreviewIsTheCalculatedPicture=The preview is the calculated picture at a reduced size. Paint now paints the effect at full size; it is saved with the parameters and used for animation frames.
+;the program
+TheRadiiAsPartsOfThe=The radii as parts of the picture's shorter side: the ring between them is the part of the picture kept
+;DrosteFrm.InnerEdit.Hint, DrosteFrm.OuterEdit.Hint
+TheRadiusOfTheSphericalFold=the radius of the spherical fold's inner sphere; what lies inside is blown up; 0.5 is the classic value, 0 switches it off
+;the program
 TheRotationIsPerformedAroundThe=The rotation is performed around the Midpoint (Xmid, Ymid, Zmid)
 ;Mand3DForm.Button7.Hint
 TheRotationsArePerformedInA=The rotations are performed in a row, first the XW, last the ZW-plane.
@@ -3574,9 +4008,13 @@ TheSelectionMustBeBiggerThan=The selection must be bigger than 2 pixels in width
 ;the program
 TheSelectionMustBeBiggerThanLower=the selection must be bigger than 2 pixels in width and height
 ;the program
+TheSettingsBackToTheirStart=The settings back to their starting values
+;DrosteFrm.ResetBtn.Hint
 TheSharedFolderOfTheSwarm=The shared folder of the swarm
 ;the program
 TheSineBulbWhereArbitraryPower=The sine bulb where arbitrary power values can be used, the calculation is slower than of integer powers.\n\nr  = sqrt(x*x + y*y + z*z)\nth = ArcTan2(y, x) * Float_power\nph = ArcSin(z/r) * Float_power\nr  = Power(r, Float_power)\nx  = r * cos(ph) * cos(th) + Cx\ny  = r * cos(ph) * sin(th) + Cy\nz  = Z_multiplier * r * sin(ph) + Cz
+;the program
+TheSizeOfTheBaseShape=the size of the base shape, in scene units
 ;the program
 TheSizeOfTheCloudsFeatures=The size of the clouds' features in fractal units, and their colour (click)
 ;PostProForm.CloudSizeEdit.Hint, PostProForm.CloudColBtn.Hint
@@ -3598,9 +4036,15 @@ TheViewIsFilledWithThe=the view is filled with the fractal
 ;the program
 TheViewShowsOnlySky=the view shows only sky
 ;the program
+TheWallThicknessOfAHollow=the wall thickness of a hollow shape
+;the program
 Themes=Themes
 ;Mand3DForm.VisualThemesBtn.Caption
 ThereIsAFileAlready=There is a file {} already.
+;the program
+TheseCouldNotBeMovedAnd=These could not be moved and are still in the old folder "{}": {}
+;the program
+TheseParametersUseTheFormulaWhich=These parameters use the formula "{}", which is not installed here.\n\nFormulas are files ending in .m3f. Get {}.m3f (it is often shared together with the parameters, in a group's files or in a formula pack) and put it into one of the formula folders:\n{}\n\nThen open or paste the parameters again.
 ;the program
 ThingsToAskTheAssistant=Things to ask the assistant
 ;AiConnectFrm.Label4.Caption
@@ -3612,11 +4056,17 @@ ThisFileAlreadyExistsDoYou=This file already exists. Do you really want to overw
 ;the program
 ThisIsAAbsoluteOffsetIn=This is a absolute offset in x direction of the rotated bulb.
 ;BulbTracer2Frm.XOffsetEdit.Hint, BulbTracer2Frm.YOffsetEdit.Hint, BulbTracer2Frm.ZOffsetEdit.Hint and 3 more
+ThisIsANewCopyOf=This is a new copy of mb3d-rs. Next to it is the copy you used before, in the folder "{}".\n\nEvery copy of mb3d-rs keeps your things in its own folder: your settings, the History of your pictures, the parameters you saved, the maps you added, your Big renders and meshes. That is why they seem to be missing here.\n\nBring them over: your settings are copied, and everything you made moves into this copy. The old copy still starts, without your files; you can delete its folder later.\nAnother folder…: choose the folder of your earlier copy yourself.\nStart without them: this copy starts without them, and you will not be asked again.
+;the program
+ThisIsMyFirst=This is my first
+;the program
 ThisRenderIsRunningRightNow=This render is running right now.
 ;the program
 ThisRenderKeepsNoImage=This render keeps no image.
 ;the program
 ThisRenderKeptNoParameters=This render kept no parameters.
+;the program
+ThisSceneMixesTwoKindsOf=This scene mixes two kinds of formulas in one formula chain:\n- dIFS formulas ({}) build a shape straight from distances,\n- the others ({}) are fractals iterated step by step (escape time).\nOne chain cannot calculate both kinds at once.\n\nTo show both, join them with a DE combination: the first part calculates one kind, the second part the other, and the two objects are joined (min: both objects, max: only where they overlap, smooth: with a soft seam). It is the "DEcombinate" tab at the top of the Formula window.
 ;the program
 ThisSessionLive=This session (live)
 ;LogFrm.ComboBox2.Items; the program
@@ -3628,6 +4078,8 @@ ThreadsForJobs0AllCores=Threads for jobs (0 = all cores):
 ;SwarmFrm.Label3.Caption
 ThresholdTo0=Threshold to 0:
 ;PostProForm.CheckBox12.Caption
+TickRepeatThePictureIn=Tick "Repeat the picture in itself" to see the effect on the calculated picture.
+;the program
 TilNextUpdate=..til next update
 ;MCForm.Label8.Caption; the program
 TileCountHorizontal=Tile count,  horizontal:
@@ -3646,6 +4098,8 @@ TileXYLower=tile X={} Y={}
 ;the program
 TileXYSaved=Tile X={} Y={} saved.
 ;the program
+TileableMirroredToTwiceTheSize=Tileable: mirrored to twice the size, seamless at every edge
+;TextureFrm.TileCheck.Caption
 Tiles=tiles
 ;SwarmFrm.Label10.Caption; the program
 Tiles2=Tiles
@@ -3660,6 +4114,8 @@ Tiling=Tiling:
 ;TilingForm.Label3.Caption
 TimeNeeded=Time needed:
 ;AnimationForm.Label12.Caption
+Title=Title:
+;ShareFrm.Label1.Caption
 ToCalculateABetterHardShadow=To calculate a better hard shadow, only if 1 HS selected!
 ;PostProForm.CheckBox29.Hint
 ToClipboard=To Clipboard
@@ -3696,12 +4152,16 @@ TracingObject=Tracing object...
 ;the program
 TrackRenderingStatusAcrossTheFile=Track rendering status across the file system so that multiple instances can render the same sequence of files without overwriting the work of the other nodes
 ;MCForm.NetworkRenderCBx.Hint
+TransformationsOnlyInCombination=Transformations (only in combination)
+;the program
 Transparency=Transparency
 ;ColorForm.Label5.Caption; the program
 TransparencyIntensity=Transparency intensity
 ;the program
 TransparencySpecular=Transparency + Specular
 ;the program
+Transparent=Transparent
+;GlowFrm.OcclusionCmb.Items
 TransparentBackground=Transparent background
 ;AnimationForm.TransparentCheck.Caption
 TrigonometricFunctions={ Trigonometric functions }
@@ -3712,8 +4172,14 @@ TurnOnOffTheJuliaMode=Turn on/off the julia mode
 ;FNavigator.CheckBox7.Hint
 Turned=Turned:
 ;FormulaGUIForm.Part2TurnLbl.Caption
+TurnsOfTheSpiralPerStep=Turns of the spiral per shrink step: 0 concentric copies, 1 Escher's spiral, 2 a steeper one, negative the other way round
+;DrosteFrm.TwistEdit.Hint
 Turntable=Turntable
 ;AnimationForm.OrbitBtn.Caption
+TweakOfParametersBy=Tweak of parameters by {}
+;the program
+TwistTurns=Twist (turns):
+;DrosteFrm.TwistLabel.Caption
 Type=Type:
 ;ParamValueEditFrm.Label1.Caption
 Type2=Type
@@ -3736,6 +4202,8 @@ UncheckToNotOverwriteImagesThat=Uncheck to not overwrite images that has already
 ;AnimationForm.CheckBox6.Hint
 UnderWay=, {} under way
 ;the program
+Undo=Undo:
+;HotkeysFrm.Label13.Caption
 UnfinishedCalculation=Unfinished calculation
 ;the program
 UnfinishedRender=Unfinished render
@@ -3764,6 +4232,8 @@ UseAmbientShadowsFromOriginalM3I=Use ambient shadows from original M3I file
 ;TilingForm.CheckBox5.Caption
 UseDefaultOrientation=Use default orientation
 ;FVoxelExport.CheckBox3.Caption
+UseInTheFormulasWindow=Use in the Formulas window
+;FormulaBookFrm.UseBtn.Caption
 UseItInAnimationsToFix=Use it in animations to fix the lights to the scenery.
 ;LightAdjustForm.CheckBox6.Hint
 UseOnlyAsSecondOptionIf=Use only as second option if the normals (the surface direction for lighting) seems to be crappy.
@@ -3791,6 +4261,8 @@ UserDefinedAspectRatio=User defined aspect ratio
 Value=Value:
 ;ParamValueEditFrm.Label27.Caption
 ValueNotGuilty=Value not guilty
+;the program
+Values=Values:
 ;the program
 ValuesHaveAFractionFieldThat=// values have a fraction field that is not 0.
 ;JITFormulaEditorForm.SupportedFunctionsEdit.Lines
@@ -3852,6 +4324,10 @@ WarningMustRecalculateTheWholeImage=Warning: Must recalculate the whole image to
 ;PostProForm.Label7.Caption
 WarningsAndErrors=Warnings and errors
 ;LogFrm.ComboBox1.Items
+WasCopiedIntoTheMapsFolder={} was copied into the maps folder as map {}: {}
+;the program
+WatchThe4DRotationFormulasWindow=Watch the 4D rotation (Formulas window): it changes the shape completely.
+;the program
 Water=Water:
 ;Mand3DForm.Label92.Caption
 WavefrontOBJObj=Wavefront OBJ (*.obj)
@@ -3884,6 +4360,10 @@ White=white
 ;AniPreviewForm.CheckBox2.Caption
 WhiteOutside=White outside
 ;FVoxelExport.CheckBox1.Caption
+WhoseParametersYouStartedFromGroups=Whose parameters you started from: groups ask to credit the artist (for example: Tweak of "Pipe Organ" by Marije)
+;ShareFrm.CreditEdit.Hint
+WhyTheCalculationCannotStart=Why the calculation cannot start
+;the program
 Width=Width:
 ;AnimationForm.Label17.Caption, Mand3DForm.Label11.Caption
 Windows=Windows
@@ -3902,10 +4382,14 @@ Wrap1=wrap1
 ;LightAdjustForm.RadioGroup1.Items
 Wrap2=wrap2
 ;LightAdjustForm.RadioGroup1.Items
+WriteTheMaps=Write the maps
+;TextureFrm.WriteBtn.Caption
 WritesTheEnglishTextsAsA=Writes the English texts as a new language file of this name; translate them with a text editor, then press Reload
 ;LanguageFrm.CreateBtn.Hint
 WritesThePictureAsItIs=Writes the picture as it is now (the rows not done as background) as a .m3i file
 ;UnfinishedFrm.Button5.Hint
+Written0=Written: {0}
+;the program
 WrittenTranslateTheTextsRightOf=Written: {}\nTranslate the texts right of the "=" with a text editor, then press Reload.
 ;the program
 XAngle=X angle:
@@ -3954,6 +4438,8 @@ YouWantToDelete=You want to delete:\n{}
 ;the program
 YourAuthorNameStoredInThe=Your author name (stored in the parameters):
 ;the program
+YourFilesFromTheEarlierVersion=Your files from the earlier version
+;the program
 YourOwnLanguageItsName=Your own language (its name):
 ;LanguageFrm.Label2.Caption
 Ypos=Ypos
@@ -3992,6 +4478,8 @@ Zoom=Zoom:
 ;Mand3DForm.Label5.Caption, FNavigator.Label23.Caption
 Zoom2=Zoom
 ;the program
+ZoomsThroughOneShrinkStep=Zooms through one shrink step: 1 looks as 0. Animate it from 0 to 1 for an endless zoom
+;DrosteFrm.PhaseEdit.Hint, DrosteFrm.PhaseBar.Hint
 Zpos=Zpos
 ;LightAdjustForm.Label15.Caption
 Zrot=Zrot

@@ -241,7 +241,9 @@ fn store_favourite(app: &Mb3d, name: &str, status: i32) {
         m.push((status, name.to_string()));
     }
     let t: String = m.iter().map(|(s, n)| format!("{s} {n}\r\n")).collect();
-    let _ = std::fs::write(p, t);
+    if let Err(e) = std::fs::write(&p, t) {
+        crate::log::error("save", &format!("{}: {e}", p.display()));
+    }
 }
 
 /// `LoadFormulaNames`: fills the formula lists by DE type.
@@ -323,17 +325,8 @@ pub fn load_formula_names(app: &mut Mb3d, ui: &mut Ui) {
 /// The formulas MB3D leaves out of its lists (`LoadFormulaNames`): older
 /// versions of formulas whose newer file is there, and a few broken ones.
 /// `files` holds the lower-case names of the formula files.
-pub(crate) fn excluded_formula(name: &str, files: &std::collections::HashSet<String>) -> bool {
-    let has = |n: &str| files.contains(n);
-    match name.to_ascii_uppercase().as_str() {
-        "TRAFASSELQUAT" => has("commquat"),
-        "_FLIPXY" => has("_flipxyc"),
-        "_FLIPXZ" => has("_flipxzc"),
-        "_FLIPYZ" => has("_flipyzc"),
-        "ABOXMODKALIFIXED" => has("aboxmodkali"),
-        "SQKOCH" | "DJD-QUAT" | "_IFS-TESS" => true,
-        _ => false,
-    }
+pub fn excluded_formula(name: &str, files: &std::collections::HashSet<String>) -> bool {
+    crate::formula_book::excluded_formula(name, files)
 }
 
 /// The order of a formula list: MB3D's lists are sorted (`Sorted = True`)
@@ -364,6 +357,13 @@ fn set_list(ui: &mut Ui, name: &str, list: &[(String, i32)], max_h: i32) {
 
 fn last_words(s: &str) -> String {
     s.trim().to_string()
+}
+
+/// The formula a left click on list `c` selects (`ListBoxEx1MouseDown`):
+/// any row, the blank first one of the 4Da list too, which clears the
+/// formula (MB3D's `SelectFormula(' ')`); None without a row.
+fn clicked_formula(c: &crate::vcl::control::Control) -> Option<String> {
+    (c.item_index >= 0 && (c.item_index as usize) < c.items.len()).then(|| last_words(&c.item_text()))
 }
 
 /// `SetTabNames`.
@@ -416,6 +416,8 @@ pub fn tab_control1_change(app: &mut Mb3d, ui: &mut Ui) {
             ui.set_text(F, &e, &fts(opts[i].1));
             ui.cm(F, &e).font = None;
             ui.set_caption(F, &l, &opts[i].0);
+            // a map number: a right click chooses the picture
+            ui.cm(F, &e).hint = if is_map_option(&opts[i].0) { map_hint(opts[i].1) } else { String::new() };
         }
     }
     ui.set_visible(F, "Panel3", st.hybrid == 2);
@@ -426,6 +428,23 @@ pub fn tab_control1_change(app: &mut Mb3d, ui: &mut Ui) {
     ui.set_visible(F, "Button3", false);
     radio_group1_click(app, ui);
     app.formula.user_change = true;
+}
+
+/// The hint of a map number: the picture's own name, and how to choose
+/// another.
+fn map_hint(v: f64) -> String {
+    let how = tr("@MB:MapNumberRightClickToChoose");
+    match crate::maps::display_name(v.round() as i32) {
+        Some(n) => format!("{n}\n{how}"),
+        None => how,
+    }
+}
+
+/// Is a formula option the number of a map (`Map nr`, `Map number` of the
+/// height map formulas)?
+pub(crate) fn is_map_option(name: &str) -> bool {
+    let l = name.trim().to_ascii_lowercase();
+    l == "map" || l.starts_with("map nr") || l.starts_with("map number") || l.starts_with("mapnr")
 }
 
 /// `Check4DandInfo`: the 4D rotation panel for 4D formulas, the
@@ -452,19 +471,11 @@ fn check_4d_and_info(app: &mut Mb3d, ui: &mut Ui) {
 
 /// `DescrOfFName`: a custom formula's description, for the built-in ones
 /// `CFdescriptionIntern` (CustomFormulas.pas; Tricorn has none).
-fn description(f: &Formula) -> String {
-    let id = match f {
-        Formula::Custom(c) => return c.def.description.clone(),
-        Formula::IntPow { .. } => "@MB:TheTriplexMathSineBulbAs",
-        Formula::RealPower { .. } => "@MB:TheSineBulbWhereArbitraryPower",
-        Formula::Quaternion { .. } => "@MB:A4dQuaternionFormulaOneIteration",
-        Formula::AmazingBox { .. } => "@MB:TheAmazingBoxAkaMandboxFormula",
-        Formula::Bulbox { .. } => "@MB:AHybridOfASinePower",
-        Formula::FoldingIntPow { .. } => "@MB:ASineIntegerPowerBulbWith",
-        Formula::AexionC { .. } => "@MB:ABulbFormulaAsSuggestedBy",
-        Formula::Tricorn { .. } => return String::new(),
-    };
-    tr(id)
+pub(crate) fn description(f: &Formula) -> String {
+    match f {
+        Formula::Custom(c) => c.def.description.clone(),
+        _ => crate::formula_book::builtin_description_label(f).map(tr).unwrap_or_default(),
+    }
 }
 
 /// `CheckDEoption` (HeaderTrafos.pas): the DE type of the slots
@@ -639,7 +650,7 @@ pub fn select_formula(app: &mut Mb3d, ui: &mut Ui, name: &str) {
             app.formula.slots[t] = None;
             app.formula.its[t] = 0;
             if !s.is_empty() {
-                app.message(ui, &trf("@MB:FormulaNotFound", &[&s]));
+                app.notify(ui, &trf("@MB:FormulaNotFound", &[&s]));
             }
             tab_control1_change(app, ui);
         }
@@ -788,11 +799,32 @@ pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
                             set_option_index(f, i, v);
                         }
                         ui.cm(F, &e.sender).font = None;
+                        // (a map number's hint names its picture)
+                        if app.formula.slots[t].as_ref().and_then(|f| f.options().get(i).map(|o| o.0.clone())).is_some_and(|n| is_map_option(&n)) {
+                            ui.cm(F, &e.sender).hint = map_hint(v);
+                        }
                     }
                     None => {
                         let f = crate::vcl::font::Font { color: 0xFF80_0000, custom_color: true, ..Default::default() };
                         ui.cm(F, &e.sender).font = Some(f);
                     }
+                }
+            }
+        }
+        "EditParamMouseDown" => {
+            if let Ev::MouseDown { button: crate::vcl::MouseButton::Right, .. } = e.ev {
+                let i = e.sender.trim_start_matches("Edit").parse::<usize>().unwrap_or(1).saturating_sub(1);
+                let t = tab(ui);
+                let map = app.formula.slots[t].as_ref().and_then(|f| f.options().get(i).map(|o| o.0.clone())).is_some_and(|n| is_map_option(&n));
+                if map {
+                    let o = crate::vcl::dialogs::FileOptions {
+                        title: tr("@MB:ChooseAMap"),
+                        filter: format!("{}|*.png;*.jpg;*.jpeg;*.bmp;*.hdr|{}|*.*", tr("@MB:Images"), tr("@MB:AllFilesParen")),
+                        initial_dir: Some(app.ini.dir(super::ini::DIR_MAPS)),
+                        preview: false,
+                        ..Default::default()
+                    };
+                    ui.open_dialog(&format!("formula:map:{}", e.sender), &o);
                 }
             }
         }
@@ -929,9 +961,8 @@ pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
             let lb = e.sender.clone();
             match e.ev {
                 Ev::MouseDown { button: crate::vcl::MouseButton::Left, .. } => {
-                    let it = ui.c(F, &lb).item_text();
-                    if !it.trim().is_empty() {
-                        select_formula(app, ui, &last_words(&it));
+                    if let Some(name) = clicked_formula(ui.c(F, &lb)) {
+                        select_formula(app, ui, &name);
                     }
                     ui.set_visible(F, &lb, false);
                     if let Some(sb) = list_button(list_no(&lb)) {
@@ -1110,6 +1141,17 @@ pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
                 }
             }
         }
+        // the Formula book: at the formula of the chosen slot, or at the
+        // one right-clicked in a list
+        "SpeedButton12Click" => {
+            let name = app.formula.slots[tab(ui)].as_ref().map(|f| f.name());
+            super::formula_book_form::open(app, ui, name.as_deref());
+        }
+        "AboutThisFormula1Click" => {
+            let name = app.formula.highlighted.clone();
+            ui.set_visible(F, "ListBoxEx15", false);
+            super::formula_book_form::open(app, ui, Some(&name));
+        }
         "Hidethisformula1Click" => {
             let tg = ui.tag(F, &e.sender) as i32;
             let name = app.formula.highlighted.clone();
@@ -1182,8 +1224,6 @@ pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
             }
         }
         "JITFormulaBtnClick" => {
-            let r = ui.c(F, "JITFormulaBtn").rect();
-            let _ = r;
             let hgt = ui.c(F, "JITFormulaBtn").height;
             ui.popup_menu(F, "JITPopupMenu", "JITFormulaBtn", 0, hgt);
         }
@@ -1198,6 +1238,13 @@ pub fn event(app: &mut Mb3d, ui: &mut Ui, e: &Event) {
 }
 
 pub fn dialog(app: &mut Mb3d, ui: &mut Ui, what: &str, r: &DialogResult) {
+    if let (Some(edit), DialogResult::File(Some(p))) = (what.strip_prefix("map:"), r) {
+        if let Some(nr) = super::light_form::choose_map(app, ui, p) {
+            ui.set_text(F, edit, &nr.to_string());
+            ui.post(F, edit, "Edit1Change", Ev::Change);
+        }
+        return;
+    }
     match (what, r) {
         ("loadm3f", DialogResult::File(Some(p))) => {
             let dir = app.ini.dir(super::ini::DIR_FORMULAS);
@@ -1251,6 +1298,19 @@ mod tests {
     }
 
     #[test]
+    fn blank_row_clears_the_formula() {
+        // reported by Geoffrey N. Barnes: the blank first row of the 4Da list did nothing
+        let mut c = crate::vcl::control::Control::new("ListBoxEx4", "TListBoxEx");
+        c.items = vec!["     ".into(), "    _ScaleC4d".into()];
+        c.item_index = -1;
+        assert_eq!(clicked_formula(&c), None);
+        c.item_index = 0;
+        assert_eq!(clicked_formula(&c).as_deref(), Some(""));
+        c.item_index = 1;
+        assert_eq!(clicked_formula(&c).as_deref(), Some("_ScaleC4d"));
+    }
+
+    #[test]
     fn excluded_formulas() {
         let files: std::collections::HashSet<String> = ["commquat", "_flipxyc", "aboxmodkali"].iter().map(|s| s.to_string()).collect();
         assert!(excluded_formula("TrafasselQuat", &files));
@@ -1262,6 +1322,16 @@ mod tests {
         assert!(excluded_formula("_IFS-Tess", &files));
         assert!(!excluded_formula("_FlipXYc", &files));
         assert!(!excluded_formula("TrafasselQuat", &std::collections::HashSet::new()));
+    }
+
+    #[test]
+    fn map_options_are_recognised() {
+        for n in ["Map nr", "Map number", "map nr (1..)", "MapNr"] {
+            assert!(super::is_map_option(n), "{n}");
+        }
+        for n in ["Map channel (0..2)", "Map height", "Map scale", "Log2MapPower (0 to 7)"] {
+            assert!(!super::is_map_option(n), "{n}");
+        }
     }
 
     #[test]

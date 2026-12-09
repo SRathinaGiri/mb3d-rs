@@ -17,6 +17,7 @@
 //! one took the window with it): a bar shows the frames flown, Stop ends
 //! the flight there and adds what was flown.
 
+use crate::sync::Locked;
 use super::util::{pti, ptf};
 use super::{Mb3d, Ui};
 use crate::vcl::lang::{tr, trf};
@@ -188,10 +189,8 @@ fn add(app: &mut Mb3d, ui: &mut Ui) {
                 }
             };
             let r = crate::autopilot::fly_through(&sc, &fp, &progress, &|| cancel.load(Ordering::Relaxed));
-            *result.lock().unwrap() = Some(r);
-            if let Some(w) = waker {
-                w.wake();
-            }
+            *result.locked() = Some(r);
+            super::util::wake(&waker);
         });
         app.anim_tpl.flying = Some(fl);
         show_flying(app, ui);
@@ -225,7 +224,7 @@ fn show_flying(app: &Mb3d, ui: &mut Ui) {
 /// The flight's progress, and its keyframes added when it has ended.
 pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
     let Some(fl) = &app.anim_tpl.flying else { return };
-    let r = fl.result.lock().unwrap().take();
+    let r = fl.result.locked().take();
     let Some(r) = r else {
         show_flying(app, ui);
         return;
@@ -247,7 +246,7 @@ pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
             let flown = fl.frames;
             super::anim_form::add_template(app, ui, fl.keyframes, false, from_last);
             if let Some(w) = why {
-                app.message(ui, &trf("@MB:FlyThroughTheFlightEndedAfter", &[&flown, &asked, &w]));
+                app.notify(ui, &trf("@MB:FlyThroughTheFlightEndedAfter", &[&flown, &asked, &w]));
             }
         }
         Err(e) => ui.show_message(&trf("@MB:TheFlyThroughCannotStartHere", &[&e])),

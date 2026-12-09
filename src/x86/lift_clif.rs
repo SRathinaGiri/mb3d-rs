@@ -22,7 +22,7 @@
 //! fields chosen by an index, computed addresses, the map functions and
 //! integer division.
 
-use super::lift::Loc;
+use super::lift::{stack_init, Loc};
 use super::lift_emit::region;
 use super::*;
 use crate::custom::{IT_C1, STACK_TOP};
@@ -32,9 +32,8 @@ use cranelift_codegen::ir::{Block, FuncRef, InstBuilder, MemFlags, Type, Value};
 use cranelift_frontend::{FunctionBuilder, Variable};
 use std::collections::{BTreeSet, HashMap};
 
-const STACK_LOW: u32 = BASE + 0x4000;
 
-/// The Rust functions the compiled code calls: (name, address, number of
+/// The Rust functions the compiled code calls: (name, number of
 /// f64 arguments; `round_int` takes the machine first).
 pub const HELPERS: [(&str, usize); 11] = [
     ("mb3d_sin", 1),
@@ -404,20 +403,7 @@ impl Prog {
         }
         // the blocks, as in `emit_lifted_mode`
         let n = self.ops.len();
-        let mut start = vec![false; n + 1];
-        start[0] = true;
-        for (k, op) in self.ops.iter().enumerate() {
-            match op {
-                Op::Jcc { target, .. } | Op::Jmp(target) | Op::Call { target, .. } | Op::JccRot { target, .. } | Op::JmpRot { target, .. } | Op::CallRot { target, .. } => {
-                    start[*target as usize] = true;
-                    start[k + 1] = true;
-                }
-                Op::Ret(_) => start[k + 1] = true,
-                _ => {}
-            }
-        }
-        let mut keys: Vec<(usize, Vec<usize>)> = an.states.keys().filter(|(k, _)| start[*k]).cloned().collect();
-        keys.sort();
+        let (start, keys) = self.block_keys(&an);
         let blocks: HashMap<(usize, Vec<usize>), (usize, Block)> = keys.iter().enumerate().map(|(i, k)| (k.clone(), (i, b.create_block()))).collect();
         let ret = b.create_block();
         let entry = blocks.get(&(0, Vec::new()))?.1;
@@ -467,16 +453,6 @@ impl Prog {
 /// Offset of address `a` in the memory image (as `Machine::ui`).
 fn mem_off(a: u32) -> i32 {
     ((a.wrapping_sub(BASE) as usize) & (MEM_SIZE - 1)) as i32
-}
-
-/// The start value of stack cell `c` of a direct call (what the call
-/// pushes, 0 elsewhere); of a dIFS call: the return address only.
-fn stack_init(c: u32, difs: bool) -> u64 {
-    let x = IT_C1 - 32;
-    let call: &[(u32, u32)] = if difs { &[(STACK_TOP - 4, RETURN_SENTINEL)] } else { &[(STACK_TOP - 12, RETURN_SENTINEL), (STACK_TOP - 8, IT_C1), (STACK_TOP - 4, x + 24)] };
-    let half = |a: u32| call.iter().find(|(ca, _)| *ca == a).map_or(0, |(_, v)| *v) as u64;
-    let a = STACK_LOW + 8 * c;
-    half(a) | half(a + 4) << 32
 }
 
 fn mask32(size: u8) -> u32 {

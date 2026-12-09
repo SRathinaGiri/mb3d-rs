@@ -1,5 +1,6 @@
 //! Batch processing (BatchForm.pas) and big renders in tiles (Tiling.pas).
 
+use crate::sync::Locked;
 use crate::vcl::lang::{tr, trf};
 use super::eta::ItemsLeft;
 use super::util::{fts, left_str, pti, ptf, smooth_shown, Shown};
@@ -85,7 +86,7 @@ pub fn batch_next(app: &mut Mb3d, ui: &mut Ui) {
         if checks[i] {
             match app.load_params(ui, Path::new(&rows[i][0])) {
                 Ok(()) => break,
-                Err(e) => app.message(ui, &e),
+                Err(e) => app.notify(ui, &e),
             }
         }
     }
@@ -769,7 +770,7 @@ fn render_tile(app: &mut Mb3d, ui: &mut Ui) {
     app.tiling.cancel.store(false, Ordering::SeqCst);
     app.tiling.saved.store(0, Ordering::SeqCst);
     app.tiling.shown_saved = 0;
-    *app.tiling.status.lock().unwrap() = String::new();
+    *app.tiling.status.locked() = String::new();
     app.tiling.tile_start = Instant::now();
     let cancel = app.tiling.cancel.clone();
     super::main_form::disable_buttons(app, ui);
@@ -812,7 +813,8 @@ fn render_tile(app: &mut Mb3d, ui: &mut Ui) {
                         let (zw, zh, g) = crate::m3p::gbuffer_from_m3i(&data).ok_or_else(|| tr("@MB:TheTileHasNoImageBuffer"))?;
                         if d.save_zbuf {
                             let z: Vec<u16> = g.iter().map(|s| if s.is_background() { 0 } else { (65535 - (s.zpos() * 2).min(65535)) as u16 }).collect();
-                            let _ = std::fs::write(zbase.with_extension("png"), crate::png::encode_gray16(zw, zh, &z));
+                            let zp = zbase.with_extension("png");
+                    std::fs::write(&zp, crate::png::encode_gray16(zw, zh, &z)).map_err(|e| format!("{}: {e}", zp.display()))?;
                         }
                         if d.save_m3i {
                             let mut ts = sc.clone();
@@ -823,24 +825,18 @@ fn render_tile(app: &mut Mb3d, ui: &mut Ui) {
                         }
                     }
                     saved.fetch_add(1, Ordering::SeqCst);
-                    if let Some(w) = &waker {
-                        w.wake();
-                    }
+                    super::util::wake(&waker);
                     Ok(())
                 };
                 let report = |st: &str| {
-                    *status.lock().unwrap() = st.to_string();
-                    if let Some(w) = &waker {
-                        w.wake();
-                    }
+                    *status.locked() = st.to_string();
+                    super::util::wake(&waker);
                 };
                 crate::swarm::run_tiles_files(&dir, &full, d.cols as u32, d.rows as u32, Some(&subset), &opts, &report, None, &collect)?;
                 Ok(last)
             })();
-            *job.lock().unwrap() = Some(r);
-            if let Some(w) = waker {
-                w.wake();
-            }
+            *job.locked() = Some(r);
+            super::util::wake(&waker);
         });
         return;
     }
@@ -861,7 +857,8 @@ fn render_tile(app: &mut Mb3d, ui: &mut Ui) {
                 if d.save_zbuf {
                     let z: Vec<u16> = g.iter().map(|s| if s.is_background() { 0 } else { (65535 - (s.zpos() * 2).min(65535)) as u16 }).collect();
                     let (zw, zh) = (res.width, res.height);
-                    let _ = std::fs::write(zbase.with_extension("png"), crate::png::encode_gray16(zw, zh, &z));
+                    let zp = zbase.with_extension("png");
+                    std::fs::write(&zp, crate::png::encode_gray16(zw, zh, &z)).map_err(|e| format!("{}: {e}", zp.display()))?;
                 }
                 if d.save_m3i {
                     let mut ts = sc.clone();
@@ -873,10 +870,8 @@ fn render_tile(app: &mut Mb3d, ui: &mut Ui) {
             }
             Ok((x, y))
         })();
-        *job.lock().unwrap() = Some(r);
-        if let Some(w) = waker {
-            w.wake();
-        }
+        *job.locked() = Some(r);
+        super::util::wake(&waker);
     });
 }
 
@@ -899,7 +894,7 @@ pub fn tiling_idle(app: &mut Mb3d, ui: &mut Ui) {
         app.tiling.shown_saved = saved;
         scan_project(app, ui);
     }
-    let st = app.tiling.status.lock().unwrap().clone();
+    let st = app.tiling.status.locked().clone();
     if !st.is_empty() && !app.tiling.cancel.load(Ordering::SeqCst) {
         let text = if saved == 1 { trf("@MB:TileSaved", &[&saved, &st]) } else { trf("@MB:TilesSaved", &[&saved, &st]) };
         if ui.caption(MAIN, "Label6") != text {
@@ -920,7 +915,7 @@ pub fn tiling_idle(app: &mut Mb3d, ui: &mut Ui) {
             ui.set_caption(MAIN, "Label6", &text);
         }
     }
-    let Some(r) = app.tiling.job.lock().unwrap().take() else { return };
+    let Some(r) = app.tiling.job.locked().take() else { return };
     app.tiling.running = false;
     app.tiling.items.done(app.tiling.tile_start.elapsed().as_secs_f64());
     super::main_form::enable_buttons(app, ui);
@@ -929,7 +924,7 @@ pub fn tiling_idle(app: &mut Mb3d, ui: &mut Ui) {
     }
     match r {
         Ok((x, y)) => {
-            app.message(ui, &trf("@MB:TileXYSaved", &[&x, &y]));
+            app.notify(ui, &trf("@MB:TileXYSaved", &[&x, &y]));
             scan_project(app, ui);
             ui.fm(MAIN).set_caption(&app.title.clone());
             let auto = ui.checked(TF, "CheckBox4") || ui.checked(TF, "CheckBox6");
@@ -944,9 +939,9 @@ pub fn tiling_idle(app: &mut Mb3d, ui: &mut Ui) {
         Err(_) if app.tiling.cancel.load(Ordering::SeqCst) => {
             scan_project(app, ui);
             ui.fm(MAIN).set_caption(&app.title.clone());
-            app.message(ui, &tr("@MB:BigRenderStopped"));
+            app.notify(ui, &tr("@MB:BigRenderStopped"));
         }
-        Err(e) => app.message(ui, &trf("@MB:BigRender2", &[&e])),
+        Err(e) => app.notify(ui, &trf("@MB:BigRender2", &[&e])),
     }
 }
 

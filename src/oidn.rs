@@ -2,8 +2,9 @@
 //! the neural network noise filter for path traced pictures, here for the
 //! Monte Carlo renders.  The library is not built in: it is loaded when
 //! first needed, from the folder `oidn` next to the program (or the
-//! program's own folder), the folder named by `MB3D_OIDN`, or the
-//! system's libraries (e.g. Arch Linux's package `openimagedenoise`).
+//! program's own folder), the folder named by `MB3D_OIDN`, or (not on
+//! Windows) the system's libraries (e.g. Arch Linux's package
+//! `openimagedenoise`).
 //! Its own device libraries (the CPU's, and NVIDIA's, AMD's or Intel's
 //! cards when they are there) lie next to it; the library picks the
 //! fastest device itself.
@@ -77,8 +78,13 @@ fn candidates() -> Vec<std::path::PathBuf> {
             out.push(d.join(n));
         }
     }
-    for n in lib_names() {
-        out.push(std::path::PathBuf::from(n));
+    // the system's search for a bare name: not on Windows, whose search
+    // includes the current folder (the folder of an opened file), where a
+    // downloaded folder could hold a planted OpenImageDenoise.dll
+    if !cfg!(windows) {
+        for n in lib_names() {
+            out.push(std::path::PathBuf::from(n));
+        }
     }
     out
 }
@@ -246,14 +252,6 @@ pub fn denoise(inp: &Input) -> Result<Vec<f32>, String> {
             None => Ok(res),
         }
     }
-}
-
-/// [`denoise`] of a painted picture (RGB, 8 bit per channel).
-#[allow(dead_code)]
-pub fn denoise_rgb(rgb: &[u8], width: usize, height: usize) -> Result<Vec<u8>, String> {
-    let color: Vec<f32> = rgb.iter().map(|&v| v as f32 / 255.0).collect();
-    let out = denoise(&Input { width, height, color: &color, albedo: None, normal: None, srgb: true, hdr: false })?;
-    Ok(out.iter().map(|&v| (v.clamp(0.0, 1.0) * 255.0).round() as u8).collect())
 }
 
 /// The records of a Monte Carlo render with their colours denoised: the

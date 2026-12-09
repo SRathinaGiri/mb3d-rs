@@ -86,6 +86,35 @@ fn custom_formulas_render() {
 }
 
 #[test]
+fn menger_formulas_follow_julia_mode() {
+    // Julia mode adds the Julia constant after each Menger step (MB3D
+    // leaves them alone); reported by Geoffrey N. Barnes
+    mb3d::formulas::add_formula_dir(std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/formulas")));
+    let mut off = Scene::preset("MengerHyper").unwrap();
+    off.width = 64;
+    off.height = 48;
+    off.z_start = -4.0;
+    off.zoom = 0.5;
+    off.threads = 1;
+    let mut zero = off.clone();
+    zero.julia = true;
+    zero.julia_c = [0.0; 4];
+    let mut on = zero.clone();
+    on.julia_c = [0.4, 0.3, 0.2, 0.0];
+    assert!(CalcParams::new(&on).unwrap().slots.iter().all(|s| s.julia_add));
+    assert!(CalcParams::new(&off).unwrap().slots.iter().all(|s| !s.julia_add));
+    let r_off = mb3d::render(&off, &|_, _| {}).unwrap();
+    let r_zero = mb3d::render(&zero, &|_, _| {}).unwrap();
+    let r_on = mb3d::render(&on, &|_, _| {}).unwrap();
+    assert_eq!(r_off.rgb, r_zero.rgb, "a zero Julia constant adds nothing");
+    assert_ne!(r_off.rgb, r_on.rgb, "the Julia constant changes the Menger formula");
+    // other formulas are not flagged
+    let mut other = small("Integer Power");
+    other.julia = true;
+    assert!(CalcParams::new(&other).unwrap().slots.iter().all(|s| !s.julia_add));
+}
+
+#[test]
 fn shadows_darken_and_round_trip() {
     let s = small("Integer Power").apply("shadows = all\nshadow_soft_radius = 2").unwrap();
     let h = s.shadows.unwrap();
@@ -305,4 +334,88 @@ fn reflections_and_normals_on_zbuffer() {
     }
     assert!(cnt > 500);
     assert!(sum / cnt as f64 > 0.8, "mean cosine {}", sum / cnt as f64);
+}
+
+/// Both parts of a DE combination run through their compiled loops
+/// (`clif_jit::compile_hybrid` for each slot range, found by the range the
+/// iteration is switched to), with the distances and colour values of the
+/// formulas called one by one.
+#[cfg(jit)]
+#[test]
+fn both_parts_of_a_de_combination_use_their_compiled_loops() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/two_objects.m3s");
+    let (sc, _) = mb3d::animfile::load_scene(std::path::Path::new(path)).unwrap();
+    let plain = CalcParams::new(&sc).unwrap();
+    let part2 = plain.decomb.as_ref().expect("a DE combination").part2.clone();
+    let mut fused = plain.clone();
+    let mut m = plain.machine.clone().unwrap_or_else(|| mb3d::custom::build_machine(&[]));
+    m.jits.clear();
+    for (start, end, repeat) in [(0, plain.end_to, plain.repeat_from), (part2.start, part2.end, part2.repeat)] {
+        let h = mb3d::x86::clif_jit::compile_hybrid(&m, &plain.slots, start, end, repeat, false).unwrap_or_else(|| panic!("slots {start}..={end} did not compile"));
+        m.jits.push(std::sync::Arc::new(h));
+    }
+    assert_eq!(m.jits.len(), 2);
+    fused.machine = Some(m);
+    let mut plain = plain;
+    if let Some(mm) = plain.machine.as_mut() {
+        mm.jits.clear();
+    }
+    let (mut a, mut b) = (mb3d::calc::Marcher::new(&fused, 1), mb3d::calc::Marcher::new(&plain, 1));
+    let same = |x: f64, y: f64| x.to_bits() == y.to_bits() || (x.is_nan() && y.is_nan());
+    let (mut near_part2, mut deep) = (0, [0, 0]);
+    for i in 0..8000u64 {
+        // a grid over both objects (the box stands at x = 3.2, size 0.4)
+        let c = [(i % 20) as f64 * 0.25 - 1.3, ((i / 20) % 20) as f64 * 0.14 - 1.3, (i / 400) as f64 * 0.14 - 1.3];
+        let (da, db) = (a.de_at_point(c, true), b.de_at_point(c, true));
+        assert!(same(da, db), "at {c:?}: {da} {db}");
+        let (x, y) = (&a.it, &b.it);
+        assert!(x.it_result == y.it_result && same(x.otrap, y.otrap) && same(x.smooth_it as f64, y.smooth_it as f64), "at {c:?}: colour values differ");
+        if c[0] > 2.5 {
+            near_part2 += 1;
+        }
+        // both loops iterated deep into their object
+        if x.it_result >= 10 {
+            deep[(c[0] > 2.5) as usize] += 1;
+        }
+    }
+    assert!(near_part2 > 1000 && deep[0] > 100 && deep[1] > 100, "{near_part2} {deep:?}");
+}
+
+/// The Droste effect changes the picture, leaves the G-buffer alone, is
+/// the same from any number of threads, and `off` is the picture without
+/// the key byte for byte; a tile (a part of the picture) gets none.
+#[test]
+fn droste_effect_on_the_whole_picture_only() {
+    let mut a = small("Integer Power");
+    a.width = 120;
+    a.height = 90;
+    let plain = mb3d::render(&a, &|_, _| {}).unwrap();
+    let mut b = a.clone();
+    b.droste = Some(mb3d::droste::Droste::default());
+    let on = mb3d::render(&b, &|_, _| {}).unwrap();
+    assert_eq!(plain.gbuffer, on.gbuffer);
+    assert_ne!(plain.rgb, on.rgb);
+    let mut c = b.clone();
+    c.threads = 3;
+    let on3 = mb3d::render(&c, &|_, _| {}).unwrap();
+    assert_eq!(on.rgb, on3.rgb);
+    let off = b.clone().apply("droste = off").unwrap();
+    assert_eq!(mb3d::render(&off, &|_, _| {}).unwrap().rgb, plain.rgb);
+    // a part of the picture: the effect needs the whole one
+    let mut t = b.clone();
+    t.calc_rect = Some([0, 0, 60, 90]);
+    let mut tp = a.clone();
+    tp.calc_rect = Some([0, 0, 60, 90]);
+    assert_eq!(mb3d::render(&t, &|_, _| {}).unwrap().rgb, mb3d::render(&tp, &|_, _| {}).unwrap().rgb);
+    // the picture before the effect comes with it
+    let p = mb3d::calc::CalcParams::new(&b).unwrap();
+    // (painted in floating point as the finishing is, so it can differ
+    // from the 8 bit painting by rounding)
+    let (rgb, before) = mb3d::render::paint_plain(&b, &p, &on.gbuffer);
+    assert_eq!(rgb, on.rgb);
+    let before = before.unwrap();
+    assert_eq!(before.len(), plain.rgb.len());
+    let worst = before.iter().zip(&plain.rgb).map(|(x, y)| (*x as i32 - *y as i32).abs()).max().unwrap();
+    assert!(worst <= 2, "{worst}");
+    assert_eq!(mb3d::render::paint_plain(&a, &p, &on.gbuffer).1, None);
 }

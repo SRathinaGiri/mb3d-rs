@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<!-- The picture panel of `mb3d mcp` (MCP Apps, ui://mb3d/picture.html): the
+     assistant's app (Claude's desktop app, claude.ai) shows it in the chat
+     under a call of render, variations, preview_folder or navigator and
+     hands it the call's result.  It shows the pictures; with the result's
+     `_meta.mb3d` it adds what fits the result: sliders and tap-to-fly for a
+     picture (the `adjust` tool), a grid to pick from for variations
+     (`thumbnail`, `variations`, `render`), direction buttons for the
+     program's Navigator (`navigator`).  It takes the app's own colours and
+     fonts (hostContext.styles).  No network: everything goes through the
+     app to mb3d; all text is set as text, never as HTML. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    color-scheme: light dark;
+    --fg: var(--color-text-primary, #1f1e1b);
+    --fg2: var(--color-text-secondary, #6b675e);
+    --bg2: var(--color-background-secondary, #f0eee8);
+    --line: var(--color-border-primary, rgba(0,0,0,0.14));
+    --accent: var(--color-text-info, #2f6fde);
+    --bg: var(--color-background-primary, #ffffff);
+    --radius: var(--border-radius-md, 8px);
+    --font: var(--font-sans, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
+  }
+  :root[data-theme="dark"] {
+    --fg: var(--color-text-primary, #ecebe7);
+    --fg2: var(--color-text-secondary, #a6a299);
+    --bg2: var(--color-background-secondary, #2a2927);
+    --line: var(--color-border-primary, rgba(255,255,255,0.16));
+    --accent: var(--color-text-info, #7aa7ff);
+    --bg: var(--color-background-primary, #262624);
+  }
+  /* (an app that gives no theme: the system's) */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      --fg: var(--color-text-primary, #ecebe7);
+      --fg2: var(--color-text-secondary, #a6a299);
+      --bg2: var(--color-background-secondary, #2a2927);
+      --line: var(--color-border-primary, rgba(255,255,255,0.16));
+      --accent: var(--color-text-info, #7aa7ff);
+      --bg: var(--color-background-primary, #262624);
+    }
+  }
+  html, body { margin: 0; padding: 0; background: transparent; }
+  body { font: 13px/1.4 var(--font); color: var(--fg); }
+  #pictures { display: flex; flex-wrap: wrap; gap: 8px; }
+  #pictures img { display: block; max-width: 100%; height: auto; border-radius: var(--radius); }
+  /* (one width for every picture, so that the controls under it stay put) */
+  .stage { position: relative; display: block; width: 100%; max-width: 640px; }
+  .stage img { display: block; width: 100%; height: auto; border-radius: var(--radius); }
+  .stage.tap img { cursor: crosshair; }
+  .busy { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+          background: rgba(0,0,0,0.35); color: #fff; border-radius: var(--radius); font-weight: 600; }
+  .stage.working .busy { display: flex; }
+  .ring { position: absolute; width: 30px; height: 30px; margin: -17px 0 0 -17px; border-radius: 50%;
+          border: 2px solid #fff; box-shadow: 0 0 0 2px rgba(0,0,0,0.45); pointer-events: none; display: none; }
+  .sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px 20px; margin-top: 10px; }
+  .sliders label { display: flex; flex-direction: column; gap: 2px; color: var(--fg2); }
+  .sliders .row { display: flex; justify-content: space-between; }
+  .sliders .row span:last-child { color: var(--fg); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; margin: 0; accent-color: var(--accent); }
+  .buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  button { font: inherit; color: var(--fg); background: var(--bg2); border: 1px solid var(--line);
+           border-radius: var(--radius); padding: 6px 12px; min-height: 32px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--fg2); }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+  .grid button { position: relative; padding: 0; border: 2px solid transparent; background: var(--bg2); aspect-ratio: 16 / 10; overflow: hidden; }
+  .grid button.chosen { border-color: var(--accent); }
+  .grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .grid .n { position: absolute; left: 4px; top: 4px; font-size: 11px; font-weight: 600; color: #fff;
+             background: rgba(0,0,0,0.55); border-radius: 4px; padding: 0 5px; }
+  .pad { display: grid; grid-template-columns: repeat(3, 40px); gap: 4px; }
+  .pad button { padding: 0; min-height: 36px; }
+  .navrow { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; margin-top: 10px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
+  .tabs button { padding: 4px 10px; min-height: 28px; }
+  .tabs button.on { border-color: var(--accent); color: var(--accent); }
+  .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; margin-top: 8px; }
+  .fields label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--fg2); min-height: 26px; }
+  .fields input[type=number], .fields input[type=text], .fields select {
+    width: 120px; box-sizing: border-box; font: inherit; color: var(--fg); background: var(--bg2);
+    border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
+  .fields input[type=color] { width: 48px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
+  .fields input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
+  .fields h4 { grid-column: 1 / -1; margin: 8px 0 0; font-size: 12px; color: var(--fg); display: flex; align-items: center; gap: 8px; }
+  .fields .hint { grid-column: 1 / -1; color: var(--fg2); font-size: 12px; }
+  /* the picture panel keeps its picture in sight (issue 40): a fixed
+     height, the picture on top and the controls scrolling under it; wide
+     (full screen) the picture beside the controls, in smaller type */
+  #panel.pic { display: flex; flex-direction: column; height: 600px; border: 1px solid var(--line);
+               border-radius: var(--radius); overflow: hidden; }
+  #panel.pic .top { flex: none; display: flex; justify-content: center; padding: 6px; background: var(--bg2); }
+  #panel.pic .top .stage { width: auto; max-width: 100%; }
+  #panel.pic .top .stage img { width: auto; max-width: 100%; max-height: 290px; }
+  #panel.pic .rest { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 10px; }
+  #panel.pic .tabs { position: sticky; top: 0; z-index: 1; background: var(--bg); margin-top: 6px; padding: 6px 0; }
+  :root[data-mode="fullscreen"] #panel.pic { height: calc(100vh - 40px); }
+  @media (min-width: 900px) {
+    #panel.pic { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr);
+                 grid-template-rows: auto minmax(0, 1fr); column-gap: 12px; font-size: 12px; }
+    #panel.pic .rest { display: contents; }
+    #panel.pic .top { grid-column: 1; grid-row: 1; }
+    /* (grows past its own size to fill the column: --ar is its aspect) */
+    #panel.pic .top .stage img { max-height: none; width: min(100%, calc(var(--ar, 1.33) * 430px)); }
+    :root[data-mode="fullscreen"] #panel.pic .top .stage img { width: min(100%, calc(var(--ar, 1.33) * (100vh - 220px))); }
+    #panel.pic .top .stage { width: 100%; max-width: none; display: flex; justify-content: center; }
+    #panel.pic .side { grid-column: 1; grid-row: 2; overflow-y: auto; padding: 0 0 10px 10px; }
+    #panel.pic .side .sliders { gap: 4px 14px; }
+    #panel.pic .ctl { grid-column: 2; grid-row: 1 / 3; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 10px 0; }
+    #panel.pic .tabs { margin-top: 0; }
+    #panel.pic .tabs button { padding: 2px 7px; min-height: 24px; }
+    #panel.pic .fields { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    #panel.pic .fields label { min-height: 22px; }
+    #panel.pic .fields input[type=number], #panel.pic .fields input[type=text], #panel.pic .fields select { width: 110px; }
+    #panel.pic button { min-height: 28px; padding: 4px 10px; }
+  }
+  #note { color: var(--fg2); margin-top: 8px; min-height: 1em; }
+  #wait { padding: 8px 2px; color: var(--fg2); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="wait">Waiting for the picture…</div>
+<div id="pictures"></div>
+<div id="panel" hidden></div>
+<div id="note"></div>
+<script>
+(function () {
+  "use strict";
+  var next = 1, pending = {}, args = {}, canCall = true;
+  var state = null;      // picture: {file, controls, base}; variations: {members, chosen}
+  var history = [];      // picture: earlier {file, controls, data, mime}
+
+  // ---- talking to the app ------------------------------------------------
+  function send(m) { window.parent.postMessage(m, "*"); }
+  function request(method, params) {
+    var id = next++;
+    return new Promise(function (ok, fail) {
+      pending[id] = { ok: ok, fail: fail };
+      send({ jsonrpc: "2.0", id: id, method: method, params: params });
+    });
+  }
+  function notify(method, params) { send({ jsonrpc: "2.0", method: method, params: params }); }
+  function size() {
+    var r = document.body.getBoundingClientRect();
+    notify("ui/notifications/size-changed", { width: Math.ceil(r.width), height: Math.ceil(r.height) });
+  }
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    for (var k in (attrs || {})) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function note(t) { document.getElementById("note").textContent = t || ""; size(); }
+  // a tool of mb3d, through the app
+  function tool(name, a) {
+    return request("tools/call", { name: name, arguments: a }).then(function (r) {
+      if (r && r.isError) {
+        var t = (r.content || []).filter(function (c) { return c.type === "text"; }).map(function (c) { return c.text; }).join(" ");
+        throw new Error(t || "mb3d could not do it");
+      }
+      return r;
+    });
+  }
+  // the assistant hears what was done in the panel
+  function tell(text) {
+    request("ui/update-model-context", { content: [{ type: "text", text: text }] }).catch(function () {});
+  }
+  // a message in the chat, as the user's
+  function ask(text) {
+    return request("ui/message", { role: "user", content: { type: "text", text: text } })
+      .catch(function () { return request("ui/message", { role: "user", content: [{ type: "text", text: text }] }); })
+      .catch(function () { note("Ask Claude: " + text); });
+  }
+  function failed(e) {
+    var m = (e && (e.message || e.error && e.error.message)) || String(e);
+    if (/not.*(allow|support)|method|unknown/i.test(m)) { canCall = false; }
+    note(m);
+  }
+  function images(result) {
+    return ((result && result.content) || []).filter(function (c) { return c && c.type === "image" && typeof c.data === "string"; });
+  }
+  function src(c) { return "data:" + (c.mimeType || "image/png") + ";base64," + c.data; }
+  function meta(result) {
+    var m = result && ((result._meta && result._meta.mb3d) || (result.structuredContent && result.structuredContent.mb3d));
+    return m || guess(result);
+  }
+  function texts(result) {
+    return ((result && result.content) || []).filter(function (c) { return c && c.type === "text"; }).map(function (c) { return c.text; }).join("\n");
+  }
+  // an app that passes no _meta: what the result is, from the call's
+  // arguments and the answer's text (the same the assistant reads)
+  function guess(result) {
+    if (!result || result.isError) return null;
+    var t = texts(result);
+    // (any line: a note can come first, e.g. about the open window)
+    if (/^15 variations/m.test(t)) {
+      var members = [];
+      t.split("\n").forEach(function (l) {
+        var m = /^\s*(\d+)\. (.+?\.m3p) \u2014 /.exec(l);
+        if (m) members.push({ n: +m[1], file: m[2] });
+      });
+      return members.length ? { kind: "variations", source: args.file, members: members } : null;
+    }
+    if (/^Rendered /m.test(t) && args.file) return { kind: "picture", file: args.file, controls: null };
+    if (/^Put into the program's window/m.test(t)) return { kind: "picture", file: "window", controls: null };
+    if (/^The (Mandelbulb3D|program's) window (is |does )|^Put into the fields/m.test(t)) return { kind: "status" };
+    if (/^(Navigator:|Moved |Turned |The Navigator|The main window|Opened )/m.test(t)) return { kind: "navigator" };
+    return null;
+  }
+  function base(path) { return String(path || "").split(/[\\/]/).pop(); }
+
+  // ---- what the result shows ---------------------------------------------
+  function show(result) {
+    var m = meta(result), pics = images(result);
+    // (which answer this panel shows: mb3d tells by it whether a newer
+    // linked picture exists)
+    if (m && m.kind === "picture") m.born = texts(result).slice(0, 4000);
+    document.getElementById("wait").hidden = pics.length > 0 || (m && (m.kind === "variations" || m.kind === "status"));
+    document.getElementById("wait").textContent = result && result.isError ? "No picture: the call failed." : "No picture in this answer.";
+    if (m && m.kind === "picture" && pics.length) return showPicture(pics[0], m);
+    if (m && m.kind === "variations") return showVariations(m);
+    if (m && m.kind === "navigator" && pics.length) return showNavigator(pics[0]);
+    var box = document.getElementById("pictures");
+    box.textContent = "";
+    pics.forEach(function (c) { var i = el("img", { alt: "mb3d picture" }); i.onload = size; i.src = src(c); box.appendChild(i); });
+    document.getElementById("panel").hidden = true;
+    document.getElementById("panel").className = "";
+    size();
+  }
+
+  // a picture with sliders, tap to fly, undo
+  var SL = [
+    { key: "finish_exposure", label: "Light", min: -2, max: 2, step: 0.1, fmt: function (v) { return (v > 0 ? "+" : "") + v.toFixed(1) + " stops"; } },
+    { key: "finish_warmth", label: "Warmth", min: -1, max: 1, step: 0.05, fmt: function (v) { return v === 0 ? "neutral" : (v > 0 ? "warmer " : "cooler ") + Math.abs(v).toFixed(2); } },
+    { key: "depth_fog", label: "Haze", min: 0, max: 120, step: 1, fmt: function (v) { return String(Math.round(v)); } },
+    { key: "zoom", label: "Zoom", min: -1, max: 2, step: 0.05, log: true, fmt: function (v) { return Math.pow(2, v).toFixed(2) + "×"; } }
+  ];
+  function showPicture(img, m) {
+    if (!m.controls || !m.scene) {
+      m.controls = m.controls || {};
+      tool("describe_scene", { file: m.file }).then(function (r) {
+        var t = texts(r);
+        SL.forEach(function (d) {
+          var x = new RegExp("^" + d.key + " = ([-0-9.eE+]+)", "m").exec(t);
+          state.controls[d.key] = x ? +x[1] : 0;
+        });
+        state.zoom0 = state.controls.zoom || 1;
+        var i = t.indexOf("# mb3d scene");
+        if (i >= 0) state.scene = t.slice(i);
+        var rot = /^view angles: rotation = ([-0-9., ]+?) \(/m.exec(t);
+        if (rot) state.rotation = rot[1].split(",").map(function (x) { return +x; });
+        syncSliders();
+        fillTab();
+      }).catch(function () {});
+    }
+    var c = m.controls || {};
+    var linked = !!m.linked || m.file === "window" || /[\\/]Remote[\\/]window\.m3p$/.test(String(m.file || ""));
+    state = { kind: "picture", file: linked ? "window" : m.file, controls: c, zoom0: c.zoom || 1, img: img, linked: linked, print: m.fingerprint || null, born: m.born || "",
+              scene: m.scene || "", rotation: m.rotation || null };
+    history = [];
+    document.getElementById("pictures").textContent = "";
+    var panel = document.getElementById("panel");
+    panel.textContent = "";
+    panel.hidden = false;
+    panel.className = "pic";
+    var stage = el("div", { "class": "stage tap" });
+    var pic = el("img", { alt: "The picture; tap a place to fly there" });
+    pic.id = "pic";
+    pic.onload = function () {
+      if (pic.naturalHeight) panel.style.setProperty("--ar", String(pic.naturalWidth / pic.naturalHeight));
+      size();
+    };
+    pic.src = src(img);
+    var ring = el("div", { "class": "ring" });
+    stage.appendChild(pic); stage.appendChild(ring); stage.appendChild(el("div", { "class": "busy" }, "Rendering…"));
+    pic.addEventListener("click", function (e) {
+      if (!canCall || stage.classList.contains("working")) return;
+      var r = pic.getBoundingClientRect();
+      var fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+      // (the ring sits in the stage, which can be wider than the picture)
+      var sr = stage.getBoundingClientRect();
+      ring.style.left = (e.clientX - sr.left) + "px"; ring.style.top = (e.clientY - sr.top) + "px"; ring.style.display = "block";
+      apply({ fly_x: fx, fly_y: fy }, "flew towards the tapped point");
+    });
+    var top = el("div", { "class": "top" }), rest = el("div", { "class": "rest" });
+    var side = el("div", { "class": "side" }), ctl = el("div", { "class": "ctl" });
+    top.appendChild(stage);
+    rest.appendChild(side); rest.appendChild(ctl);
+    panel.appendChild(top); panel.appendChild(rest);
+    var sliders = el("div", { "class": "sliders" });
+    SL.forEach(function (d) {
+      var v = d.log ? 0 : (c[d.key] || 0);
+      var lab = el("label");
+      var row = el("span", { "class": "row" });
+      var val = el("span", {}, d.fmt(v));
+      row.appendChild(el("span", {}, d.label)); row.appendChild(val);
+      var inp = el("input", { type: "range", min: d.min, max: d.max, step: d.step, value: v, "aria-label": d.label });
+      inp.dataset.key = d.key;
+      inp.addEventListener("input", function () { val.textContent = d.fmt(+inp.value); });
+      inp.addEventListener("change", function () {
+        var o = {};
+        o[d.key] = d.log ? state.zoom0 * Math.pow(2, +inp.value) : +inp.value;
+        apply(o, "set " + d.label.toLowerCase() + " to " + d.fmt(+inp.value));
+      });
+      lab.appendChild(row); lab.appendChild(inp);
+      sliders.appendChild(lab);
+    });
+    side.appendChild(sliders);
+    ctl.appendChild(settingTabs());
+    var bar = el("div", { "class": "buttons" });
+    var undo = el("button", { type: "button" }, "Undo"); undo.id = "undo"; undo.disabled = true;
+    undo.onclick = function () {
+      if (state.linked) {
+        // linked: the program's fields go back too, but only what this
+        // step changed (what was changed in the program since then stays)
+        var h0 = history.pop(); if (!h0) return;
+        undo.disabled = history.length === 0;
+        if (h0.scene && h0.after) return apply({ undo_from: h0.after, undo_to: h0.scene }, "went back", true);
+        return apply({ scene: h0.scene }, "went back", true);
+      }
+      var h = history.pop(); if (!h) return;
+      state.file = h.file; state.controls = h.controls; state.img = h.img; state.scene = h.scene; state.rotation = h.rotation; fillTab();
+      pic.src = src(h.img); ring.style.display = "none"; syncSliders(); undo.disabled = history.length === 0;
+      tell("In the mb3d panel the user went back to " + h.file + ".");
+    };
+    var full = el("button", { type: "button" }, "Render full size");
+    full.onclick = function () { ask("Render " + state.file + " at its full size."); };
+    var vars = el("button", { type: "button" }, "Variations");
+    vars.onclick = function () { run(tool("variations", { file: state.file }), "Breeding 15 variations…"); };
+    var open = el("button", { type: "button" }, "Open in Mandelbulb3D");
+    open.onclick = function () { openInProgram(state.file); };
+    // (linked, the picture already is the program's)
+    [undo, full, vars].concat(state.linked ? [] : [open]).forEach(function (b) { bar.appendChild(b); });
+    var big = el("button", { type: "button" }); big.id = "big";
+    big.onclick = function () {
+      var to = host.displayMode === "fullscreen" ? "inline" : "fullscreen";
+      request("ui/request-display-mode", { mode: to }).then(function (r) {
+        mode(r && r.mode ? { displayMode: r.mode } : null);
+      }).catch(failed);
+    };
+    bar.appendChild(big);
+    side.appendChild(bar);
+    mode();
+    note(!canCall ? "" : state.linked ? LINKED
+      : "Tap the picture to fly there; the sliders change the scene (a copy: your file stays as it is).");
+    if (state.linked) watch();
+  }
+
+  // linked with the open program: its scene's fingerprint looked at about
+  // once a second; when the user changed something there, the sliders and
+  // the picture follow
+  var watching = null, looking = false, away = false;
+  function watch() {
+    if (watching) return;
+    watching = setInterval(function () {
+      if (!state || state.kind !== "picture" || !state.linked || state.older) { clearInterval(watching); watching = null; return; }
+      if (!canCall || looking || document.hidden) return;
+      var stage = document.querySelector(".stage");
+      if (stage && stage.classList.contains("working")) return;
+      looking = true;
+      tool("window_state", { panel: state.born || "" }).then(function (r) {
+        var lines = texts(r).trim().split("\n"), print = lines[0].trim();
+        if (lines.indexOf("newest = false") >= 0) {
+          // a newer picture in the chat is the linked one now
+          state.older = true;
+          note(OLDER);
+          return;
+        }
+        if (away) { away = false; note(LINKED); }
+        if (!print || print === state.print) return;
+        if (state.print === null) { state.print = print; return; }
+        return refresh();
+      }).catch(function (e) {
+        // closed, or busy: looked at again, the link stays
+        var m = (e && e.message) || "";
+        away = true;
+        note(/does not take/i.test(m) ? "Mandelbulb3D does not take changes from here (AiWindowControl=0)."
+          : "Mandelbulb3D is not open: linked again when it is started.");
+      }).then(function () { looking = false; });
+    }, 1200);
+  }
+  // the program's scene as it is now: sliders and picture
+  function refresh() {
+    var stage = document.querySelector(".stage");
+    stage.classList.add("working");
+    return tool("adjust", { file: "window" }).then(function (r) {
+      var m = meta(r), p = images(r)[0];
+      if (!m || !p) return;
+      state.controls = m.controls || state.controls; state.img = p; state.print = m.fingerprint || state.print;
+      if (m.scene) { state.scene = m.scene; state.rotation = m.rotation || state.rotation; fillTab(); }
+      document.getElementById("pic").src = src(p);
+      syncSliders();
+    }).catch(function () {}).then(function () { stage.classList.remove("working"); size(); });
+  }
+  var OLDER = "A newer picture below follows Mandelbulb3D now; changes made here still go into the program.";
+  var LINKED = "Linked with Mandelbulb3D: the sliders change its fields at once, and changes made there show here.";
+  function syncSliders() {
+    SL.forEach(function (d) {
+      var inp = document.querySelector('input[data-key="' + d.key + '"]'); if (!inp) return;
+      var v = d.log ? Math.log2((state.controls.zoom || state.zoom0) / state.zoom0) : (state.controls[d.key] || 0);
+      inp.value = v; inp.previousSibling.lastChild.textContent = d.fmt(+inp.value);
+    });
+  }
+  function apply(change, what, back) {
+    var stage = document.querySelector(".stage");
+    var a = { file: state.file };
+    // (linked: only what changed, so that the program's other values, the
+    // user's, stay as they are)
+    if (!state.linked) SL.forEach(function (d) { if (state.controls[d.key] !== undefined) a[d.key] = state.controls[d.key]; });
+    for (var k in change) a[k] = change[k];
+    stage.classList.add("working");
+    tool("adjust", a).then(function (r) {
+      var m = meta(r), p = images(r)[0];
+      if (!m || !p) throw new Error("no picture came back");
+      if (!back) history.push({ file: state.file, controls: state.controls, img: state.img, scene: state.scene, rotation: state.rotation, after: m.scene || "" });
+      document.getElementById("undo").disabled = history.length === 0;
+      state.file = state.linked ? "window" : m.file; state.controls = m.controls || state.controls; state.img = p;
+      if (m.fingerprint) state.print = m.fingerprint;
+      if (m.scene) { state.scene = m.scene; state.rotation = m.rotation || state.rotation; fillTab(); }
+      document.getElementById("pic").src = src(p);
+      syncSliders();
+      // (linked: the line saying so stays)
+      note(state.older ? OLDER : state.linked ? LINKED : "");
+      tell("In the mb3d panel the user " + what + (state.linked ? "; it is in the Mandelbulb3D window's fields now, not calculated there yet" : "") + "; the scene is now " + m.file + " (" +
+        SL.map(function (d) { return d.key + " = " + (state.controls[d.key]); }).join(", ") + ").");
+    }).catch(failed).then(function () { stage.classList.remove("working"); size(); pump(); });
+  }
+  // ---- the program's settings, in tabs named after its windows ----------
+  // [key, label, type, extra]: num / int (extra: [min, max, step]), bool,
+  // color, choice (extra: [[value, label], ...]), text (extra: a hint)
+  var TABS = [
+    ["Calculation", [
+      ["iterations", "Max. iterations", "int", [1, 100000, 1]], ["min_iterations", "Min. iterations", "int", [0, 100000, 1]],
+      ["rstop", "R bailout", "num", [0, 1e6, 1]], ["de_stop", "DE stop", "num", [0.001, 1000, 0.1]],
+      ["raystep", "Raystep multiplier", "num", [0.001, 1, 0.05]], ["raystep_limiter", "Stepwidth limiter", "num", [0, 10, 0.1]],
+      ["bin_search", "Binary search steps", "int", [0, 255, 1]], ["smooth_normals", "Smooth normals", "int", [0, 8, 1]],
+      ["vary_de_stop", "Vary DE stop on FOV", "bool"], ["normals_on_de", "Normals on DE", "bool"],
+      ["first_step_random", "First step random", "bool"], ["step_sub_de_stop", "Raystep sub DE stop", "bool"],
+      ["disable_analytic_de", "Disable analytical DE", "bool"], ["repeat_from", "Repeat from formula", "int", [0, 5, 1]],
+      ["normals_on_zbuf", "Normals on Z-buffer", "bool"],
+      ["inside", "Inside rendering", "choice", [["off", "outside"], ["on", "inside"], ["both", "in and outside"]]],
+      ["de_combination", "Two objects (DE comb.)", "choice", [["off", "off"], ["min", "union"], ["max", "intersection"], ["max_inverted", "max inverted"], ["smooth_linear", "smooth linear"], ["smooth", "smooth"], ["mix", "mix"]]],
+      ["decomb_end1", "Part 1 ends at formula", "int", [1, 6, 1]], ["decomb_start2", "Part 2 starts at", "int", [1, 6, 1]],
+      ["decomb_end2", "Part 2 ends at", "int", [1, 6, 1]], ["decomb_repeat2", "Part 2 repeats from", "int", [1, 6, 1]],
+      ["decomb_iterations2", "Part 2 iterations", "int", [1, 100000, 1]], ["decomb_smooth", "Combination smoothness", "num", [0, 100, 0.01]],
+      ["decomb_mix_pow", "Mix power", "num", [0, 100, 0.1]],
+      ["part2_position", "Part 2 position", "text", "x, y, z"], ["part2_rotation", "Part 2 rotation (°)", "text", "x, y, z"],
+      ["part2_scale", "Part 2 scale", "num", [1e-6, 1e6, 0.1]],
+      ["interpolation", "Interpolate hybrid", "text", "off or two weights"],
+      ["threads", "Threads (0 = all)", "int", [0, 1024, 1]]
+    ]],
+    ["Camera", [
+      ["zoom", "Zoom", "num", [1e-9, 1e12, 0.1]], ["fov", "Field of view (°)", "num", [1, 179, 1]],
+      ["optic", "Lens", "choice", [["0", "common"], ["1", "planar"], ["2", "panorama"], ["3", "fisheye"]]],
+      ["rotation", "Rotation (°)", "text", "x, y, z"], ["mid", "Middle", "text", "x, y, z"],
+      ["width", "Width", "int", [16, 32768, 1]], ["height", "Height", "int", [16, 32768, 1]],
+      ["julia", "Julia", "bool"], ["julia_c", "Julia values", "text", "x, y, z, w"],
+      ["rotation_4d", "4D rotation (°)", "text", "xw, yw, zw"],
+      ["cut_x", "Cut at X", "text", "off or a position"], ["cut_y", "Cut at Y", "text", "off or a position"], ["cut_z", "Cut at Z", "text", "off or a position"],
+      ["slice_2d", "2D slice", "choice", [["off", "off"], ["start", "at start"], ["mid", "in the middle"], ["end", "at end"]]],
+      ["stereo", "Stereo", "choice", [["off", "off"], ["left", "left"], ["right", "right"], ["very_left", "very left"]]],
+      ["stereo_screen", "Stereo screen", "text", "width, distance, min. distance (m)"],
+      ["z_start", "Z start", "num", [undefined, undefined, "any"]], ["z_end", "Z end", "num", [undefined, undefined, "any"]]
+    ]],
+    ["Formulas", "formula"],
+    ["Lighting", [
+      ["diffuse", "Diffuse", "num", [0, 255, 1]], ["specular", "Specular", "num", [0, 255, 1]],
+      ["ambient", "Ambient", "num", [0, 255, 1]], ["ambient_shadow", "Ambient shadow", "num", [0, 255, 1]],
+      ["ambient_top", "Ambient from above", "color"], ["ambient_bottom", "Ambient from below", "color"],
+      ["gamma", "Gamma", "num", [0, 255, 1]], ["roughness", "Roughness", "num", [0, 255, 1]],
+      ["depth_fog", "Depth fog", "num", [0, 255, 1]], ["far_fog", "Far depth fog", "bool"],
+      ["depth_color", "Fog / background", "color"], ["depth_color2", "Fog / background 2", "color"],
+      ["dyn_fog", "Dynamic fog (53 = off)", "num", [0, 255, 1]], ["fog_offset", "Fog offset", "num", [0, 255, 1]],
+      ["dynfog_color", "Dynamic fog colour", "color"], ["dynfog_color2", "Dynamic fog colour 2", "color"],
+      ["diffuse_shadowing", "Diffuse shadow", "num", [0, 1, 0.05]],
+      ["indirect_light", "Indirect light", "num", [0, 255, 1]], ["fog_far_offset", "Far fog offset", "num", [0, 255, 1]],
+      ["dfog_on_it", "Dynamic fog on iteration", "int", [0, 65535, 1]],
+      ["vol_light", "Volumetric light", "text", "off or light 1-6"], ["vol_light_map_size", "Vol. light map size", "int", [1, 100000, 1]],
+      ["background_direct", "Background image seen directly", "bool"], ["background_brightness", "Background brightness", "int", [0, 255, 1]],
+      ["background_add_light", "Background adds light", "bool"], ["background_smooth", "Background smooth", "bool"],
+      ["background_rotation", "Background rotation", "text", "x, y, z (0-255)"]
+    ], "light"],
+    ["Coloring", [
+      ["color_start", "Colour start", "num", [0, 255, 1]], ["color_end", "Colour end", "num", [0, 255, 1]],
+      ["color_cycling", "Colour cycling", "bool"], ["color_mul", "Colour multiplier", "num", [0, 100, 0.1]],
+      ["color_option", "Colour option", "int", [0, 10, 1]], ["color_var_z", "Colour var. on Z", "num", [-255, 255, 1]],
+      ["color_on_otrap", "Colour on orbit trap", "bool"],
+      ["interior_start", "Interior start", "num", [0, 255, 1]], ["interior_end", "Interior end", "num", [0, 255, 1]],
+      ["color_on_iteration", "Colour on iteration", "int", [-1, 1000, 1]]
+    ], "palette"],
+    ["Postprocess", [
+      ["shadows", "Hard shadows", "text", "off, all or 1,3"], ["shadow_soft", "Soft shadows", "bool"],
+      ["ao", "Ambient occlusion", "choice", [["off", "off"], ["ssao24", "SSAO 24 bit"], ["ssao15", "SSAO 15 bit"], ["deao", "DEAO"]]],
+      ["ao_threshold", "AO threshold", "num", [0, 100, 0.5]], ["ao_random", "AO random", "int", [0, 255, 1]], ["ao_border", "AO border", "num", [0, 100, 1]],
+      ["deao_quality", "DEAO quality", "int", [1, 100, 1]], ["deao_dither", "DEAO dither", "num", [0, 1, 0.05]],
+      ["deao_max_len", "DEAO max. length", "num", [0, 100, 0.1]], ["deao_random", "DEAO random", "bool"],
+      ["shadow_soft_radius", "Soft shadow radius", "num", [0, 100, 0.1]], ["shadow_max_len", "Shadow max. length", "num", [0, 1e6, 1]],
+      ["dof", "Depth of field", "choice", [["off", "off"], ["sorted", "sorted"]]],
+      ["dof_focus", "DOF focus", "num", [0, 1, 0.01]], ["dof_focus2", "DOF focus 2", "num", [0, 1, 0.01]],
+      ["dof_aperture", "DOF aperture", "num", [0, 100, 0.1]], ["dof_max_radius", "DOF max. radius", "num", [0, 1000, 1]], ["dof_passes", "DOF passes", "int", [1, 10, 1]],
+      ["mc_reflections", "Reflections", "bool"], ["mc_reflection_amount", "Reflection amount", "num", [0, 1, 0.05]],
+      ["finish_exposure", "Exposure (stops)", "num", [-4, 4, 0.1]],
+      ["finish_tonemap", "Tone map", "choice", [["off", "off"], ["filmic", "filmic"]]],
+      ["glow", "Glow", "text", "strength, radius, threshold"],
+      ["finish_contrast", "Contrast", "num", [-1, 1, 0.05]], ["finish_saturation", "Saturation", "num", [0, 3, 0.05]],
+      ["finish_warmth", "Warmth", "num", [-1, 1, 0.05]], ["vignette", "Vignette", "num", [0, 1, 0.05]],
+      ["chromatic", "Colour fringes", "num", [0, 1, 0.05]]
+    ]],
+    ["Effects", [
+      ["droste", "Droste", "text", "off or cx, cy, inner, outer"], ["droste_twist", "Droste twist", "num", [-4, 4, 0.1]],
+      ["droste_phase", "Droste phase", "num", [0, 1, 0.01]], ["droste_blend", "Droste blend", "num", [0, 1, 0.05]],
+      ["ground", "Ground plane", "text", "off or y, 1.2"], ["ground_color", "Ground colour", "color"],
+      ["ground_reflect", "Ground reflects", "num", [0, 1, 0.05]], ["ground_waves", "Waves", "text", "height, length"],
+      ["ground_transparency", "Water transparency", "num", [0, 1, 0.05]], ["ground_absorption", "Water murkiness", "num", [0, 10, 0.1]],
+      ["ground_water_color", "Water colour", "color"], ["ground_ior", "Water refraction", "num", [1, 3, 0.01]],
+      ["ground_scattering", "Water glow", "num", [0, 1, 0.05]], ["ground_scatter_dir", "Water glow direction", "num", [0, 0.95, 0.05]],
+      ["ground_visibility", "Ground visibility", "num", [0, 1, 0.05]],
+      ["clouds", "Clouds", "text", "off or y, -1.2, -2.2"], ["cloud_density", "Cloud density", "num", [0, 10, 0.1]],
+      ["cloud_coverage", "Cloud coverage", "num", [0, 1, 0.05]], ["cloud_size", "Cloud size", "num", [0.001, 100, 0.1]],
+      ["cloud_color", "Cloud colour", "color"], ["cloud_offset", "Cloud offset", "text", "x, y, z"],
+      ["detail", "Surface detail", "text", "off or stone, 1.5, 0.05, 0.5"], ["detail_color", "Detail colour", "num", [0, 1, 0.05]],
+      ["material_fresnel", "Fresnel", "num", [0, 1, 0.05]], ["material_iridescence", "Iridescence", "text", "amount, shift"],
+      ["material_glow", "Self-lit glow", "num", [0, 10, 0.1]],
+      ["material_emission", "Emission per palette colour", "text", "ten numbers"], ["material_light_rays", "Emission light rays", "num", [0, 64, 1]],
+      ["material_subsurface", "Subsurface per palette colour", "text", "ten numbers (0-1)"], ["material_subsurface_depth", "Subsurface depth", "num", [0, 1, 0.005]],
+      ["experimental", "Experimental speed-ups", "choice", [["off", "off"], ["on", "on"]]], ["step_relax", "Step relax", "num", [1, 2, 0.05]],
+      ["secant_search", "Secant search", "bool"], ["free_steps", "Free steps", "bool"], ["occlusion_half", "Occlusion at half size", "bool"],
+      ["cone_march", "Cone march", "bool"], ["post_raystep", "Post raystep", "num", [0, 10, 0.05]], ["post_de_stop", "Post DE stop", "num", [0, 100, 0.1]]
+    ]],
+    ["Monte Carlo", [
+      ["mc_depth", "Ray depth", "int", [1, 32, 1]], ["mc_reflection_depth", "Reflection depth", "int", [0, 32, 1]],
+      ["mc_reflections", "Reflections", "bool"], ["mc_reflection_amount", "Reflection amount", "num", [0, 1, 0.05]],
+      ["mc_transparency", "Transparency", "bool"], ["mc_refraction_index", "Refraction index", "num", [0.1, 10, 0.01]],
+      ["mc_absorption", "Absorption", "num", [0, 100, 0.01]], ["mc_scattering", "Scattering", "num", [0, 100, 0.01]],
+      ["mc_only_difs", "Only dIFS", "bool"], ["mc_diffuse_reflects", "Diffuse reflections", "num", [0, 1, 0.05]],
+      ["mc_soft_shadow_radius", "Soft shadow radius", "num", [0, 100, 0.1]], ["mc_exposure", "Contrast", "int", [0, 255, 1]],
+      ["mc_saturation", "Saturation", "int", [0, 255, 1]], ["mc_options", "Options (bits)", "int", [0, 255, 1]],
+      ["mc_soft_clip", "Soft clip", "bool"], ["mc_secant_search", "Secant search", "bool"], ["mc_autoclip", "Auto clip", "bool"],
+      ["mc_gauss_aa", "Gaussian anti-aliasing", "bool"], ["mc_bokeh", "Bokeh shape", "int", [1, 6, 1]]
+    ]],
+    ["More", "more"]
+  ];
+  // keys no tab shows as a field: the view matrix (as rotation), the files
+  var HIDDEN = { vgrads: 1, background_image: 1, palette_full: 1, interior_colors: 1, tiles: 1, tile: 1, tile_downscale: 1 };
+  var LIGHT = [
+    ["color", "Colour", "color"], ["amplitude", "Strength", "num", [0, 10, 0.05]],
+    ["x_angle", "X angle (°)", "num", [-360, 360, 1]], ["y_angle", "Y angle (°)", "num", [-360, 360, 1]],
+    ["spec_power", "Highlight size", "num", [0, 255, 1]],
+    ["diffuse_func", "Shading", "choice", [["0", "cos"], ["1", "cos²"], ["2", "(cos+1)/2"], ["3", "((cos+1)/2)²"]]],
+    ["relative_to_object", "Relative to object", "bool"]
+  ];
+  var tabNow = 0;
+  // the scene text: global keys, formulas (in order) and lights (by slot)
+  function parseScene(text) {
+    var out = { g: {}, formulas: [], lights: {} }, cur = null, kind = "";
+    String(text || "").split("\n").forEach(function (line) {
+      var l = line.trim();
+      if (!l || l.charAt(0) === "#") return;
+      if (l.charAt(0) === "[") {
+        kind = l.slice(1, -1).trim();
+        cur = { order: [], v: {} };
+        if (kind === "formula") out.formulas.push(cur);
+        return;
+      }
+      var i = l.indexOf("=");
+      if (i < 0) return;
+      var k = l.slice(0, i).trim(), v = l.slice(i + 1).trim();
+      if (!cur) { out.g[k] = v; return; }
+      if (kind === "light" && k === "slot") { out.lights[v] = cur; return; }
+      if (!(k in cur.v)) cur.order.push(k);
+      cur.v[k] = v;
+    });
+    return out;
+  }
+  function settingTabs() {
+    var box = el("div");
+    var bar = el("div", { "class": "tabs", role: "tablist" });
+    TABS.forEach(function (tab, i) {
+      var b = el("button", { type: "button", role: "tab" }, tab[0]);
+      b.onclick = function () { tabNow = i; fillTab(true); };
+      bar.appendChild(b);
+    });
+    var fields = el("div", { "class": "fields" });
+    fields.id = "fields";
+    box.appendChild(bar); box.appendChild(fields);
+    setTimeout(function () { fillTab(true); }, 0);
+    return box;
+  }
+  function hex(v) { var m = /^#?([0-9a-f]{6})$/i.exec(String(v || "").trim()); return m ? "#" + m[1].toLowerCase() : "#000000"; }
+  function shown(v) {
+    var n = +v;
+    return String(v).indexOf(",") < 0 && v !== "" && isFinite(n) ? String(Math.round(n * 1e6) / 1e6) : String(v);
+  }
+  // one input; `send(value)` with its new value as the scene text writes it
+  function field(d, value, send, id) {
+    var lab = el("label");
+    lab.appendChild(el("span", {}, d[1]));
+    var inp;
+    if (d[2] === "bool") {
+      inp = el("input", { type: "checkbox" });
+      inp.checked = /^(true|on|1|yes)$/i.test(String(value));
+      inp.onchange = function () { send(inp.checked ? "true" : "false"); };
+    } else if (d[2] === "color") {
+      inp = el("input", { type: "color", value: hex(value) });
+      inp.onchange = function () { send(inp.value.toUpperCase()); };
+    } else if (d[2] === "choice") {
+      inp = el("select");
+      var known = false;
+      d[3].forEach(function (o) {
+        var opt = el("option", { value: o[0] }, o[1]);
+        if (String(value) === o[0]) { opt.selected = true; known = true; }
+        inp.appendChild(opt);
+      });
+      if (!known && value !== undefined && value !== "") { var x = el("option", { value: value }, String(value)); x.selected = true; inp.appendChild(x); }
+      inp.onchange = function () { send(inp.value); };
+    } else if (d[2] === "num" || d[2] === "int") {
+      var r = d[3] || [];
+      inp = el("input", { type: "number", step: r[2] || "any" });
+      if (r[0] !== undefined) inp.min = r[0];
+      if (r[1] !== undefined) inp.max = r[1];
+      inp.value = value === undefined ? "" : shown(value);
+      inp.onchange = function () { if (inp.value !== "") send(d[2] === "int" ? String(Math.round(+inp.value)) : inp.value); };
+    } else {
+      inp = el("input", { type: "text", placeholder: d[3] || "" });
+      inp.value = value === undefined ? "" : String(value);
+      inp.onchange = function () { if (inp.value.trim() !== "") send(inp.value.trim()); };
+    }
+    inp.setAttribute("aria-label", d[1]);
+    inp.dataset.id = id || d[0];
+    inp.dataset.orig = inp.type === "checkbox" ? String(inp.checked) : inp.value;
+    lab.appendChild(inp);
+    return lab;
+  }
+  // the open tab filled from the scene; a field the user is in keeps the
+  // keyboard and what they typed there, every other field shows the scene
+  function fillTab(force) {
+    var box = document.getElementById("fields");
+    if (!box || !state || state.kind !== "picture") return;
+    var a = document.activeElement, keep = null;
+    if (!force && a && box.contains(a) && a.dataset && a.dataset.id) {
+      var typed = a.type === "checkbox" ? String(a.checked) : a.value;
+      keep = { id: a.dataset.id, value: typed !== a.dataset.orig ? a.value : null };
+    }
+    document.querySelectorAll(".tabs button").forEach(function (b, i) { b.classList.toggle("on", i === tabNow); b.setAttribute("aria-selected", String(i === tabNow)); });
+    box.textContent = "";
+    if (!state.scene) { box.appendChild(el("div", { "class": "hint" }, "Reading the settings…")); size(); return; }
+    var sc = parseScene(state.scene), tab = TABS[tabNow];
+    if (tab[1] === "formula") {
+      if (!sc.formulas.length) box.appendChild(el("div", { "class": "hint" }, "No formulas."));
+      names();
+      sc.formulas.forEach(function (f, i) {
+        var n = i + 1, at = "[formula " + n + "]\n";
+        var h = el("h4", {}, "Formula " + n);
+        if (sc.formulas.length > 1) {
+          var rm = el("button", { type: "button" }, "Remove");
+          rm.onclick = function () { setting("remove_formula = " + n, "removed formula " + n); };
+          h.appendChild(rm);
+        }
+        box.appendChild(h);
+        var nm = field(["name", "Name", "text", "formula name"], f.v.name, function (v) { setting(at + "name = " + v, "formula " + n + " name"); }, "formula" + n + ".name");
+        nm.lastChild.setAttribute("list", "mb3d-formulas");
+        box.appendChild(nm);
+        box.appendChild(field(["iterations", "Iterations", "int", [0, 1000, 1]], f.v.iterations, function (v) { setting(at + "iterations = " + v, "formula " + n + " iterations"); }, "formula" + n + ".iterations"));
+        f.order.forEach(function (k) {
+          if (k === "name" || k === "iterations") return;
+          box.appendChild(field([k, k, "num", [undefined, undefined, "any"]], f.v[k], function (v) { setting(at + k + " = " + v, "formula " + n + " " + k); }, "formula" + n + "." + k));
+        });
+      });
+      if (sc.formulas.length < 6) {
+        var add = el("button", { type: "button" }, "Add a formula");
+        add.onclick = function () { setting("[formula " + (sc.formulas.length + 1) + "]\nname = Integer Power", "added a formula"); };
+        var row = el("div", { "class": "hint" });
+        row.appendChild(add);
+        box.appendChild(row);
+      }
+      refocus(box, keep);
+      size();
+      return;
+    }
+    if (tab[1] === "more") {
+      var shownKeys = {};
+      TABS.forEach(function (tb) { if (Array.isArray(tb[1])) tb[1].forEach(function (d) { shownKeys[d[0]] = 1; }); });
+      SL.forEach(function (d) { shownKeys[d.key] = 1; });
+      var rest = Object.keys(sc.g).filter(function (k) { return !shownKeys[k] && !HIDDEN[k]; });
+      if (!rest.length) box.appendChild(el("div", { "class": "hint" }, "Every setting of this scene is on the other tabs."));
+      rest.forEach(function (k) {
+        box.appendChild(field([k, k, "text", ""], sc.g[k], function (v) { setting(k + " = " + v, k); }));
+      });
+      if (sc.g.background_image) box.appendChild(el("div", { "class": "hint" }, "Background image: " + sc.g.background_image + " (choose it in Mandelbulb3D's Lighting window)."));
+      size();
+      return;
+    }
+    tab[1].forEach(function (d) {
+      var v = d[0] === "rotation" && state.rotation ? state.rotation.join(", ") : sc.g[d[0]];
+      box.appendChild(field(d, v, function (nv) { setting(d[0] + " = " + nv, d[1].toLowerCase()); }));
+    });
+    if (tab[2] === "palette") stops(box, sc);
+    if (tab[2] === "light") {
+      for (var slot = 1; slot <= 6; slot++) (function (slot) {
+        var li = sc.lights[String(slot)], at = "[light " + slot + "]\n";
+        var h = el("h4", {}, "Light " + slot);
+        var on = el("input", { type: "checkbox", "aria-label": "Light " + slot + " on" });
+        on.checked = !!li;
+        on.onchange = function () { setting(at + "on = " + (on.checked ? "true" : "false"), "light " + slot + (on.checked ? " on" : " off")); };
+        h.appendChild(on);
+        box.appendChild(h);
+        if (li) LIGHT.forEach(function (d) {
+          box.appendChild(field(d, li.v[d[0]], function (v) { setting(at + d[0] + " = " + v, "light " + slot + " " + d[1].toLowerCase()); }, "light" + slot + "." + d[0]));
+        });
+      })(slot);
+    }
+    refocus(box, keep);
+    size();
+  }
+  // the formula names to pick from (once, from formula_help)
+  var named = false;
+  function names() {
+    if (named) return;
+    named = true;
+    tool("formula_help", {}).then(function (r) {
+      var list = el("datalist");
+      list.id = "mb3d-formulas";
+      texts(r).split("\n").forEach(function (l) {
+        if (/^(Built-in formulas|Formulas from)/.test(l) || l.indexOf(",") < 0) return;
+        l.replace(/^Built-in formulas: /, "").split(", ").forEach(function (n) { if (n.trim()) list.appendChild(el("option", { value: n.trim() })); });
+      });
+      document.body.appendChild(list);
+    }).catch(function () { named = false; });
+  }
+  // the palette's colour stops (10, with a diffuse and a specular colour)
+  // and the interior colours (4): position and colours of each, sent back
+  // whole (`palette_full`, `interior_colors`)
+  function stops(box, sc) {
+    [["palette_full", "Colour palette", 2], ["interior_colors", "Interior colours", 1]].forEach(function (p) {
+      var key = p[0], text = sc.g[key];
+      if (!text) return;
+      var rows = text.split(",").map(function (s) { return s.trim().split(":"); }).filter(function (r) { return r.length >= 2; });
+      var h = el("h4", {}, p[1]);
+      box.appendChild(h);
+      var send = function () { setting(key + " = " + rows.map(function (r) { return r.join(":"); }).join(", "), p[1].toLowerCase()); };
+      rows.forEach(function (r, i) {
+        var lab = el("label");
+        var at = el("input", { type: "number", min: 0, max: 32767, step: 1, value: r[0], "aria-label": p[1] + " stop " + (i + 1) + " position" });
+        at.style.width = "80px";
+        at.onchange = function () { r[0] = String(Math.round(+at.value)); send(); };
+        lab.appendChild(at);
+        var c1 = el("input", { type: "color", value: hex(r[1]), "aria-label": p[1] + " stop " + (i + 1) + " colour" });
+        c1.onchange = function () { r[1] = c1.value.toUpperCase(); send(); };
+        lab.appendChild(c1);
+        if (p[2] === 2 && r[2] !== undefined) {
+          var c2 = el("input", { type: "color", value: hex(r[2]), "aria-label": p[1] + " stop " + (i + 1) + " second colour" });
+          c2.onchange = function () { r[2] = c2.value.toUpperCase(); send(); };
+          lab.appendChild(c2);
+        } else if (r[2] !== undefined) {
+          var al = el("input", { type: "number", min: 0, max: 255, step: 1, value: r[2], "aria-label": p[1] + " stop " + (i + 1) + " amount" });
+          al.style.width = "64px";
+          al.onchange = function () { r[2] = String(Math.round(+al.value)); send(); };
+          lab.appendChild(al);
+        }
+        box.appendChild(lab);
+      });
+    });
+  }
+  function refocus(box, keep) {
+    if (!keep) return;
+    var inp = box.querySelector('[data-id="' + keep.id.replace(/"/g, "") + '"]');
+    if (!inp) return;
+    if (keep.value !== null) inp.value = keep.value;
+    inp.focus();
+  }
+  // a setting changed in a tab: one change at a time, in order
+  var queue = [];
+  function setting(lines, what) {
+    queue.push([lines, what]);
+    pump();
+  }
+  function pump() {
+    var stage = document.querySelector(".stage");
+    if (!queue.length || !stage || stage.classList.contains("working")) return;
+    var next = queue.shift();
+    apply({ changes: next[0] }, "set " + next[1] + " (" + next[0].replace(/\n/g, " ") + ")");
+  }
+
+  function openInProgram(file) {
+    note("Opening in Mandelbulb3D…");
+    tool("window", { action: "load", file: file }).then(function (r) {
+      var t = ((r.content || []).filter(function (c) { return c.type === "text"; })[0] || {}).text;
+      note(t || "Opened in Mandelbulb3D.");
+      tell("The user opened " + file + " in the Mandelbulb3D window.");
+    }).catch(failed);
+  }
+  function run(p, waiting) {
+    note(waiting);
+    return p.then(function (r) { show(r); note(""); }).catch(failed);
+  }
+
+  // variations: pick one, breed from it, render it, open it
+  function showVariations(m) {
+    state = { kind: "variations", members: m.members || [], chosen: -1 };
+    document.getElementById("pictures").textContent = "";
+    var panel = document.getElementById("panel");
+    panel.textContent = ""; panel.hidden = false; panel.className = "";
+    var grid = el("div", { "class": "grid" });
+    state.members.forEach(function (mem, i) {
+      var b = el("button", { type: "button", "aria-label": "Variation " + mem.n });
+      var im = el("img", { alt: "" });
+      b.appendChild(im); b.appendChild(el("span", { "class": "n" }, String(mem.n)));
+      b.onclick = function () {
+        state.chosen = i;
+        Array.prototype.forEach.call(grid.children, function (c, j) { c.classList.toggle("chosen", j === i); });
+        ["breed", "large", "openv"].forEach(function (id) { document.getElementById(id).disabled = false; });
+        tell("In the mb3d panel the user chose variation " + mem.n + ": " + mem.file);
+      };
+      grid.appendChild(b);
+    });
+    panel.appendChild(grid);
+    var bar = el("div", { "class": "buttons" });
+    var breed = el("button", { type: "button" }, "Breed from it"); breed.id = "breed";
+    breed.onclick = function () { var mem = state.members[state.chosen]; run(tool("variations", { file: mem.file }), "Breeding from variation " + mem.n + "…"); };
+    var large = el("button", { type: "button" }, "Render it"); large.id = "large";
+    large.onclick = function () { var mem = state.members[state.chosen]; run(tool("render", { file: mem.file, preview: true }), "Rendering variation " + mem.n + "…"); };
+    var openv = el("button", { type: "button" }, "Open in Mandelbulb3D"); openv.id = "openv";
+    openv.onclick = function () { openInProgram(state.members[state.chosen].file); };
+    [breed, large, openv].forEach(function (b) { b.disabled = true; bar.appendChild(b); });
+    panel.appendChild(bar);
+    note("Tap a variation to choose it.");
+    // the small pictures, one after the other
+    var i = 0;
+    (function nextThumb() {
+      if (i >= state.members.length || !canCall) return size();
+      var k = i++, mem = state.members[k];
+      tool("thumbnail", { file: mem.file }).then(function (r) {
+        var p = images(r)[0]; if (p) grid.children[k].firstChild.src = src(p);
+      }).catch(function () {}).then(nextThumb);
+    })();
+  }
+
+  // the Navigator of the open program: fly with buttons
+  function showNavigator(img) {
+    state = { kind: "navigator" };
+    document.getElementById("pictures").textContent = "";
+    var panel = document.getElementById("panel");
+    panel.textContent = ""; panel.hidden = false; panel.className = "";
+    var stage = el("div", { "class": "stage" });
+    var pic = el("img", { alt: "The Navigator's view" }); pic.id = "pic"; pic.onload = size; pic.src = src(img);
+    stage.appendChild(pic); stage.appendChild(el("div", { "class": "busy" }, "Flying…"));
+    panel.appendChild(stage);
+    function go(a, what) {
+      stage.classList.add("working");
+      tool("window", a).then(function (r) {
+        var p = images(r)[0]; if (p) pic.src = src(p);
+        tell("In the mb3d panel the user moved the Navigator: " + what + ".");
+        note("");
+      }).catch(failed).then(function () { stage.classList.remove("working"); size(); });
+    }
+    function padButton(label, a, what) { var b = el("button", { type: "button", "aria-label": what }, label); b.onclick = function () { go(a, what); }; return b; }
+    var row = el("div", { "class": "navrow" });
+    var move = el("div", { "class": "pad" });
+    move.appendChild(el("span"));
+    move.appendChild(padButton("▲", { action: "move", direction: "forward", steps: 2 }, "fly forward"));
+    move.appendChild(el("span"));
+    move.appendChild(padButton("◀", { action: "turn", direction: "left", degrees: 15 }, "turn left"));
+    move.appendChild(padButton("▼", { action: "move", direction: "back", steps: 2 }, "fly back"));
+    move.appendChild(padButton("▶", { action: "turn", direction: "right", degrees: 15 }, "turn right"));
+    var look = el("div", { "class": "buttons" });
+    look.style.marginTop = "0";
+    [["Look up", { action: "turn", direction: "up", degrees: 15 }, "look up"],
+     ["Look down", { action: "turn", direction: "down", degrees: 15 }, "look down"],
+     ["View to main", { action: "to_main" }, "view to the main window"],
+     ["Calculate", { action: "calculate" }, "calculate the main window's picture"]].forEach(function (b) { look.appendChild(padButton(b[0], b[1], b[2])); });
+    row.appendChild(move); row.appendChild(look);
+    panel.appendChild(row);
+    note("The program's Navigator: the buttons fly it, the picture is its view.");
+  }
+
+  // ---- the app's messages --------------------------------------------------
+  // what the app said of itself (merged: a change names only what changed)
+  var host = {};
+  function mode(ctx) {
+    for (var k in (ctx || {})) host[k] = ctx[k];
+    document.documentElement.setAttribute("data-mode", host.displayMode || "inline");
+    var big = document.getElementById("big");
+    if (!big) return;
+    var can = (host.availableDisplayModes || []).indexOf("fullscreen") >= 0;
+    big.hidden = !can;
+    big.textContent = host.displayMode === "fullscreen" ? "Back to the chat" : "Full screen";
+    size();
+  }
+  function theme(ctx) {
+    if (!ctx) return;
+    mode(ctx);
+    if (ctx.theme) document.documentElement.setAttribute("data-theme", ctx.theme);
+    var v = ctx.styles && ctx.styles.variables;
+    if (v) for (var k in v) { if (/^--[\w-]+$/.test(k) && typeof v[k] === "string") document.documentElement.style.setProperty(k, v[k]); }
+  }
+  window.addEventListener("message", function (e) {
+    var m = e.data;
+    if (e.source !== window.parent || !m || m.jsonrpc !== "2.0") return;
+    if (m.id !== undefined && m.method === undefined) {
+      var p = pending[m.id];
+      if (!p) return;
+      delete pending[m.id];
+      if (m.error) p.fail(new Error(m.error.message || "refused")); else p.ok(m.result);
+      return;
+    }
+    if (m.method === "ui/notifications/tool-input") args = (m.params && m.params.arguments) || {};
+    else if (m.method === "ui/notifications/tool-result") show(m.params);
+    else if (m.method === "ui/notifications/host-context-changed") theme(m.params);
+    else if (m.method === "ui/resource-teardown" || m.method === "ping") send({ jsonrpc: "2.0", id: m.id, result: {} });
+  });
+  if (window.ResizeObserver) new ResizeObserver(size).observe(document.body);
+  request("ui/initialize", {
+    protocolVersion: "2026-01-26",
+    clientInfo: { name: "mb3d picture", version: "2" },
+    appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] },
+    capabilities: {}
+  }).then(function (r) {
+    theme(r && r.hostContext);
+    notify("ui/notifications/initialized", {});
+    size();
+  }, function () {
+    notify("ui/notifications/initialized", {});
+  });
+})();
+</script>
+</body>
+</html>

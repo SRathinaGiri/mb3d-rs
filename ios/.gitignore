@@ -1,0 +1,5 @@
+engine/target/
+Data/
+MB3D.xcodeproj/
+build/
+Info.plist

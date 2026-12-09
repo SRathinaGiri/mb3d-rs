@@ -77,6 +77,7 @@ MB3D 當年只能使用處理器。它能開啟 MB3D 的參數檔（`.m3p`、`.m
   | ![視覺主題，100 %](../img/themes_100.png) | ![視覺主題，150 %](../img/themes_150.png) |
 
   </details>
+* **發光點（實驗性）：** Internal 分頁上的 *發光點…* 將目前視圖繪製為數百萬個發光的光點，而不是實體表面，也可繪製為立體對，顯示在獨立的視窗中（主圖片保持不變）。*軌道軌跡* 繪製公式或混合公式每條軌道經過的點，即 3D Buddhabrot；*dIFS 發光外殼* 在 dIFS 形狀周圍繪製由發光點組成的外殼。它們不是碎形火焰（Apophysis、JWildFire）。命令列：`mb3d orbit-trails` 和 `mb3d glow-shell`。由 SRathinaGiri 貢獻。
 * **八種視窗外觀**，全都是可以複製和修改的主題檔：其中兩種重現 MB3D 的外觀，六種是新的。
 
   <a href="../img/themes/Midnight.jpg"><img src="../img/themes/Midnight.jpg" width="300" alt="Midnight 主題"></a>
@@ -107,8 +108,13 @@ MB3D 當年只能使用處理器。它能開啟 MB3D 的參數檔（`.m3p`、`.m
   resume --m3i KEY file.m3i`；兩者也都會把舊版本的
   `data.bin` 寫成 `.m3i`），然後在這裡或在
   Mandelbulb3D 中開啟，不需要轉換。（蒙地卡羅渲染有自己的記錄，每一輪的 `.m3c` 可用 `--m3c` 寫出。）
+* **位置和旋轉各有專用檔案**：主視窗「位置」和「旋轉」面板中的「儲存」和「載入」可將視圖的位置（`.m3xyz`）或旋轉（`.m3r`）存入小文字檔，以便帶到其他場景；該場景的其餘部分保持不變。此想法來自 Geoffrey N. Barnes。
+* **其他程式可以使用引擎**（`mb3d serve`，實驗性）：任何語言的程式都可以啟動 mb3d，並以 JSON 行向它請求影像：開啟參數檔或公式，變更設定和公式自身的數值，計算影像及其深度，附進度和停止。mb3d 在兩張影像之間保持執行，因此下一張立即開始，並且保持離線。[docs/API.md](../API.md) 說明了這些請求以及相同功能的 Rust 函式庫。用於 Python 和 JavaScript 的模組以及 C 函式庫都在 [mb3d-bindings](https://github.com/thr32423/mb3d-bindings)；可在[筆記本](https://mybinder.org/v2/gh/thr32423/mb3d-bindings/main?urlpath=lab%2Ftree%2Fnotebook%2Fmb3d.ipynb)中線上試用，不需安裝任何東西。
+
+  <a href="../img/api_explorer.png"><img src="../img/api_explorer_small.png" width="300" alt="瀏覽器中的頁面轉動碎形，mb3d 在其後計算"></a>
+
 * **視窗快速鍵**：一組按鍵就能從任何視窗把主視窗、導航器、動畫、公式、光照、後製處理或蒙地卡羅視窗帶到最前面（Ctrl+1 到 Ctrl+7），而
-  Ctrl+W 會關閉目前所在的視窗（macOS 上為 Cmd）。可在*偏好設定 > 快速鍵*中自訂：按一下欄位再按下按鍵，Backspace 可移除快速鍵。
+  Ctrl+W 會關閉目前所在的視窗（macOS 上為 Cmd）。可在*偏好設定 > 快速鍵*中自訂：按一下欄位再按下按鍵，Backspace 可移除快速鍵。在主視窗中，Ctrl+O 開啟參數，Ctrl+S 儲存參數，Ctrl+Shift+S 儲存圖像，F5 開始或停止計算，Ctrl+Z / Ctrl+Y 在已計算的參數之間後退和前進。
 * **以您的語言顯示介面**：視窗中的每段文字都來自語言檔；隨附十二種語言，而且程式會替新語言寫出檔案，讓您翻譯。
 
   <details><summary>詳細說明</summary>
@@ -313,6 +319,7 @@ MB3D 當年只能使用處理器。它能開啟 MB3D 的參數檔（`.m3p`、`.m
 * **在您的多台電腦之間分擔渲染**，也就是「群集」：能看到同一個共用資料夾的電腦一起渲染圖片、大型渲染、蒙地卡羅圖片或動畫。請參閱
   [在多台電腦上渲染](#rendering-on-several-computers-the-swarm)。
 * **社群公式與貼圖**：官方儲存庫中沒有的 129 個公式和 154 張貼圖，來自 Machina Infinitum 免費提供下載的 Mandelbulb3D 1.99.37 套件。公式作者為 Edgar Malinovsky, gnj, DarkBeam (Luca GN), bugman, Aexion, Buddhi, pupukuusikko, Jos Leys, Knighty, trafassel, Nrx, Eiffie, Quasihedron, Inigo Quilez, Yannis Picart, Jotero，以及檔案中未署名的其他作者；每個公式的作者見 `M3Formulas/CREDITS-community.md`（DarkBeam 的 `teapot.m3f` 採用 CC BY-SA 3.0 授權）。貼圖來自 DarkBeam 的收藏，遵循其條款（可自由使用，不得原樣出售），其中包含 CmdrChaos、Fractales75、Nic022 和 UndeadAcademy 在 DeviantArt 上分享的圖片；貼圖 3046–3048 為 Kronpano 所作（`M3Maps/CREDITS-community.md`）。`M3Lights` 中的 608 個燈光預設也來自同一套件，檔案中未註明作者（`M3Lights/CREDITS-community.md`）。
+* **Geoffrey N. Barnes 的貼圖**：他為 mb3d-rs 製作的 61 張貼圖（編號 10001–13015）：無縫彩色紋理、圖案、迷宮、圓環和電路（`M3Maps/CREDITS-barnes.md`）。
 * **來自 Mandelbulb3D SE 的構想**：Glenn Olander 的 Mandelbulb3D SE 是一個以 mb3d-rs 為基礎的 macOS 應用程式，它提供了兩個構想：在測試中無需顯示卡即可檢查每個顯示卡著色器，以及按下停止時立即結束圖片的繪製。
 * **新公式 PseudoKleinian：**由大廳、拱門與球體構成的「Kleinian 建築」，以單一公式實現，並有自己的精確距離。
 
@@ -339,7 +346,7 @@ MB3D 當年只能使用處理器。它能開啟 MB3D 的參數檔（`.m3p`、`.m
 
   <details><summary>詳細說明</summary>
 
-  **立體 ▸ 渲染立體影像對**會依分頁中的立體設定，先渲染左眼、再渲染右眼影像，並在主視窗中左右並排顯示。它們是依平行法排列的（左圖在左邊）；**交叉眼預覽**會把它們對調，供交叉法觀看。這是預覽：之後若不重新渲染，就無法變更光照和色彩，而且不能搭配分塊使用。單眼影像的按鈕仍然保留。
+  **立體 ▸ 渲染立體影像對**會依分頁中的立體設定，先渲染左眼、再渲染右眼影像，並在主視窗中左右並排顯示。它們是依平行法排列的（左圖在左邊）；**交叉眼預覽**會把它們對調，供交叉法觀看。在光照視窗中的變更會立即重繪兩眼的影像，不必重新渲染（反射和景深需要重新渲染，非常大的影像對也是如此）；它不能搭配分塊使用。**儲存立體設定**會保留交叉眼預覽和三個距離，供下次啟動程式時使用。單眼影像的按鈕仍然保留。
   
   <a href="../img/stereo_pair.jpg"><img src="../img/stereo_pair.jpg" width="760" alt="Dainbramage 的 Hydra 立體影像對，左右並排供平行法觀看"></a>
 
@@ -527,6 +534,28 @@ MB3D 當年只能使用處理器。它能開啟 MB3D 的參數檔（`.m3p`、`.m
   `glow = strength, radius, threshold`、`finish_contrast`、
   `finish_saturation`、`finish_warmth`、`vignette`、`chromatic`。在由個別的
   圖塊圖片組成的大型算圖中，每個圖塊各自發光。
+
+  </details>
+* **德羅斯特效應**: 圖像在自身中不斷重複，如艾雪的《版畫畫廊》，沿艾雪螺旋或作為同心複製；對相位做動畫即得到無盡縮放。
+
+  <a href="../img/droste.jpg"><img src="../img/droste.jpg" width="760" alt="範例 Dodeca Torus mix 的計算結果，以及加上德羅斯特效應後的樣子：碎形向中心螺旋捲入自身"></a>
+
+  <details><summary>詳細說明</summary>
+
+  Post processing 視窗的 *Finishing* 節中的按鈕 *德羅斯特效應...*：該視窗即時
+  顯示縮小後的已計算圖像及其效應。勾選 *在圖像中重複圖像自身*，在預覽上點擊
+  或拖曳以設定中心，在其上捲動滑鼠滾輪改變外半徑（按住 Shift 則改變內半徑），
+  然後 *立即繪製* 以全尺寸繪製。兩半徑之間的環是圖像中唯一保留的部分：它向
+  中心和向外不斷重複，越來越小，越來越大。*扭轉* 1 使各複製沿艾雪螺旋相接，
+  0 得到同心複製；*交叉漸變* 在環的內緣與外緣相接處融合相鄰複製；*相位*
+  縮放一級，相位 1 的圖像與相位 0 相同，因此相位從 0 到 1 的動畫就是由一幅
+  已計算圖像得到的無縫無盡縮放。圖像中央有物體或向洞內觀看的構圖效果最好；
+  穿過環的地平線會露出複製的邊緣。場景鍵 `droste = 中心 x, 中心 y, 內半徑,
+  外半徑`（圖像尺寸的比例，或 `off`）、`droste_twist`、`droste_phase`、
+  `droste_blend`；隨參數儲存，並在關鍵影格之間插值。該效應需要整幅圖像，因此
+  Big Render 的分塊和 Bulb Tracer 的視圖不會得到它；360 全景也沒有。數學來自
+  Bart de Smit 和 Hendrik Lenstra（2003），濾鏡的控制沿用 Josh Sommers 和
+  Tom Beddard 的做法。
 
   </details>
 * **表面的細微起伏**：粗糙、石頭 (稜脊和裂縫) 或顆粒，比計算的細節更細，並帶有
@@ -933,7 +962,7 @@ MB3D 安裝目錄中的公式與貼圖可以用 `--formulas` 和 `--maps` 指定
 * **顯示卡算出的圖片**與處理器的稍有不同（單精度）；在非常細微的細節中，閃爍點可能落在不同的像素上。深度縮放時會自動切換為雙精度。
 * **處理器上的速度**與 MB3D 相近：MB3D `.m3f` 檔中公式的機器碼經過轉譯，可在任何處理器上執行（包括 Apple Silicon），代價很小；光線步進本身則更快。請參閱上方的表格。在 Linux 和 Windows 上，場景混合公式中的各個公式還會在圖片開始時一起編譯成一個函式（只需幾毫秒，使用 Cranelift），讓它們在處理器的暫存器中傳遞數值。再加上更快的公式迴圈（所有系統皆適用），80 個範例檔的 CPU
   渲染時間比 v0.2.74 少了 20 %
-  （部分檔案最多少 60 %），圖片則逐位元相同。場景只有在編譯後的混合公式量測起來比較快時才會保留它；`MB3D_NO_JIT=1` 可關閉此功能。在 macOS 上它也預設開啟，但仍在測試中：在解壓縮出來的資料夾中執行 `./jit_check.sh`
+  （部分檔案最多少 60 %），圖片則逐位元相同。DE 組合的兩個部分都會被編譯，各自成為一個函式（以前只有第一部分：並排的兩個物件自 v0.3.3 起渲染快最多 27 %）。場景只有在編譯後的混合公式量測起來比較快時才會保留它；`MB3D_NO_JIT=1` 可關閉此功能。在 macOS 上它也預設開啟，但仍在測試中：在解壓縮出來的資料夾中執行 `./jit_check.sh`
   可以檢查（它會比較編譯後的公式與轉譯的公式，並在開啟與關閉此功能時渲染範例檔案；兩者的圖片必須相同）。
 * **大型圖片**可以一次渲染完成（一張 15000 x 20000 的圖片約需 15 GB 記憶體；加上景深要花好幾個小時），也可以分塊渲染，甚至在多台電腦上渲染（`--tiles`，以及大型渲染視窗），這樣需要的記憶體較少。計算 3D 不會開始一張無法放進可用記憶體的圖片（在 Linux 上，因為可以得知可用記憶體），並會說明原因；群集中的電腦也會把超出其記憶體的分塊留給其他電腦。
 * **未完成的渲染**保存在快取資料夾中（`~/.cache/mb3d-rs/resume`，在 Windows 上為 `%LOCALAPPDATA%\mb3d-rs\resume`，或程式旁邊）：圖片每像素 18 位元組（一張 15360 x 15360 的圖片占 4.2 GB），蒙地卡羅渲染每像素 64 位元組。已計算的部分會立刻寫入，並且每 5 分鐘寫回磁碟一次。在前 10 秒內就停止的渲染不會保留任何東西；超過 30 天的未完成渲染會被刪除，全部合計超過 50 GB 時則刪除最舊的。渲染只有在參數與程式版本相同時才能繼續（顯示卡或處理器的選擇也要相同；蒙地卡羅渲染的曝光與飽和度可以變更）。蒙地卡羅渲染會一直維持未完成狀態，直到達到其光線數（批次、`--rays`、`--passes`）或在繼續清單中被刪除。

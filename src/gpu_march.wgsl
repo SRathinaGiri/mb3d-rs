@@ -134,6 +134,7 @@ const R_SURFACE: u32 = 169u;     // 1: the tasks are the pixels' surfaces (no ma
 const R_N: u32 = 170u;           // the number of tasks
 const R_LIGHTS: u32 = 172u;      // 6 x (index, HSvec or position, positional, lmax_l, visible, 0)
 const R_WORDS: u32 = 36u;        // a task: 0-2 origin, 3-5 direction, 6 zz (surface: zpos), 7 pixel,
+                                 // 20 the longest march (steps, 0: to the far end),
                                  // 23 inside (bit 0) and AO quality (bits 8-15), 24-29 the origin as doubles;
                                  // out 8-12 the G-buffer value, 13-15 position, 16 zz, 17 zz2, 18 flags, 19 step count,
                                  // 30-35 the position as doubles (double mode)
@@ -154,7 +155,8 @@ const MC_WORDS: u32 = 23u;       // a task: 0-2 position, 3-5 direction, 6 zz, 7
                                  // 3-5 normal, 6 zz, 7 zz2, 8 dynamic fog steps, 9 len, 10 seed,
                                  // 11 kind, inside (2), DE limited (3), first (4) and last (5) DE dIFS,
                                  // 12 DE stop, 19 gradient and orbit trap
-// 6 slots of 8 words: iterations, uncounted, constants base, fHln,
+// 6 slots of 8 words: iterations, uncounted (bit 0; bit 1: j added after
+// the formula, the Menger formulas in Julia mode), constants base, fHln,
 // Integer Power power, z multiplier, kind (0 none, 1 Integer Power, 2 .m3f,
 // 3 Amazing Box: see amazing_box)
 const SLOTS: u32 = 64u;
@@ -895,7 +897,7 @@ fn hybrid(de: bool, four_d: bool, ipol: bool) -> R {
             continue;
         }
         btmp -= 1;
-        if (slot(n, 1u) != 0u) {
+        if ((slot(n, 1u) & 1u) != 0u) {
             uncounted_guard += 1u;
             if (uncounted_guard > 100000u) {
                 break;
@@ -1032,7 +1034,7 @@ fn hybrid_difs(vec_ini: bool, rs: R, ins: bool) -> R {
         if (guard > 1000000u) {
             break;
         }
-        if (slot(n, 1u) != 0u) {
+        if ((slot(n, 1u) & 1u) != 0u) {
             continue;
         }
         it += 1;
@@ -1531,6 +1533,10 @@ fn max_length_to_cut_plane() -> vec2<R> {
 // planes ahead (more than one step away), at most ZEND
 fn r_max_len() -> R {
     var len = pf(ZEND);
+    // the task's own limit (word 20, steps; 0: none)
+    if (r_task.w > 0.0) {
+        len = min(len, r_task.w);
+    }
     let opts = P[CUT_OPT];
     if (opts == 0u) {
         return len;
@@ -4522,7 +4528,7 @@ fn reflect_task(idx: u32) {
     r_keep = false;
     r_task_origin = task_origin(o);
     r_task_dir = vec3<R>(R(bitcast<f32>(OUT[o + 3u])), R(bitcast<f32>(OUT[o + 4u])), R(bitcast<f32>(OUT[o + 5u])));
-    r_task = vec4<R>(0.0, 0.0, R(bitcast<f32>(OUT[o + 6u])), 0.0);
+    r_task = vec4<R>(0.0, 0.0, R(bitcast<f32>(OUT[o + 6u])), R(bitcast<f32>(OUT[o + 20u])));
     let pix = OUT[o + 7u];
     let x = pi(RECT_X0) + i32(pix % u32(pi(RECT_W)));
     let y = pi(RECT_Y0) + i32(pix / u32(pi(RECT_W)));
@@ -4533,6 +4539,7 @@ fn reflect_task(idx: u32) {
     si_otrap = 0u;
     si_amb = 5000u;
     s_roughness = 0.0;
+    de_overflow = false;
     pixel(x, y, M_REFLECT);
     if (suspended || r_keep) {
         return;
@@ -4548,7 +4555,9 @@ fn reflect_task(idx: u32) {
     put_hit_pos(o, c);
     OUT[o + 16u] = bitcast<u32>(f32(zz_base + mzz * zz_mul));
     OUT[o + 17u] = bitcast<u32>(f32(r_zz2));
-    OUT[o + 18u] = r_flags;
+    // (bit 4: a DE of the ray overflowed single precision, as the march
+    // marks its pixels)
+    OUT[o + 18u] = r_flags | select(0u, 16u, de_overflow);
     OUT[o + 19u] = bitcast<u32>(f32(r_step_count));
 }
 

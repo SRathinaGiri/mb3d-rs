@@ -3,6 +3,7 @@
 //! scene exported as Gaussian splats (`crate::splat`), calculated in the
 //! background with a progress bar and a Stop button.
 
+use crate::sync::Locked;
 use super::Mb3d;
 use crate::splat::{Around, SplatParams};
 use crate::vcl::lang::{tr, trf};
@@ -110,9 +111,7 @@ fn start(app: &mut Mb3d, ui: &mut Ui) {
     std::thread::spawn(move || {
         let progress = |v: usize, _n: usize| {
             view.store(v, Ordering::Relaxed);
-            if let Some(w) = &waker {
-                w.wake();
-            }
+            super::util::wake(&waker);
         };
         let r = crate::splat::export(&sc, &sp, &progress, &|| stop.load(Ordering::Relaxed)).and_then(|r| {
             if r.splats.is_empty() {
@@ -121,10 +120,8 @@ fn start(app: &mut Mb3d, ui: &mut Ui) {
             crate::splat::write_ply(&out, &r, sp.degree)?;
             Ok((r.splats.len(), out))
         });
-        *result.lock().unwrap() = Some(r);
-        if let Some(w) = &waker {
-            w.wake();
-        }
+        *result.locked() = Some(r);
+        super::util::wake(&waker);
     });
 }
 
@@ -135,7 +132,7 @@ pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
     let v = app.splat.view.load(Ordering::Relaxed);
     let n = app.splat.views.max(1);
     ui.cm(F, "ProgressBar").position = (v.min(n) * 1000 / n) as i64;
-    let Some(r) = app.splat.result.lock().unwrap().take() else {
+    let Some(r) = app.splat.result.locked().take() else {
         ui.set_caption(F, "StatusLabel", &trf("@MB:DirectionOf", &[&(v + 1).min(n), &n]));
         return;
     };
@@ -149,7 +146,7 @@ pub fn idle(app: &mut Mb3d, ui: &mut Ui) {
             let msg = trf("@MB:SplatsInWrittenTo", &[&count, &time, &path.display()]);
             ui.cm(F, "ProgressBar").position = 1000;
             ui.set_caption(F, "StatusLabel", &msg);
-            app.message(ui, &msg);
+            app.notify(ui, &msg);
         }
         Err(e) => {
             ui.cm(F, "ProgressBar").position = 0;

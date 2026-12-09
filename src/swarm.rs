@@ -29,12 +29,13 @@
 
 use crate::anim::Animation;
 use crate::batch::{BatchItem, BatchOptions, ItemResult};
-use crate::checkpoint::{Policy, Store};
+use crate::checkpoint::{write_atomic, Policy, Store};
 use crate::frames::{FrameResult, FrameRun};
 use crate::mc::McImage;
 use crate::scene::Scene;
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
+use crate::sync::Locked;
 use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -83,7 +84,7 @@ fn written_at(swarm: &Path, p: &Path) -> Option<u64> {
 fn share_offset(swarm: &Path) -> i64 {
     static OFFSETS: Mutex<Vec<(PathBuf, i64, Instant)>> = Mutex::new(Vec::new());
     let dir = swarm.join("peers");
-    let mut all = OFFSETS.lock().unwrap_or_else(|e| e.into_inner());
+    let mut all = OFFSETS.locked();
     all.retain(|(_, _, at)| at.elapsed().as_secs() < 60);
     match all.iter().find(|(d, _, _)| *d == dir) {
         Some(&(_, off, _)) => off,
@@ -120,14 +121,6 @@ fn parse_kv(text: &str) -> BTreeMap<String, String> {
 
 fn format_kv(map: &BTreeMap<String, String>) -> String {
     map.iter().map(|(k, v)| format!("{k} = {v}\n")).collect()
-}
-
-/// Writes a file so that a reader never sees it half written: into a
-/// temporary file next to it, then renamed over it.
-fn write_atomic(path: &Path, data: &[u8]) -> Result<(), String> {
-    let tmp = path.with_extension(format!("tmp{}", std::process::id()));
-    std::fs::write(&tmp, data).map_err(|e| io(&tmp, e))?;
-    std::fs::rename(&tmp, path).map_err(|e| io(path, e))
 }
 
 /// A name for this machine: the host name the system tells, else "pc".
@@ -262,7 +255,7 @@ impl Presence {
     /// The presence for this folder and name, shared while any part holds it.
     fn get(swarm: &Path, name: &str) -> Arc<Presence> {
         let key = (folder_key(swarm), name.to_string());
-        let mut all = PRESENCES.lock().unwrap_or_else(|e| e.into_inner());
+        let mut all = PRESENCES.locked();
         all.retain(|(_, w)| w.strong_count() > 0);
         if let Some(p) = all.iter().find(|(k, _)| *k == key).and_then(|(_, w)| w.upgrade()) {
             return p;
@@ -294,8 +287,8 @@ impl Presence {
         std::thread::spawn(move || loop {
             std::thread::sleep(Duration::from_secs_f64(BEAT_SECS));
             let Some(p) = weak.upgrade() else { return };
-            let parts = p.parts.lock().unwrap_or_else(|e| e.into_inner());
-            let due = p.last.lock().unwrap_or_else(|e| e.into_inner()).is_none_or(|t| t.elapsed().as_secs_f64() >= BEAT_SECS);
+            let parts = p.parts.locked();
+            let due = p.last.locked().is_none_or(|t| t.elapsed().as_secs_f64() >= BEAT_SECS);
             if !parts.is_empty() && due {
                 let _ = p.write(&parts);
             }
@@ -320,7 +313,7 @@ impl Presence {
         m.insert("state".to_string(), if busy.is_empty() { "idle".to_string() } else { busy.join("; ").replace('\n', " ") });
         m.insert("time".to_string(), now_secs().to_string());
         write_atomic(&self.file(), format_kv(&m).as_bytes())?;
-        *self.last.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
+        *self.last.locked() = Some(Instant::now());
         Ok(())
     }
 }
@@ -360,7 +353,7 @@ impl Heart {
     }
     /// What this part last said it was doing.
     pub fn state(&self) -> String {
-        self.state.lock().unwrap_or_else(|e| e.into_inner()).clone()
+        self.state.locked().clone()
     }
     pub fn name(&self) -> &str {
         &self.presence.peer.name
@@ -368,8 +361,8 @@ impl Heart {
 
     /// Writes the heartbeat now.
     pub fn beat_now(&self, state: &str) -> Result<(), String> {
-        *self.state.lock().unwrap_or_else(|e| e.into_inner()) = state.to_string();
-        let mut parts = self.presence.parts.lock().unwrap_or_else(|e| e.into_inner());
+        *self.state.locked() = state.to_string();
+        let mut parts = self.presence.parts.locked();
         parts.insert(self.part, state.to_string());
         self.presence.write(&parts)
     }
@@ -377,10 +370,10 @@ impl Heart {
     /// Writes the heartbeat if the last one is older than a few seconds
     /// (called from progress callbacks).
     pub fn beat(&self, state: &str) {
-        *self.state.lock().unwrap_or_else(|e| e.into_inner()) = state.to_string();
-        let mut parts = self.presence.parts.lock().unwrap_or_else(|e| e.into_inner());
+        *self.state.locked() = state.to_string();
+        let mut parts = self.presence.parts.locked();
         parts.insert(self.part, state.to_string());
-        let due = self.presence.last.lock().unwrap_or_else(|e| e.into_inner()).is_none_or(|t| t.elapsed().as_secs_f64() >= BEAT_SECS);
+        let due = self.presence.last.locked().is_none_or(|t| t.elapsed().as_secs_f64() >= BEAT_SECS);
         if due {
             let _ = self.presence.write(&parts);
         }
@@ -392,7 +385,7 @@ impl Heart {
         if self.left.swap(true, std::sync::atomic::Ordering::Relaxed) {
             return;
         }
-        let mut parts = self.presence.parts.lock().unwrap_or_else(|e| e.into_inner());
+        let mut parts = self.presence.parts.locked();
         if parts.remove(&self.part).is_none() {
             return;
         }
@@ -415,7 +408,7 @@ impl Drop for Heart {
 pub fn others(swarm: &Path, name: &str) -> Vec<Peer> {
     let name = if name.trim().is_empty() { machine_name() } else { name.trim().to_string() };
     let key = (folder_key(swarm), name);
-    let own = PRESENCES.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|(k, _)| *k == key).and_then(|(_, w)| w.upgrade()).map(|p| p.peer.id.clone());
+    let own = PRESENCES.locked().iter().find(|(k, _)| *k == key).and_then(|(_, w)| w.upgrade()).map(|p| p.peer.id.clone());
     let now = now_secs();
     peers(swarm).into_iter().filter(|p| !p.stale(now) && Some(&p.id) != own.as_ref()).collect()
 }
@@ -642,10 +635,22 @@ fn write_job(job: &Job) -> Result<(), String> {
     write_atomic(&job.dir.join("job.txt"), format_kv(&m).as_bytes())
 }
 
+/// The most units (frames times eyes, tiles, blocks) and the longest side
+/// of a picture a job's `job.txt` may name.
+const MAX_UNITS: u64 = 4_000_000;
+const MAX_SIDE: u64 = 1 << 24;
+
 fn read_job(dir: &Path) -> Option<Job> {
     let text = std::fs::read_to_string(dir.join("job.txt")).ok()?;
     let mut m = parse_kv(&text);
     let kind = JobKind::parse(m.remove("kind")?.as_str())?;
+    // numbers no job of this program has: not a job (a damaged or forged
+    // job.txt must not stop the computers that only list it: a division by
+    // zero columns, a list of 10^11 units)
+    let within = |key: &str, lo: u64, hi: u64| m.get(key).is_none_or(|v| v.parse::<u64>().is_ok_and(|n| (lo..=hi).contains(&n)));
+    if !(within("units", 0, MAX_UNITS) && within("cols", 1, 65536) && within("rows", 1, 65536) && within("width", 1, MAX_SIDE) && within("height", 1, MAX_SIDE)) {
+        return None;
+    }
     Some(Job {
         id: dir.file_name()?.to_string_lossy().into_owned(),
         dir: dir.to_path_buf(),
@@ -887,7 +892,7 @@ pub fn work_on(job: &Job, heart: &Heart, threads: usize, quiet: bool, seen: &mut
         if cancel_outer() || ended.load(std::sync::atomic::Ordering::Relaxed) {
             return true;
         }
-        let mut t = looked.lock().unwrap_or_else(|e| e.into_inner());
+        let mut t = looked.locked();
         if t.elapsed() >= Duration::from_secs(1) {
             *t = Instant::now();
             if job.done() || !job.dir.join("job.txt").exists() {
@@ -902,7 +907,7 @@ pub fn work_on(job: &Job, heart: &Heart, threads: usize, quiet: bool, seen: &mut
     let mut n = 0;
     match job.kind {
         JobKind::Animation => {
-            let f = crate::animfile::load(&job.in_dir().join("anim.m3k"))?;
+            let f = crate::animfile::load_inline(&job.in_dir().join("anim.m3k"))?;
             let mut a = f.anim;
             a.output_folder = job.out_dir().to_string_lossy().into_owned();
             a.overwrite = false;
@@ -989,6 +994,9 @@ pub fn work_on(job: &Job, heart: &Heart, threads: usize, quiet: bool, seen: &mut
             if threads > 0 {
                 scene.threads = threads;
             }
+            // (the size is the job's word: a picture that cannot fit into
+            // this computer's memory is not begun)
+            crate::render::check_memory(crate::render::MemoryUse { w: scene.width.max(0) as usize, h: scene.height.max(0) as usize, reflections: false, dof: false, march: false, window: false })?;
             let units: usize = job.setting("units").unwrap_or(1);
             let rays: f64 = job.setting("rays").unwrap_or(16.0);
             let passes: u32 = job.setting("passes").unwrap_or(0);
@@ -1005,7 +1013,7 @@ pub fn work_on(job: &Job, heart: &Heart, threads: usize, quiet: bool, seen: &mut
                 if stopped.load(std::sync::atomic::Ordering::Relaxed) || no_more() {
                     return true;
                 }
-                let mut t = looked.lock().unwrap_or_else(|e| e.into_inner());
+                let mut t = looked.locked();
                 if t.elapsed() >= Duration::from_secs(1) {
                     *t = Instant::now();
                     if job.stopping() {
@@ -1060,14 +1068,14 @@ pub fn work_on(job: &Job, heart: &Heart, threads: usize, quiet: bool, seen: &mut
                     done_passes += 1;
                     if heart.want_block.load(std::sync::atomic::Ordering::Relaxed) {
                         let n = heart.block_seq.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
-                        *heart.block.lock().unwrap_or_else(|e| e.into_inner()) = Some((n, img.clone()));
+                        *heart.block.locked() = Some((n, img.clone()));
                     }
                     if open && snapped.elapsed().as_secs_f64() >= SNAP_SECS {
                         let _ = write_atomic(&out.with_extension("snap"), &crate::mc::write_m3c(&scene, &img));
                         snapped = Instant::now();
                     }
                 }
-                *heart.block.lock().unwrap_or_else(|e| e.into_inner()) = None;
+                *heart.block.locked() = None;
                 if cancel() || img.recs.iter().all(|r| r.ray_count == 0) {
                     // the claim is dropped empty: another computer takes the
                     // block (an open-ended one's snapshot stays for the owner)
@@ -1151,7 +1159,9 @@ pub fn work_on(job: &Job, heart: &Heart, threads: usize, quiet: bool, seen: &mut
                     break;
                 }
                 // the picture of the tile for the previews, then the buffer
-                let _ = std::fs::write(job.out_dir().join(format!("tile_{k}.png")), crate::png::encode_rgb(res.width, res.height, &res.rgb));
+                // (renamed into place: a link put there by another computer
+                // is replaced, not written through)
+                let _ = write_atomic(&job.out_dir().join(format!("tile_{k}.png")), &crate::png::encode_rgb(res.width, res.height, &res.rgb));
                 let mut tile_scene = scene.clone();
                 tile_scene.width = res.width as i32;
                 tile_scene.height = res.height as i32;
@@ -1295,7 +1305,20 @@ fn participate_open(job: &Job, heart: &Heart, opts: &RunOptions, report: Report)
 }
 
 fn finish(job: &Job, keep: bool) {
-    let _ = std::fs::write(job.dir.join("done"), b"done\n");
+    // (the others wait for this marker: a network folder that fails once
+    // is asked again, and a marker that cannot be written is logged)
+    let done = job.dir.join("done");
+    let mut r = Ok(());
+    for _ in 0..3 {
+        r = std::fs::write(&done, b"done\n");
+        if r.is_ok() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    if let Err(e) = r {
+        crate::log::error("swarm", &format!("{}: {e}", done.display()));
+    }
     if !keep {
         // (the computers at it stop when its job.txt is gone; one may still
         // write into it meanwhile)
@@ -1782,10 +1805,10 @@ pub fn run_montecarlo_live(swarm: &Path, scene: &Scene, units: usize, rays: f64,
             }
             report(st);
             if let Some(l) = live {
-                let mut c = cache.lock().unwrap_or_else(|e| e.into_inner());
+                let mut c = cache.locked();
                 let before = c.0.version();
                 let done = c.0.update(&job).cloned();
-                let own = heart.block.lock().unwrap_or_else(|e| e.into_inner()).clone();
+                let own = heart.block.locked().clone();
                 let own_new = own.as_ref().is_some_and(|o| o.0 != c.1);
                 if c.0.version() == before && !own_new {
                     return;
@@ -1872,7 +1895,7 @@ pub fn run_tiles(swarm: &Path, scene: &Scene, cols: u32, rows: u32, opts: &RunOp
         if tw != t[2] as usize || th != t[3] as usize {
             return Err(format!("{}: tile of {tw}x{th}, expected {}x{}", m3i.display(), t[2], t[3]));
         }
-        let mut full = full.lock().unwrap_or_else(|e| e.into_inner());
+        let mut full = full.locked();
         for y in 0..th {
             let d = (t[1] as usize + y) * w + t[0] as usize;
             full[d..d + tw].copy_from_slice(&g[y * tw..(y + 1) * tw]);
@@ -2002,14 +2025,14 @@ fn run_tiles_job(
         let collected = Mutex::new(vec![false; tiles.len()]);
         let failed: Mutex<Option<String>> = Mutex::new(None);
         let collect_ready = || {
-            let mut got = collected.lock().unwrap_or_else(|e| e.into_inner());
+            let mut got = collected.locked();
             for ((k, f), got) in tiles.iter().zip(job.unit_files()).zip(got.iter_mut()) {
                 if *got || !is_done_file(&f) {
                     continue;
                 }
                 *got = true;
                 if let Err(e) = collect(*k, &f, &f.with_extension("png")) {
-                    failed.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert(e);
+                    failed.locked().get_or_insert(e);
                 }
             }
         };
@@ -2187,6 +2210,9 @@ pub fn job_preview_merged(job: &Job, max_w: usize, merge: Option<&mut BlockMerge
             let (cols, rows): (u32, u32) = (job.setting("cols")?, job.setting("rows")?);
             let f = if max_w > 0 && w > max_w { w as f64 / max_w as f64 } else { 1.0 };
             let (pw, ph) = ((w as f64 / f).round().max(1.0) as usize, (h as f64 / f).round().max(1.0) as usize);
+            if cols == 0 || rows == 0 || pw.checked_mul(ph).is_none_or(|n| n > 1 << 28) {
+                return None;
+            }
             let mut rgb = vec![40u8; pw * ph * 3];
             let mut working = Vec::new();
             let tl = crate::scene::Tiling { cols, rows, pos: None, downscale: 1 };
@@ -2322,10 +2348,10 @@ impl WorkerControl {
         self.stop.load(std::sync::atomic::Ordering::Relaxed) || self.abort.load(std::sync::atomic::Ordering::Relaxed)
     }
     pub fn note(&self) -> String {
-        self.note.lock().unwrap_or_else(|e| e.into_inner()).clone()
+        self.note.locked().clone()
     }
     fn set_note(&self, s: String) {
-        *self.note.lock().unwrap_or_else(|e| e.into_inner()) = s;
+        *self.note.locked() = s;
     }
 }
 
@@ -2846,11 +2872,11 @@ mod tests {
             let (tw, th, _) = crate::m3p::gbuffer_from_m3i(&std::fs::read(m3i).map_err(|e| e.to_string())?).ok_or("no buffer")?;
             let img = crate::image::load(png)?;
             assert_eq!((img.width, img.height), (tw, th));
-            got.lock().unwrap().push((k, tw, th));
+            got.locked().push((k, tw, th));
             Ok(())
         };
         run_tiles_files(&swarm, &s, 2, 2, Some(&[3, 1, 9]), &RunOptions { name: "owner".into(), quiet: true, ..Default::default() }, &|_| {}, None, &collect).unwrap();
-        assert_eq!(*got.lock().unwrap(), vec![(3, 12, 9), (1, 12, 9)]);
+        assert_eq!(*got.locked(), vec![(3, 12, 9), (1, 12, 9)]);
         // nothing else was rendered, the job is gone (not kept)
         assert!(jobs(&swarm).is_empty());
         assert!(run_tiles_files(&swarm, &s, 2, 2, Some(&[7]), &RunOptions { name: "owner".into(), quiet: true, ..Default::default() }, &|_| {}, None, &collect).is_err());
@@ -2863,7 +2889,7 @@ mod tests {
         let swarm = d.join("swarm");
         let s = tiny_scene();
         let seen = Mutex::new(Vec::new());
-        let live = |m: McImage| seen.lock().unwrap().push(m.passes);
+        let live = |m: McImage| seen.locked().push(m.passes);
         let img = run_montecarlo_live(&swarm, &s, 3, 1000.0, 1, 0.0, &RunOptions { name: "owner".into(), quiet: true, ..Default::default() }, &|_| {}, Some(&live)).unwrap();
         assert_eq!(img.passes, 3);
         let seen = seen.into_inner().unwrap();

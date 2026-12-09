@@ -77,6 +77,7 @@ mb3d-rs 就是 [Mandelbulb3D](https://github.com/thargor6/mb3d)（MB3D）这款
   | ![100% 下的视觉主题](../img/themes_100.png) | ![150% 下的视觉主题](../img/themes_150.png) |
 
   </details>
+* **发光点（实验性）：** Internal 选项卡上的 *发光点…* 将当前视图绘制为数百万个发光的光点，而不是实体表面，也可绘制为立体对，显示在单独的窗口中（主图片保持不变）。*轨道轨迹* 绘制公式或混合公式每条轨道经过的点，即 3D Buddhabrot；*dIFS 发光外壳* 在 dIFS 形状周围绘制由发光点组成的外壳。它们不是分形火焰（Apophysis、JWildFire）。命令行：`mb3d orbit-trails` 和 `mb3d glow-shell`。由 SRathinaGiri 贡献。
 * 窗口有**八种外观**，每一种都是可以复制和修改的主题文件：两种重现 MB3D 的外观，六种是新的。
 
   <a href="../img/themes/Midnight.jpg"><img src="../img/themes/Midnight.jpg" width="300" alt="Midnight 主题"></a>
@@ -107,8 +108,13 @@ mb3d-rs 就是 [Mandelbulb3D](https://github.com/thargor6/mb3d)（MB3D）这款
   resume --m3i KEY file.m3i`；两者也都能把旧版本的
   `data.bin` 写成 `.m3i`），然后在本程序或
   Mandelbulb3D 中打开它，无需转换。（蒙特卡洛渲染保留自己的记录，某一遍的 `.m3c` 用 `--m3c` 写出。）
+* **位置和旋转各有专用文件**：主窗口“位置”和“旋转”面板中的“保存”和“加载”可将视图的位置（`.m3xyz`）或旋转（`.m3r`）存入小文本文件，以便带到其他场景；该场景的其余部分保持不变。此想法来自 Geoffrey N. Barnes。
+* **其他程序可以使用引擎**（`mb3d serve`，实验性）：任何语言的程序都可以启动 mb3d，并以 JSON 行向它请求图像：打开参数文件或公式，更改设置和公式自身的数值，计算图像及其深度，带进度和停止。mb3d 在两幅图像之间保持运行，因此下一幅立即开始，并且保持离线。[docs/API.md](../API.md) 说明了这些请求以及同样功能的 Rust 库。用于 Python 和 JavaScript 的模块以及 C 库都在 [mb3d-bindings](https://github.com/thr32423/mb3d-bindings)；可在[笔记本](https://mybinder.org/v2/gh/thr32423/mb3d-bindings/main?urlpath=lab%2Ftree%2Fnotebook%2Fmb3d.ipynb)中在线试用，无需安装任何东西。
+
+  <a href="../img/api_explorer.png"><img src="../img/api_explorer_small.png" width="300" alt="浏览器中的页面转动分形，mb3d 在其后计算"></a>
+
 * **窗口快捷键**：在任何窗口中，一个组合键就能把主窗口、导航器、动画、公式、光照、后期处理或蒙特卡洛窗口调到最前面（Ctrl+1 到 Ctrl+7），
-  Ctrl+W 关闭当前所在的窗口（在 macOS 上为 Cmd）。可在*首选项 > 快捷键*中自行设置：点击一个输入框并按下按键，Backspace 删除快捷键。
+  Ctrl+W 关闭当前所在的窗口（在 macOS 上为 Cmd）。可在*首选项 > 快捷键*中自行设置：点击一个输入框并按下按键，Backspace 删除快捷键。在主窗口中，Ctrl+O 打开参数，Ctrl+S 保存参数，Ctrl+Shift+S 保存图像，F5 开始或停止计算，Ctrl+Z / Ctrl+Y 在已计算的参数之间后退和前进。
 * **使用您的语言的界面**：窗口中的每一段文字都来自语言文件；随附十二种语言，程序还能为新语言写出文件供您翻译。
 
   <details><summary>了解更多</summary>
@@ -313,6 +319,7 @@ mb3d-rs 就是 [Mandelbulb3D](https://github.com/thargor6/mb3d)（MB3D）这款
 * **在您的多台计算机之间共享渲染**，即"集群"：能访问同一共享文件夹的计算机一起渲染一张图片、一次大图渲染、一张蒙特卡洛图片或一段动画。参见
   [在多台计算机上渲染](#rendering-on-several-computers-the-swarm)。
 * **社区公式与贴图**：官方仓库中没有的 129 个公式和 154 张贴图，来自 Machina Infinitum 免费提供下载的 Mandelbulb3D 1.99.37 软件包。公式作者为 Edgar Malinovsky, gnj, DarkBeam (Luca GN), bugman, Aexion, Buddhi, pupukuusikko, Jos Leys, Knighty, trafassel, Nrx, Eiffie, Quasihedron, Inigo Quilez, Yannis Picart, Jotero，以及文件中未署名的其他作者；每个公式的作者见 `M3Formulas/CREDITS-community.md`（DarkBeam 的 `teapot.m3f` 采用 CC BY-SA 3.0 许可）。贴图来自 DarkBeam 的收藏，遵循其条款（可自由使用，不得原样出售），其中包含 CmdrChaos、Fractales75、Nic022 和 UndeadAcademy 在 DeviantArt 上分享的图片；贴图 3046–3048 为 Kronpano 所作（`M3Maps/CREDITS-community.md`）。`M3Lights` 中的 608 个灯光预设也来自同一软件包，文件中未注明作者（`M3Lights/CREDITS-community.md`）。
+* **Geoffrey N. Barnes 的贴图**：他为 mb3d-rs 制作的 61 张贴图（编号 10001–13015）：无缝彩色纹理、图案、迷宫、圆环和电路（`M3Maps/CREDITS-barnes.md`）。
 * **来自 Mandelbulb3D SE 的想法**：Glenn Olander 的 Mandelbulb3D SE 是一个基于 mb3d-rs 的 macOS 应用，它提供了两个想法：在测试中无需显卡即可检查每个显卡着色器，以及按下停止时立即结束图片的绘制。
 * **新公式 PseudoKleinian：** 由大厅、拱门和球体构成的"克莱因建筑"，作为一个带有精确距离的独立公式。
 
@@ -338,7 +345,7 @@ mb3d-rs 就是 [Mandelbulb3D](https://github.com/thargor6/mb3d)（MB3D）这款
 
   <details><summary>了解更多</summary>
 
-  **立体 ▸ 渲染立体图像对**先后渲染左眼和右眼图像，使用该选项卡的立体设置，并在主窗口中并排显示。它们按平行视排列（左图在左边）；**交叉眼预览**把它们对调，用于交叉视观看。这只是预览：之后若不重新渲染就无法修改光照和颜色，而且它不能与分块一起使用。单眼图像的按钮仍然保留。
+  **立体 ▸ 渲染立体图像对**先后渲染左眼和右眼图像，使用该选项卡的立体设置，并在主窗口中并排显示。它们按平行视排列（左图在左边）；**交叉眼预览**把它们对调，用于交叉视观看。在光照窗口中的更改会立即重绘两只眼的图像，无需重新渲染（反射和景深需要重新渲染，非常大的图像对也是如此）；它不能与分块一起使用。**保存立体设置**会保留交叉眼预览和三个距离，供下次启动程序时使用。单眼图像的按钮仍然保留。
   
   <a href="../img/stereo_pair.jpg"><img src="../img/stereo_pair.jpg" width="760" alt="Dainbramage 的 Hydra 的立体图像对，并排放置用于平行视观看"></a>
 
@@ -526,6 +533,28 @@ mb3d-rs 就是 [Mandelbulb3D](https://github.com/thargor6/mb3d)（MB3D）这款
   `glow = strength, radius, threshold`、`finish_contrast`、
   `finish_saturation`、`finish_warmth`、`vignette`、`chromatic`。在由单独的
   分块图片组成的大型渲染中，每个分块各自发光。
+
+  </details>
+* **德罗斯特效应**: 图像在自身中不断重复，如埃舍尔的《版画画廊》，沿埃舍尔螺旋或作为同心复制；对相位做动画即得到无尽缩放。
+
+  <a href="../img/droste.jpg"><img src="../img/droste.jpg" width="760" alt="示例 Dodeca Torus mix 的计算结果，以及加上德罗斯特效应后的样子：分形向中心螺旋卷入自身"></a>
+
+  <details><summary>了解更多</summary>
+
+  Post processing 窗口的 *Finishing* 节中的按钮 *德罗斯特效应...*：该窗口实时
+  显示缩小后的已计算图像及其效应。勾选 *在图像中重复图像自身*，在预览上点击
+  或拖动以设定中心，在其上滚动鼠标滚轮改变外半径（按住 Shift 则改变内半径），
+  然后 *立即绘制* 以全尺寸绘制。两半径之间的环是图像中唯一保留的部分：它向
+  中心和向外不断重复，越来越小，越来越大。*扭转* 1 使各复制沿埃舍尔螺旋
+  相接，0 得到同心复制；*交叉渐变* 在环的内缘与外缘相接处融合相邻复制；
+  *相位* 缩放一级，相位 1 的图像与相位 0 相同，因此相位从 0 到 1 的动画就是
+  由一幅已计算图像得到的无缝无尽缩放。图像中央有物体或向洞内观看的构图效果
+  最好；穿过环的地平线会露出复制的边缘。场景键 `droste = 中心 x, 中心 y,
+  内半径, 外半径`（图像尺寸的比例，或 `off`）、`droste_twist`、
+  `droste_phase`、`droste_blend`；随参数保存，并在关键帧之间插值。该效应需要
+  整幅图像，因此 Big Render 的分块和 Bulb Tracer 的视图不会得到它；360 全景
+  也没有。数学来自 Bart de Smit 和 Hendrik Lenstra（2003），滤镜的控制沿用
+  Josh Sommers 和 Tom Beddard 的做法。
 
   </details>
 * **表面的细微起伏**：粗糙、石头 (棱脊和裂缝) 或颗粒，比计算的细节更细，并带有
@@ -933,7 +962,7 @@ MB3D 安装中的公式和贴图可以用 `--formulas` 和 `--maps` 指定。动
 * **图片相同，但并非逐位一致。** MB3D 使用旧式 x87 运算的 80 位精度计算；本程序使用如今的 64 位。图片在每个结构上都一致，但个别像素的颜色可能在最后一位上有差别。蒙特卡洛渲染和 MutaGen 使用自己的随机数，因此它们的结果与 MB3D 不同。
 * **显卡计算的图片**与处理器的略有不同（单精度）；在非常细微的细节中，闪烁点可能落在其他像素上。深度放大时会自动切换到双精度。
 * **处理器上的速度**与 MB3D 接近：MB3D `.m3f` 文件中公式的机器码经过转换，可以在任何处理器上运行（包括 Apple Silicon），代价很小；光线步进本身更快。参见上面的表格。在 Linux 和 Windows 上，图片开始计算时，场景混合公式中的各个公式还会被一起编译成一个函数（只需几毫秒，使用 Cranelift），使它们能通过处理器的寄存器传递数值。再加上更快的公式循环（在所有系统上），80 个示例文件的 CPU
-  渲染比 v0.2.74 少用 20% 的时间（有些多达 60%），图片逐位相同。只有当编译后的混合公式测得更快时，场景才会保留它；`MB3D_NO_JIT=1` 可将其关闭。在 macOS 上它也默认开启，但仍在测试中：在解压出的文件夹中运行 `./jit_check.sh`
+  渲染比 v0.2.74 少用 20% 的时间（有些多达 60%），图片逐位相同。DE 组合的两个部分都会被编译，各自成为一个函数（以前只有第一部分：并排的两个对象自 v0.3.3 起渲染快至多 27%）。只有当编译后的混合公式测得更快时，场景才会保留它；`MB3D_NO_JIT=1` 可将其关闭。在 macOS 上它也默认开启，但仍在测试中：在解压出的文件夹中运行 `./jit_check.sh`
   即可检查（它会比较编译后的公式与转换后的公式，并在开启和关闭的情况下渲染示例文件；图片必须相同）。
 * **大图片**可以一次性渲染（一张 15000 x 20000 的图片需要约 15 GB 内存；有景深时需要数小时），也可以分块渲染，还可以在多台计算机上渲染（`--tiles` 和大图渲染窗口），这样需要的内存更少。计算 3D 不会开始计算放不进空闲内存的图片（在 Linux 上，因为那里能得知空闲内存），并会给出提示；集群中的计算机会把超出自己内存的分块留给其他计算机。
 * **未完成的渲染**保存在缓存文件夹中（`~/.cache/mb3d-rs/resume`，在 Windows 上为 `%LOCALAPPDATA%\mb3d-rs\resume`，或在程序旁边）：图片每像素 18 字节（一张 15360 x 15360 的图片占用 4.2 GB），蒙特卡洛渲染每像素 64 字节。已计算的内容会立即写入，并每 5 分钟刷新到磁盘一次。在最初

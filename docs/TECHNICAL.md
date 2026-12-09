@@ -9,6 +9,9 @@ The technical side of [mb3d-rs](../README.md): how the graphics card is used, wh
 - [What is ported](#what-is-ported)
 - [Custom formulas (.m3f)](#custom-formulas-m3f)
 - [Scene files (.m3s)](#scene-files-m3s)
+- [Mandelbulber settings files (.fract)](#mandelbulber-settings-files-fract)
+- [The Formula book](#the-formula-book)
+- [Post pass steps, noise doctor, textures, mesh cleaning, benchmark](#post-pass-steps-noise-doctor-textures-mesh-cleaning-benchmark)
 - [Ambient occlusion and shadows](#ambient-occlusion-and-shadows)
 - [Lights, volumetric light, cutting planes, depth of field](#lights-volumetric-light-cutting-planes-depth-of-field)
 - [Reflections and transparency, normals on the z-buffer](#reflections-and-transparency-normals-on-the-z-buffer)
@@ -81,7 +84,19 @@ refracted and a reflected ray, marched in rounds over all pixels;
 cutting planes end the rays on the card, and deep zooms keep their
 positions in double precision. The CPU takes rays from the other end of
 each round and finishes the last few long ones the card would wait on
-(`MB3D_REFLECT_CPU_SHARE=0` leaves them all to the card); scenes with
+(`MB3D_REFLECT_CPU_SHARE=0` leaves them all to the card). A first round
+of only a few slot-fulls of the card (under four times its 32768 slots),
+before any rate is measured, keeps half the rays for the CPU threads
+(`MB3D_REFLECT_CPU_PRIOR` sets the share): the card's first claim of a
+slot-full was a third of such a round, the card held up to two thirds
+of the rays and the threads waited on it when it was the slower side;
+bigger rounds share well by the rates alone. The later rounds share by
+the rates measured, and one round with the threads at three times the
+card's rate sends the rest to the CPU (`MB3D_REFLECT_CPU_FINISH_ONE`).
+Measured against v0.3.3 (reflection stage, best of two): at a quarter
+size ImpossibleWorld dIFS 22.9 s → 17.6 s, ApolloBalloons 2.68 → 2.10,
+Melting spot bloxx 1.06 → 0.66, Hal-Tenny at half size 3.21 → 2.50; at
+half and three-quarter sizes otherwise the same within 1 %. Scenes with
 volumetric light keep the CPU pass. The painting stays on
 the CPU. The marcher calculates in single precision. The formulas reach it through the lifter: the x86 code
 of an `.m3f` formula is analysed (`src/x86/lift.rs`: every memory access
@@ -186,9 +201,15 @@ tenth). `MB3D_GPU_MIXED=0` keeps the card in double precision. Monte
 Carlo renders use the probe too (in double precision, as before) when
 the scene's march is compiled. `MB3D_GPU_NOPROBE=1` turns the probe off
 and `MB3D_PROBE_DEBUG=1` prints its result. The command line program waits for a shader still
-compiling before it ends (`gpu::wait_compiles`): a compile the CPU
-threads had overtaken used to die with the process and never reach the
-driver's cache, so a short scene's next run was just as cold.
+compiling before it ends (`gpu::wait_compiles`), as long as it takes
+(`MB3D_COMPILE_WAIT_SECS` limits the wait; the desktop program does the
+same after its windows are gone, 300 s at most, as an exit while a thread
+is inside the driver can crash there): a compile the CPU threads had
+overtaken used to die with the process and never reach the driver's
+cache, so a short scene's next run was just as cold; a limit of 120 s on
+the wait then cut off the scenes whose compile takes about that long
+(Abominog-Ua: 115 to 135 s a pipeline on an RTX 2060), so every run of
+them compiled again.
 `mb3d` prints which was used and why; errors of the graphics card or its
 driver also send the calculation to the CPU, and software renderers
 (llvmpipe, WARP) are not used. The first calculation of a scene compiles
@@ -469,6 +490,12 @@ into `M3Lights`, the default folder of the Lighting window's quick load list.
 `tests/jit.rs` checks that every formula loads, every JIT one compiles and
 every preset is a light record.
 
+Geoffrey N. Barnes's 61 maps (`M3Maps-barnes/`, numbers 10001 to 13015)
+go into `M3Maps` the same way, with their `CREDITS.md` as
+`CREDITS-barnes.md`. `tests/maps.rs` checks that every map of both folders
+decodes, that its name matches its content (MB3D picks the decoder by the
+name) and that no side is larger than 4096 pixels.
+
 Formulas new in this program (`M3Formulas-rs/`, copied into `M3Formulas`
 by the release workflow; so far **SphereTree**, TGlad's sphere tree, and
 **UlamSpiral**, Ulam's prime spiral in 3D, **PseudoKleinian**,
@@ -603,7 +630,11 @@ generators work from it:
   formulas of MB3D's and the community's folders; a test does the same).
   A formula runs as a function of its own, or inline in the compiled
   hybrid loop (`clif_jit::compile_hybrid`), also mixed with machine-code
-  formulas. CPU renders: JIT_RealPower 3.2 times, JIT_EM_Fld_StandartBulb
+  formulas. Every slot range of a scene gets a compiled loop of its own,
+  the whole hybrid or each part of a DE combination (the machine keeps a
+  list of them, the iteration takes the one of the range it is switched
+  to; before v0.3.3 only the first part had one, the second ran its
+  formulas one by one). CPU renders: JIT_RealPower 3.2 times, JIT_EM_Fld_StandartBulb
   4.4 times faster than the closures, as fast as the built-in Real Power;
 * WGSL (`jit_wgsl.rs`): a shader function with the interface of the lifted
   machine-code formulas (the record cells, the option values in the
@@ -733,6 +764,120 @@ onto them directly in phase 2. `color_start`/`color_end` are the colour-range
 sliders (`TBpos[9]`, `TBpos[10]`). `--auto-color` fits them to the rendered
 surface; this convenience is not in MB3D.
 
+## Mandelbulber settings files (`.fract`)
+
+`mandelbulber.rs` opens a Mandelbulber 2 settings file as a scene (not in
+MB3D): the GUI's *Open*, dropped files, `load_params`, the command line and
+the MCP tools recognise it by the `.fract` extension or the first line
+`# Mandelbulber settings file`. The file is `key value;` lines in the
+sections `[main_parameters]` and `[fractal_N]`, decimals in the writer's
+locale (commas are read), colours as three 16-bit hexadecimal channels, and
+only the values that differ from Mandelbulber's defaults (2.33,
+src/initparameters.cpp).
+
+The camera: Mandelbulber's eye `camera`, `target` and `camera_top` give the
+view direction and the up vector, which become the rows of `vgrads` (right,
+down, into the picture); the pivot `mid` is the target (or two units in
+front of the eye when the target sits on it), the start plane `z_start` is
+one hundredth of the eye-target distance in front of the eye, `z_end` thirty
+pivot distances behind the pivot, and `zoom` is set so that the pixel
+spacing on the start plane (`2.1345 / (zoom * width)`) matches the pixel
+angle there (`fov_y / height`), so the virtual eye of MB3D's rays falls on
+Mandelbulber's camera. Mandelbulber's `fov` is the horizontal angle whose
+half-tangent spans the width; MB3D's `fov_y` is the vertical one, so
+`fov_y = 2 atan(tan(fov/2) · h/w)`. `perspective_type` 2 becomes the
+spherical panorama (the rays start at the eye), 1 and 3 the fish eye.
+`detail_level` is the inverse of `de_stop`, `DE_factor` scales the ray step,
+`N` is the iteration count, `julia_mode`/`julia_c` the Julia constant (the
+file's or the first formula's own), `background_color_1/2` the ambient top
+and bottom (shown as the background).
+
+The formulas: a table of Mandelbulber's formula numbers
+(formula/definition/all_fractal_list_enums.hpp) to the formula here that is
+the same (`exact`: the values carry over by their keys, `mandelbox_scale`,
+`mandelbox_folding_limit`, `mandelbox_folding_min_radius`, `power`,
+`transf_scale_3`, `IFS_scale`, `cadd`, ...) or only similar (the defaults,
+and a note). Without `hybrid_fractal_enable` only `formula_1` counts; with
+it the enabled slots with `formula_iterations_N` become MB3D's six slots;
+`boolean_operators` makes a DE combination of the first two
+(OR/AND/SUB → min/max/max inverted). What is not carried over (lights,
+materials, colours, fog, the fractal rotation and constant factor, formulas
+without a counterpart) is listed in the notes, which the GUI shows in the
+message area and the command line prints; a file none of whose formulas
+has a counterpart is refused. `tests/mandelbulber.rs` checks the camera
+(the eye of the imported scene through `splat::eye`, the view direction
+through `splat::start_plane`, the up vector, the field of view), the
+formulas and values, the hybrid slots, the Julia constant and the notes
+against two fixture files in `tests/data`.
+
+## The Formula book
+
+`formula_book.rs` (the logic) and `app/formula_book_form.rs` (the window,
+`FormulaBookFrm`, not in MB3D) describe every formula the Formulas window
+lists in words: the kind from the DE option (the same numbers that sort the
+Formulas window's lists: 2/11 analytic 3D, 4 numerical 4D, 5/6 analytic 4D,
+-1/-2 transformations, 20 dIFS shapes, 21/22 dIFS transformations), the
+author's description from the `.m3f` file, the values with their defaults
+and an explanation chosen by the value's name (`option_explanation`: Scale,
+CScale, Fold, Min R, Power, Julia, angles, offsets, multipliers, vary, DE,
+thickness, levels, size, inversion, mode, smoothing, colour, W; the order of
+the tests matters, "Colour scale" is colour and "Scale vary" is vary),
+hints from the kind, the number of values and the examples, and the example
+files that use the formula (`example_index`: the parameter folder and the
+folder of the parameters opened last, read through `animfile::load_scene`,
+indexed by the names of the formulas with iterations). The picture is the
+first example's preview through `file_preview`'s queue; a formula no example
+uses gets `Scene::preset` written to `cache/formula-book/<name>.txt`, which
+the same queue calculates (the queue reads every kind of parameters through
+`animfile::load_scene` since). The texts are labels (`Languages/*.lng`), so
+the book is in all languages.
+
+## Post pass steps, noise doctor, textures, mesh cleaning, benchmark
+
+Five more of the group's wishes (docs/COMMUNITY_WISHES.md 8-12), none in MB3D:
+
+* `Scene::post_steps` (`PostSteps { raystep, de_stop }`, text keys
+  `post_raystep`, `post_de_stop`, in the mb3d-rs block of `.m3p` files):
+  `Scene::post_scene()` is the scene with those values in place of the main
+  pass's. `render::post_process_reporting` builds its `CalcParams` from it
+  for the hard shadows, the DE occlusion and the volumetric light, the
+  paint stage for the reflections, and the window's selection passes
+  (`engine.rs`) the same; the card's post passes keep the main parameters.
+  tests/post_steps.rs checks the round trip and that the surface of a
+  render with coarser post steps is the main pass's.
+* `noise.rs`: `specks()` counts a pixel whose luma is more than 48 of 255
+  from the median of its eight neighbours, and a pixel alone of its kind
+  (background among surface or the reverse); `diagnose()` renders the
+  middle crop (`crop()`, up to 256 x 192) with the main pass alone
+  (`calculate_raw_cancellable` + `paint`) under `settings()`: as set, half
+  the ray step, a quarter of the limiter (or a quarter of the step);
+  `best()` prefers fewer specks, then speed, with a tie band of 0.06 per
+  thousand pixels. The window is `app/steps_form.rs` (`StepsFrm`), the run
+  in a thread polled by a timer.
+* The direct background picture of the render's size: `Plv.exact_bg` and
+  `LightMap::pixel_at` in place of the spline at the half-pixel offset
+  (`lighting.rs`, `maps.rs`).
+* `texture.rs`: `height_map` (16 bit from `zpos`, nearest white),
+  `normal_map` (the G-buffer normals, y and z flipped to the OpenGL
+  convention), `ao_map` (16 bit from `amb_shadow`), `mirror` for tileable
+  sets, `camera_preset` (planar, 1 degree), `write` for the PNG files;
+  the window `app/texture_form.rs` takes the picture from the engine's
+  `Base.post` and `Output.rgb`.
+* `mesh.rs`: `Mesh::pieces` (union-find over the faces), `remove_islands`
+  (pieces below a share of the largest piece's triangles),
+  `decimate` (vertex clustering on a grid whose cell is corrected until the
+  cell count is within 10 % of the wanted vertex count),
+  `drop_unused_vertices`; `MeshParams.islands` / `.decimate` in percent,
+  applied in `trace_with` after the smoothing, the Bulb Tracer's
+  `IslandsEdit` / `KeepEdit` and `mb3d mesh --islands --decimate`.
+  tools/blender_import_mb3d.py imports the result into Blender with a
+  vertex colour material.
+* `bench.rs`: `scene()` (Integer Power 640 x 512, 120 iterations, main
+  pass), `run()` on the processor with the card off, then the card twice
+  (the first run compiles), `BenchResult::text()`; `cpu_name()` from
+  /proc/cpuinfo, sysctl or PROCESSOR_IDENTIFIER. `mb3d benchmark [--cpu]`
+  and the window `app/bench_form.rs`.
+
 ## Ambient occlusion and shadows
 
 Like MB3D, both run on the G-buffer after the main calculation (as with the
@@ -793,6 +938,8 @@ itself per light.
 | `glow` | strength, radius, threshold | light brighter than the threshold (0..1 of white) blurred on a copy reduced to about six pixels per radius (a wide and a near Gaussian), added; the radius is a part of the picture's diagonal |
 | `finish_contrast`, `finish_saturation`, `finish_warmth` | -1..1, 0..3, -1..1 | an S curve, the colours away from their luminance, red up and blue down (or the reverse) |
 | `vignette`, `chromatic` | 0..1 | darker corners, red and blue sampled a little outwards and inwards from the middle; both by the whole picture's middle (a tile gets its part); Monte Carlo pictures are finished after the noise filter |
+| `droste` | centre x, centre y, inner radius, outer radius (`0.5, 0.5, 0.12, 0.45`) or `off` | the Droste effect (not in MB3D, `src/droste.rs`): after the finishing, on the whole picture only (not on a tile, a part or a panorama; `render::paint_with_plain`). In log-polar coordinates around the centre the ring between the radii (parts of the picture's shorter side) is a strip of width ln(outer / inner); every output pixel's point w = ln(z / inner) is divided by Escher's factor alpha = 1 + twist · ln(outer / inner) / (2 pi i) (de Smit and Lenstra), shifted by the phase, wrapped into the strip and read back from the ring at inner · exp(w) with bilinear filtering, four points per pixel; a source point outside the picture takes the copy one step inward. Neighbouring copies crossfade over `droste_blend` of a step (smoothstep), and where a pixel of a copy holds more than three source pixels it fades into the ring's mean colour. The engine keeps the picture before the effect (`Output::plain`) for the Droste window's live preview; the window draws the centre and the two radii on it |
+| `droste_twist`, `droste_phase`, `droste_blend` | turns, steps, 0..1 | the spiral's turns per shrink step (0 concentric), the zoom through the steps (1 looks as 0, blended between keyframes for the endless zoom), the crossfade's part of a step |
 | `detail` | kind, strength, size, roughness (`stone, 1.5, 0.12, 0.5`) or `off` | surface detail (not in MB3D, `src/detail.rs`): 3D gradient noise in the fractal's coordinates (rough: sum of octaves; stone: folded `1 - 2|n|`; grain: three fine octaves); its gradient tilts the normal where the light is calculated (painting, the reflections' mirror and Monte Carlo), not the distance estimate; not on the ground plane |
 | `detail_color` | 0..1 | the diffuse colour times `1 + 0.6 * amount * noise` (patches three times the relief's size) |
 | `experimental` | `on` / `off` | the switch of the experimental speed-ups (not in MB3D, `src/experimental.rs`, see "Experimental speed-ups"): while off, the four keys below are kept but not used |
@@ -869,6 +1016,7 @@ specular colours of the palette say how much light a surface reflects.
 | `inside` | `outside`, `inside`, `both` | inside rendering, in-and-outside |
 | `background_image` | file name | background picture (sphere or `background_direct = true` image coordinates); a Radiance `.hdr` keeps its light above white and lights Monte Carlo renders, its sun as a light with soft shadows |
 | `background_rotation`, `background_brightness`, `background_add_light`, `background_ambient` | | picture rotation (bytes, 128 = half turn), brightness 1.04^(v-40), add instead of fog, small blurred copy as ambient light |
+| `background_smooth`, `background_geographic`, `background_fit_borders` | true/false | the picture's load options of MB3D's Lighting window (`SmoothLightMap`, `FitLMborder` in maps/Maps.pas): smoothed with a 5 point filter (8 bit pictures), the rows scaled to a geographic projection, the left and right borders blended into each other over 6 pixels |
 | `map`, `map_rotation` (in `[light]`) | map number, 3 bytes | light map: an image lighting from all directions |
 | `diffuse_map` | map number | diffuse colour map |
 | `diffuse_map_mode` | `iterations_otrap`, `normals`, `wrap_sine`, `wrap` | how the map is placed |
@@ -1030,6 +1178,17 @@ is written from the published algorithm only.
   the original program.
 * Points exactly on the z axis are degenerate in MB3D's triplex formulas
   (division by `x² + y²`). This is kept as in the original.
+* **Menger formulas in Julia mode (since 0.3.16):** in MB3D, Julia mode
+  does nothing to the Menger formulas (Menger3, Menger4, MengerIFS,
+  MengerSmt, CrossMenger, ... every formula with "Menger" in its name but
+  the dIFS ones): they never read the Julia constant. Now, with Julia mode
+  on, the Julia constant is added to x, y, z after each Menger step, as the
+  `_addC` transform does (reported by Geoffrey N. Barnes). With Julia mode
+  off nothing changes. Older pictures that combine a Menger formula with
+  Julia mode on look different now; 6 of MB3D's 80 example files do
+  (*Hyperben2 - Ozosphere tweak*, *KentPress - Parameter 3 tweak fogits*,
+  *Theli-At - MengerSpheres*, *julia on box*, *Abominog-Ua*, *Dainbramage -
+  Nothing left but bones*).
 
 ## Videos
 
@@ -1049,6 +1208,156 @@ a `-pattern_type glob` input when the file index steps by more than 1.
 `mb3d animate` prints it at the end; the Animation maker's *FFmpeg
 command* copies it to the clipboard. The program itself starts no other
 programs (until 0.2.42 it ran ffmpeg, which code scanners flag).
+
+## Emission: parts of the surface as light sources
+
+The surface material (`scene::Material`) lets the surface shine in its own
+colour: `glow` everywhere, `emission` by palette colour (ten strengths, one
+per colour; `LightVals::emission_at` reads them at the place the surface
+has in the palette, `palette_place`, which is `CalcColors`' search). The
+shading adds the surface's diffuse colour times that strength. Monte Carlo
+adds it at every hit of a path, so there the shining parts light their
+surroundings by the paths' bounces.
+
+For the painting, `src/emission.rs` casts that light in a pass of its own
+(the stage "emission light", when `material_light_rays` > 0):
+
+1. **Light samples.** Every shining pixel of the picture is a light sample:
+   its place (`Marcher::surface_point`), its normal, its colour times its
+   emission, and the area of surface the pixel shows (the pixel's width at
+   its depth, squared, over the cosine to the view). More than 65536: every
+   n-th, standing for n.
+2. **Aimed rays.** Each pixel sends `material_light_rays` rays, each to one
+   light sample: 8 candidates are drawn by power (brightness times area),
+   one is kept by what it would give the pixel with nothing in between (the
+   two cosines over the squared distance), and the ray's light is the kept
+   sample's over the chance it had (resampled importance sampling; the
+   choice of ReSTIR without its reuse in space and time). The light counts
+   when the ray reaches the sample.
+3. **Searching rays.** Shining parts the picture does not show (in gaps
+   seen from the side, behind other parts) have no light sample. As many
+   rays per pixel go out over the half space above the surface, more of
+   them towards the normal; a ray that meets a shining surface brings its
+   light when no light sample lies there (a grid of cells three pixel
+   widths wide over the samples), so no part counts twice.
+4. **The rays** run through the card's reflection march
+   (`gpu::reflect_batch`, the pipeline without shadows and occlusion) when
+   that shader is compiled, else on the CPU through the pixel march
+   (`Marcher::march_ray_from`); a scene new to the card compiles the shader
+   meanwhile.
+5. **Smoothing.** Four rounds of a 5x5 filter with growing holes (à trous)
+   over the pixels that show the same surface (the normal within about
+   45°, the place within 1.5 pixel widths of the pixel's plane per pixel of
+   distance).
+
+The result (`EmitLight`, a colour per pixel) is added in `LightVals::shade`
+as a light's diffuse part, on the pixel's own surface only
+(`ShadeOpts::own_pixel`; the reflection pass sets it for the surface its
+rays start from, not for what they hit, which only shines). It is kept
+while the picture's surfaces, the palette and the material stay the same
+(`signature`), so a repaint with other lights or fog does not calculate it
+again. Not on tiles (a tile does not see the other tiles' shining parts)
+and not in inside rendering. `MB3D_EMISSION_TIMING=1` prints the stages,
+`MB3D_EMISSION_RAW=1` leaves the smoothing out, `MB3D_EMISSION_CPU=1` keeps
+the rays off the card.
+
+The idea of light sources chosen by palette colour is Mandelbulb3D SE's
+(Glenn Olander; its emissive dIFS shapes with an opacity per colour, 64
+searching rays per pixel). None of its code is used.
+
+## Subsurface scattering: light through the material
+
+`Material::subsurface` gives each palette colour an amount (0..1, read as
+the emission is, `LightVals::subsurface_at`): where the surface has that
+colour, light goes into it, spreads and comes out softened and tinted.
+`material_subsurface_depth` is how far it goes: after that much of the
+picture's width (default 0.03) e^-1 of the light is left, more of the
+surface's own colours (`subsurface::tint`: a colour channel goes 0.25 to
+1 times as far, by its share of the diffuse colour's brightest).
+
+The painting (`src/subsurface.rs`, the stage "subsurface light"):
+
+1. **Lines.** For every pixel with an amount and every lamp not in front
+   of the surface: a line from just under the surface towards the lamp,
+   with the lamp's share: from behind fully, from the side half
+   (`0.5 - 0.5 n·l`), more where the light goes on towards the eye
+   (`0.5 + 1.5 (l·v)^4`), a positional lamp by its distance squared.
+2. **Thickness.** A ray inside the set (inside rendering's march) to where
+   the line comes out; more than 3 depths: no light.
+3. **Shadow.** From there on towards the lamp, the ordinary march, up to
+   twice the picture's width (a positional lamp: to the lamp).
+4. **Light.** The lamp's colour times e^-(thickness / depth / tint) times
+   its share; lone bright pixels limited to 1.5 times their second
+   brightest neighbour (a part thinner than a pixel lets everything
+   through where its neighbours let nothing), then the emission's
+   smoothing.
+
+Both ray batches run through the card's reflection march
+(`gpu::reflect_batch`, `ReflectTask::inside` for the thickness) when that
+shader is compiled, else on the CPU through `Marcher::march_ray_from`;
+card and CPU give the same light within about 1 % (single pixels on
+glowing edges differ). The shading adds the result as a light's diffuse
+part (as `EmitLight`), and wraps the lamps' diffuse light by half the
+amount around the side turned away (`(cos + w) / (1 + w)`; a hard shadow
+still darkens that side).
+
+Monte Carlo (`mc.rs`): the same direct light per hit (`sss_direct`: the
+thickness with a march through the material, `McReq` kind 2, and the
+lamp's shadow beyond, kind 1), the same wrap in `calc_phong_light`, and a
+second diffuse bounce, mirrored into the material, that comes out on the
+far side weakened and tinted and goes on from there (drawn with the
+chance of half the amount), so light from the sky, other parts and
+shining parts comes through thin parts. Without subsurface the paths and
+their random numbers are as before.
+
+Light that scatters many times inside a thick part (the glow just under a
+lit surface) is not modelled beyond the wrap. Not on tiles, not in inside
+rendering. `MB3D_SUBSURFACE_TIMING=1` prints the stages,
+`MB3D_SUBSURFACE_CPU=1` keeps the rays off the card.
+
+Mandelbulb3D SE (Glenn Olander) has subsurface scattering for its
+transparent dIFS parts; the depth as a part of the picture's width is its
+idea. None of its code is used.
+
+## The Navigator and the main window's picture
+
+The Navigator (`src/app/navi_form.rs`) draws its own copy of the parameters
+at 1/8, 1/4, 1/2 and full size (`Job::Preview`), without shadows, ambient
+occlusion, reflections and depth of field, as MB3D's does. This is its
+picture for exploring; the middle and one switch bring it to the main
+window's:
+
+* **The middle.** The fog and the depth colours are measured from the
+  scene's middle, which the Navigator keeps on the camera
+  (`TransformNHeader`); MB3D's Navigator therefore shows other colours than
+  the main picture wherever they depend on depth. Each drawing is painted
+  with the middle in front of the camera, where "View to main" puts it
+  (`ModRotPoint`); the camera is the same.
+* **Main window's look** (one switch, off at first, ini `NavMainLook`; it
+  replaced the four experimental switches for the main window's detail,
+  lighting, true brightness and the picture at rest, which overlapped).
+  On, every pass is drawn with the main window's lighting (taken from the
+  Lighting window each time) and without the brightness slider; the moving
+  passes keep the Navigator's faster ray steps. After the full size pass
+  the engine calculates `rest_scene`: the main window's parameters with
+  the Navigator's view and formulas (what "View to main" sends,
+  `view_into`), at the Navigator's size with the DE stop scaled to it
+  (`Scene::scale_image`), through the stages of Calculate 3D (shadows,
+  ambient occlusion, reflections, depth of field). Any move starts a new
+  job, which stops it: the wait for a shader the card still compiles ends
+  with the stop too (`gpu::pipeline`; before, a move waited the 20 s the
+  reflection shader of a new scene took to compile). A light preset or the
+  dynamic fog chosen in the Navigator switches it off.
+* **A drag on the view** looks around (left button) or slides the camera
+  (right button, by the distance estimate at the camera); the right
+  button's menu opens when it is released without a drag. (From the
+  workspace branch, where it was the docked Navigator's only.)
+
+`examples/navrestcheck.rs` compares the Navigator's picture with the main
+picture reduced to its size, with the switch and without it;
+`examples/navlatency.rs` times a move made while the picture at rest is
+calculated (the time to the first new picture; `__GL_SHADER_DISK_CACHE_PATH`
+set to an empty folder makes the card's shaders compile again).
 
 ## Animation templates and 360° output
 
@@ -1626,10 +1935,10 @@ has not translated yet, `sync` puts the files in order (labels by ID, the
 notes, the untranslated labels listed at the end of each file as notes);
 the tests check that every reference of the forms and the code has an
 English text and every language's labels and control texts exist.
-The fonts of Japanese, Korean, Chinese and Hindi (`Languages/*.ttf`, named
+The fonts of Japanese, Korean, Chinese, Hindi, Tamil, Arabic and Urdu (`Languages/*.ttf`, named
 by `font =`) are subsets of the Noto fonts with the characters their
 language file uses (one glyph per character, no layout tables, for CJK;
-Devanagari keeps its shaping rules): `python3 tools/font_subsets.py` (needs
+Devanagari, Tamil and Arabic keep their shaping rules): `python3 tools/font_subsets.py` (needs
 fontTools) adds what a file gained and never drops a character.
 
 **Translations of the README and the wiki.** One per language of the
@@ -1675,6 +1984,16 @@ lines, the newest followed) or an earlier day's file, filtered by level,
 kind and words, the selected line in full below; "Copy" copies the
 selected line or all listed ones.
 
+**Other programs** (`src/api.rs`, `src/serve.rs`, `mb3d serve`;
+[API.md](API.md)): `api` is a small surface over the renderer (a
+`Fractal` is opened, changed with the scene text's `key = value` lines
+and rendered to a `Picture` with its depth), meant to stay the same while
+the modules behind it change; `mb3d serve` offers it to programs in other
+languages as JSON lines on the standard input and output, the process
+staying with its scenes, the card and the compiled formulas. A thread
+reads the lines, so `cancel` is seen during a calculation and stops every
+render sent before it. Experimental: `hello` tells the protocol number.
+
 **AI assistants** (`src/mcp.rs`, `mb3d mcp`; JSON in `src/json.rs`, our
 own, as the command line program has no dependencies). The Model Context
 Protocol over the standard input and output (JSON-RPC 2.0, a message a
@@ -1683,9 +2002,9 @@ this computer starts `mb3d mcp`; nothing listens on the network. Tools:
 `describe_scene` (a parameter file as `key = value` lines, `Scene::to_text`,
 with the view as the angles of the `rotation` key when they rebuild the same
 view, the inverse of `math::vgrads_from_angles`), `change_scene`
-(`Scene::apply` of global `key = value` lines, or `Scene::parse` of the whole
-edited scene text: in `apply` a `[light]` section switches off the lights it
-does not list and a `[formula]` section adds a formula; saved as a new .m3p),
+(`Scene::apply` of `key = value` lines, global keys first, then `[light N]`
+/ `[formula N]` sections for one light or formula, or `Scene::parse` of the
+whole edited scene text; saved as a new .m3p),
 `scene_guide` (which keys do what, from wishes like warmer light, fog,
 detail or turning the view to settings), `formula_help` (the formula names, or
 one formula's values and defaults), `preview_folder` (up to 24 parameter
@@ -1695,7 +2014,46 @@ files of a folder, newest first, on one numbered sheet),
 `preview` renders 640 wide), `variations` (a MutaGen generation, 15
 members saved as .m3p, their contact sheet returned), `recent_pictures`
 (the History, newest first) and `recent_log` (the log's newest lines,
-optionally of one kind). Files are written only into the output folder
+optionally of one kind). `file: "window"` is the scene open in the
+desktop program, including fields changed but not calculated: the window
+answers through files in the data folder's `Remote` folder
+(`src/remote.rs`, `src/app/remote.rs`; Prefs `AiWindowControl=0` turns it
+off) by saving its forms' scene. The `window` tool is everything done in the
+open program: `status`, `apply` (changes into its fields, calculated there),
+`calculate`, `load`, and the Navigator's actions. The window writes its state
+(the scene's fingerprint, calculating, a time) into `Remote/state.json`
+whenever it changes and every 2 seconds; a state older than 8 seconds means
+no window is open, a fresh one that a request not taken yet is waited for
+(30 seconds) instead of given up after 4. The window logs scene changes (kind
+`scene`, `src/app/scene_log.rs`, diff in `src/scene_diff.rs`): changed and
+not calculated yet, calculated and what changed since the last
+calculation, opened, changed by the assistant. The picture panel (MCP
+Apps, `src/mcp_view.html`) shows the scene's settings in the program's
+tabs; when its picture came from the window it is linked: a change in the
+panel goes into the window's fields (not calculated), and the panel
+follows the window through the panel-only tool `window_state` (read from
+the state file about once a second, nothing asked of the window, not
+logged). Only the newest linked picture's panel follows the window
+(`Remote/linked.txt` names it: Claude's desktop app runs one `mb3d mcp` for
+the assistant's calls and one for the panels'); the panel's Undo takes back
+only what its own step changed (`scene_diff::assignments` from the scene
+after the step to the one before it, put on the window's scene now). The
+input is read on a thread of its own: `notifications/cancelled` stops the
+running calculation as its time limit does, a call with a progress token
+gets `notifications/progress`, and where the app offers MCP elicitation the
+user is asked there about large renders and installing a formula (else the
+assistant asks and passes `confirm_large`). In scene text,
+`[light N]` and `[formula N]` change one light or formula in place,
+`[formula N+1]` adds one and `remove_formula = N` removes one. `render`
+with `montecarlo` path traces (`mc::pass` until the rays asked for, 64,
+or 16 for a preview, then the noise filter); `save` copies a picture
+(PNG or JPG, converted) or a scene (.m3p) to a folder or file the user
+names, never over a file without `overwrite`; `animate` makes a flight to
+another scene (`anim::interpolate_linear`) or a turntable
+(`autopilot::orbit_keyframes_axis`, around the ground's or clouds' axis,
+else the fractal's z when it points up, else the axis nearest the
+picture's up) as a GIF or an MJPEG AVI, keeping the frames as JPEGs;
+above 60 megapixels in all it needs `confirm_large`. Files are written only into the output folder
 (`AI` in the data folder, `--output`), nothing is deleted; a picture above
 `--max-pixels` (3840 x 2160) needs `confirm_large: true`, which the
 instructions tell the assistant to ask the user for; a calculation stops
@@ -1825,7 +2183,83 @@ gh attestation verify mb3d-rs-linux-x64.tar.gz --repo thr32423/mb3d-rs
 * Environment: `MB3D_FORMULAS` and `MB3D_MAPS` (folders, separated like
   `PATH`), `MB3D_GPU=0` (CPU only), `MB3D_PORTABLE` (see [Where the
   program keeps its files](#where-the-program-keeps-its-files), also for
-  the order in which formulas are searched).
+  the order in which formulas are searched); all of them in [Environment
+  variables](#environment-variables).
+
+## Environment variables
+
+Every `MB3D_*` variable the programs read. "Any value": set means on.
+
+### For users
+
+| Variable | Values | What it does | Read in |
+|---|---|---|---|
+| `MB3D_360_CAMERA_TAG` | `0`; unset: tag written | `0` leaves the EXIF camera tag (RICOH THETA S) out of 360 panoramas. Only the command line program reads it; the desktop app uses the ini key `Pano360CameraTag`. | src/main.rs:118 |
+| `MB3D_AUTOSAVE_SECS` | seconds; default `300` | How often a render's checkpoint files are flushed to the disk. examples/resumecheck2.rs sets it to `1`. | src/checkpoint.rs:66 |
+| `MB3D_COMPILE_WAIT_SECS` | seconds; unset: no limit on the command line, 300 in the desktop program | How long a program waits at its end for a shader still compiling in the background (so the driver caches it, and the process does not exit inside the driver); the desktop program waits after its windows are gone. `0` ends without this wait (the desktop program still gives running card work a few seconds). | src/main.rs:126, src/bin/Mandelbulb3D.rs |
+| `MB3D_FORMULAS` | folder list (path separator) | Folders searched for `.m3f` formula files before the usual places; same as `--formulas`. | src/formulas.rs:75 |
+| `MB3D_FREE_MEMORY_MB` | MB; unset: the system's free memory | Pretends this much free memory, to try the big-picture checks and the reflection bands on a smaller computer. | src/render.rs:2782 |
+| `MB3D_GPU` | `0`; unset or other: on | `0` keeps every calculation on the CPU (same as `--cpu` on the command line). | src/gpu.rs:372 |
+| `MB3D_MAPS` | folder list (path separator) | Folders searched for maps and background pictures before the usual places; same as `--maps`. | src/maps.rs:394 |
+| `MB3D_MAP_SEQUENCES` | file path; default `Mandelbulb3DMSeq.ini` in the working folder | The map sequence list file (MB3D's format). | src/maps.rs:768 |
+| `MB3D_NO_JIT` | `1` (any non-empty value except `0`); unset, empty or `0`: on | Switches off the Cranelift-compiled hybrid loops on the CPU. | src/x86/clif_jit.rs:26 |
+| `MB3D_NO_NATIVE` | any value | Switches off the translated native formulas (the formulas then run through the x86 interpreter or compiler). | src/x86.rs:3244 |
+| `MB3D_OIDN` | folder | Folder of Intel Open Image Denoise (its `lib`, `bin` or the folder itself is tried first), before the `oidn` folder next to the program and the system's libraries. | src/oidn.rs:59 |
+| `MB3D_PORTABLE` | `1` or `0`; unset: decided by the folder | `1` keeps settings and data in the program's folder, `0` uses the user's folders; unset, it is portable when the program's folder is writable and not below `/usr`. | src/appdirs.rs:41 |
+| `MB3D_RESUME_DIR` | folder; default the cache folder's `resume` | Folder of the render checkpoints (created if missing). Tests and examples set it to a temporary folder. | src/checkpoint.rs:78 |
+| `MB3D_RESUME_KEEP_SECS` | seconds; default `10` | A stopped render shorter than this deletes its checkpoint. Tests and examples set it to `0`. | src/checkpoint.rs:54 |
+| `MB3D_RESUME_MAX_GB` | GB (decimal allowed); default `50` | The space all checkpoints may take; the oldest go beyond it. | src/checkpoint.rs:72 |
+| `MB3D_UI_SCALE` | percent, e.g. `150` or `150%` | Size of the desktop app's interface; the command line option wins over it, the ini setting comes after it. | src/app/mod.rs:416 |
+| `MB3D_WAYLAND` | any value | Linux: the desktop app uses Wayland instead of X11/XWayland (Wayland does not let it place its windows). | src/vcl/run.rs:101 |
+
+### For finding faults and measuring
+
+| Variable | Values | What it does | Read in |
+|---|---|---|---|
+| `MB3D_CARDS_DEBUG` | any value | Prints what each graphics card did with several cards (rows marched, slow frames copied from another card). | src/render.rs:1670, src/render.rs:1886, src/frames.rs:510, src/gpu.rs:2704 |
+| `MB3D_COMPILE_LOG` | file path | Appends one JSON line per shader compile (lines, bytes, double, constants, seconds); the compile time estimate is fitted on them. | src/gpu.rs:1092 |
+| `MB3D_DEBUG_COMPILE` | any value | Prints why a formula could not be compiled by the x86 compiler. | src/x86.rs:1307 |
+| `MB3D_DEBUG_LIGHTS` | any value | Prints each light's computed values (position, direction, colour, visibility). | src/lighting.rs:1300 |
+| `MB3D_DOF_CARD` | `0`, `1`; unset: card when on and the job is big enough | Depth of field on the card: `0` keeps it on the CPU, `1` uses the card even for small jobs in Auto mode. | src/dof.rs:444, src/dof.rs:472 |
+| `MB3D_ETA_DEBUG` | any value | Prints the remaining-time estimator's inputs in the main window and the Monte Carlo window. | src/app/main_form.rs:1726, src/app/mc_form.rs:798 |
+| `MB3D_ETA_LOG` | file path | Each finished calculation in the desktop app adds a line with its features and stage times, to fit the time model on. | src/app/eta.rs:346 |
+| `MB3D_GPU_ALLOW_SOFTWARE` | any value | Lets software renderers (llvmpipe, lavapipe, WARP) count as graphics cards, for tests. | src/gpu.rs:1697 |
+| `MB3D_GPU_BAND_MS` | milliseconds; default `50` | The target time of one card submission of the resumable march (so the desktop does not freeze). | src/gpu.rs:180 |
+| `MB3D_GPU_DOUBLE` | `1` | Forces the shader's double precision mode, for checks. | src/gpu.rs:559 |
+| `MB3D_GPU_DUMP` | file path | Writes the generated scene shader (WGSL) to the file; examples/wgslcompile times such a file. | src/gpu.rs:953 |
+| `MB3D_GPU_MIN_PRECISION` | number; default `3.0` | Experiment: the precision limit below which a numeric-DE scene uses the double mode. | src/gpu.rs:564 |
+| `MB3D_GPU_MIN_STEP` | number; default `64.0` | Experiment: the step precision limit below which a scene uses the double mode. | src/gpu.rs:564 |
+| `MB3D_GPU_MIXED` | `0`; unset or other: on | `0` turns off the mixed mode (card in single precision, finished on the CPU in double) and marches such scenes on the card in double, as before. | src/render.rs:872 |
+| `MB3D_GPU_NOCACHE` | any value | Makes every shader text unique, defeating the driver's cache, to measure cold compile times; `gpu::compile_time` sets it. | src/gpu.rs:1062, src/gpu.rs:1106 |
+| `MB3D_GPU_NOPROBE` | any value | No probe of whether single precision is fine enough for the scene. | src/render.rs:1117 |
+| `MB3D_GPU_NOSPLIT` | any value | Shadow and occlusion states stay in the march's pipeline instead of a pipeline of their own, for comparisons. | src/gpu.rs:1487, src/gpu.rs:2401, src/gpu.rs:2445 |
+| `MB3D_GPU_RETRY_DOUBLE` | any value | When single precision overflows, tries the card again in double mode (off by default: the NVIDIA driver crashes on some of these shaders). | src/gpu.rs:2269 |
+| `MB3D_GPU_SLOTS` | number; default `32768` | Number of resumable march slots on the card (rounded to 64, at least 64, capped at 96 MB of state). | src/gpu.rs:165 |
+| `MB3D_GPU_TIMING` | any value | Prints card timings and process memory per stage (compiles, work probe, shadows, occlusion, reflections, volumetric light, depth of field). | src/gpu.rs:183 (also src/gpu.rs:1086, src/render.rs:187, src/render.rs:597, src/reflect.rs:2230, src/dof.rs:549, src/vollight.rs:328) |
+| `MB3D_GPU_TURNS` | number; unset: adaptive, starting at `64` | A fixed work budget per card submission instead of the adaptive one, to check the suspending. | src/gpu.rs:182 |
+| `MB3D_GPU_TWICE` | any value | Opens the first card a second time as a second device, standing in for a second card in tests. | src/gpu.rs:1756 |
+| `MB3D_JIT` | `force` | Uses the compiled hybrid loops without timing them against the formulas called one by one; examples/pascalfused sets it. | src/x86/clif_jit.rs:34 |
+| `MB3D_JIT_ASM` | any value | Prints the machine code of each compiled hybrid. | src/x86/clif_jit.rs:784 |
+| `MB3D_JIT_DUMP` | any value | Prints the Cranelift code of each compiled hybrid and each compiled Pascal formula. | src/x86/clif_jit.rs:781, src/jit_pascal.rs:829 |
+| `MB3D_MC_CPU_SHARE` | `0`; unset or other: shared | `0` leaves the Monte Carlo batches to the card alone, the CPU threads take no part. | src/mc.rs:3413 |
+| `MB3D_MC_DEBUG` | any value | Prints the Monte Carlo pass's state when a worker or the pass waits (for hangs). | src/mc.rs:3497, src/mc.rs:3654 |
+| `MB3D_MC_TIMING` | any value | Prints the Monte Carlo pass's card times per batch and the time waited for the threads. | src/mc.rs:3652 |
+| `MB3D_NO_COMPILE` | any value | Switches off the x86 formula compiler (formulas run in the interpreter). | src/x86.rs:1302 |
+| `MB3D_NO_WATER_LAYER` | any value | Switches off the water layer pass of a ground plane. | src/water_layer.rs:39 |
+| `MB3D_NO_WORKMAP` | any value | No work probe: the rows are weighed equally when the work is shared. | src/render.rs:155 |
+| `MB3D_PROBE_DEBUG` | any value | Prints the single precision probe's results (colour differences, counts of clear differences). | src/render.rs:1153, src/render.rs:1299 |
+| `MB3D_PROBE_DETAIL` | any value | The card's DE probe mode returns the details of part 1's numerical DE instead of its usual debug values (what reads them is not clear). | src/gpu.rs:1947 |
+| `MB3D_PROBE_LIMIT` | share; default `0.015` | The mean colour difference above which the probe judges single precision too coarse. | src/render.rs:1096 |
+| `MB3D_PROBE_MS` | milliseconds; default `150` | Time budget of the probe's CPU marches. | src/render.rs:1236 |
+| `MB3D_REFLECT_BAND_PIXELS` | pixels; default from free memory (2M at most) | Sets the band size of the reflection pass, for tests. | src/reflect.rs:1907 |
+| `MB3D_REFLECT_CPU_FINISH` | share; default `0.6` | Once the CPU's part of both kinds of reflection round reaches this, the rest of the rounds run on the CPU. | src/reflect.rs:2450 |
+| `MB3D_REFLECT_CPU_FINISH_ONE` | share; default `0.75` | Once the CPU's part of one reflection round reaches this, the rest of the rounds run on the CPU. | src/reflect.rs:2606 |
+| `MB3D_REFLECT_CPU_PRIOR` | share; default `0.5` for few rays, else `0` | The CPU's share of the first reflection round, before any rates are measured; `0` none. | src/reflect.rs:2557 |
+| `MB3D_REFLECT_CPU_SHARE` | `0` | `0` puts all reflection rays on the card, for comparisons. | src/reflect.rs:2439 |
+| `MB3D_REFLECT_DEBUG` | `x,y` | Prints the reflection bounces of that pixel. | src/reflect.rs:382 |
+| `MB3D_REPO` | folder of the MB3D repository | Tests only (set by CI): where MB3D's `M3Formulas` are taken from for the JIT, shader and cone tests; tests/jit.rs defaults to `../mb3d`. | tests/jit.rs:81, src/gpu.rs:3969, src/cone.rs:231 |
+| `MB3D_STAGE_TIMES` | `1` (any value except `0`) | Measures every stage of a render and prints their times at the end, plus cone march and water layer lines (those check only that it is set). | src/render.rs:362 (also src/render.rs:392, src/cone.rs:150, src/water_layer.rs:171) |
+| `MB3D_TRACE_REDRAW` | any value | Writes the desktop app's window events, resizes and redraws to `mb3d_trace.txt` in the working folder. | src/vcl/run.rs:546 (also src/vcl/run.rs:348, 1081, 1097, 1124) |
 
 ## Building from source
 

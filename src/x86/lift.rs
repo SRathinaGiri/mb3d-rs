@@ -170,7 +170,24 @@ pub struct LiftReport {
     pub ops: usize,
 }
 
-const STACK_LOW: u32 = BASE + 0x4000;
+pub(super) const STACK_LOW: u32 = BASE + 0x4000;
+
+/// What a call pushes at the stack address `a` (4 bytes): the return
+/// address, PIteration3D and @w of a direct call; of a dIFS call the
+/// return address only.  None elsewhere.
+pub(super) fn call_cell(a: u32, difs: bool) -> Option<u32> {
+    let x = crate::custom::IT_C1 - 32;
+    let call: &[(u32, u32)] = if difs { &[(STACK_TOP - 4, RETURN_SENTINEL)] } else { &[(STACK_TOP - 12, RETURN_SENTINEL), (STACK_TOP - 8, crate::custom::IT_C1), (STACK_TOP - 4, x + 24)] };
+    call.iter().find(|(ca, _)| *ca == a).map(|(_, v)| *v)
+}
+
+/// The start value of stack cell `c` (8 bytes): what the call pushes, 0
+/// elsewhere.
+pub(super) fn stack_init(c: u32, difs: bool) -> u64 {
+    let half = |a: u32| call_cell(a, difs).unwrap_or(0) as u64;
+    let a = STACK_LOW + 8 * c;
+    half(a) | half(a + 4) << 32
+}
 
 /// Abstract address of a memory operand.
 fn addr_of(s: &State, m: &Mem) -> AVal {
@@ -636,6 +653,28 @@ impl Analysis {
 }
 
 impl Prog {
+    /// The ops that start a block (jump targets and the ops after a jump,
+    /// a call or a return) and the blocks of the analysis in their order:
+    /// (start op, call string).
+    pub(super) fn block_keys(&self, an: &Analysis) -> (Vec<bool>, Vec<(usize, Vec<usize>)>) {
+        let n = self.ops.len();
+        let mut start = vec![false; n + 1];
+        start[0] = true;
+        for (k, op) in self.ops.iter().enumerate() {
+            match op {
+                Op::Jcc { target, .. } | Op::Jmp(target) | Op::Call { target, .. } | Op::JccRot { target, .. } | Op::JmpRot { target, .. } | Op::CallRot { target, .. } => {
+                    start[*target as usize] = true;
+                    start[k + 1] = true;
+                }
+                Op::Ret(_) => start[k + 1] = true,
+                _ => {}
+            }
+        }
+        let mut keys: Vec<(usize, Vec<usize>)> = an.states.keys().filter(|(k, _)| start[*k]).cloned().collect();
+        keys.sort();
+        (start, keys)
+    }
+
     /// The lifting analysis of this formula (see the module documentation);
     /// `difs`: the dIFS calling convention (`doHybridIFS3D`).
     pub fn lift_report(&self, difs: bool) -> LiftReport {

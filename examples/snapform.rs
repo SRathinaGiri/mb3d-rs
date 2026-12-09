@@ -1,7 +1,7 @@
 //! Paints the program's windows off screen into PNG files (for checking
 //! layouts without clicking through the windows).
 //! `cargo run --release --example snapform -- [APP ARGS] -- STEPS...` with
-//! the steps `show:FORM`, `page:FORM:PAGECONTROL:SHEET`, `click:FORM:CONTROL`,
+//! the steps `show:FORM`, `close:FORM`, `page:FORM:PAGECONTROL:SHEET`, `click:FORM:CONTROL`,
 //! `text:FORM:CONTROL:TEXT`, `check:FORM:CONTROL:0|1`, `item:FORM:CONTROL:INDEX`, `pos:FORM:UPDOWN:N`,
 //! `items:FORM:CONTROL:A|B|...` (a list's lines), `drop:FORM:COMBOBOX` (its list opened),
 //! `post:FORM:CONTROL:HANDLER` (an event as from the control, e.g. an OnMouseDown),
@@ -15,7 +15,7 @@
 //! a running calculation; `lagwait:SECONDS` also prints the longest
 //! blocking of the window), `print:FORM:CONTROL` (its caption),
 //! `printtext:FORM:CONTROL` (its text), `rect:FORM:CONTROL` (where it is),
-//! `formpos:FORM` (the window's position and size), `led`
+//! `formpos:FORM` (the window's position and size), `visible:FORM` (whether it is open), `led`
 //! (the title bar LED of the main window) and `panic` (a crash, as the
 //! program's: crash.rs writes it down, the next start tells it).
 use mb3d::vcl::canvas::Canvas;
@@ -34,6 +34,7 @@ fn main() {
         let p: Vec<&str> = s.split(':').collect();
         match p[0] {
             "show" => ui.show(p[1]),
+            "close" => ui.close(p[1]),
             "panic" => panic!("snapform: the panic step"),
             "page" => ui.set_active_page(p[1], p[2], p[3]),
             "click" => ui.click(p[1], p[2]),
@@ -178,6 +179,7 @@ fn main() {
             }
             "print" => println!("{}.{} = {:?}", p[1], p[2], ui.caption(p[1], p[2])),
             "printtext" => println!("{}.{} = {:?}", p[1], p[2], ui.text(p[1], p[2])),
+            "visible" => println!("{} visible: {}", p[1], ui.showing(p[1])),
             "formpos" => {
                 let f = ui.f(p[1]);
                 println!("{} at {}, {} size {:?}", p[1], f.left, f.top, f.outer_size(&ui.theme));

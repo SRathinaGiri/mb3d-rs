@@ -1,11 +1,12 @@
 //! Text rendering: the VCL fonts mapped to embedded TrueType faces
 //! (Liberation Sans / Mono, metric compatible with Arial / Courier New; on
 //! Windows Tahoma is used when installed, as MB3D's styles do).  Scripts
-//! whose letters join and move (Devanagari, Arabic) are shaped with
+//! whose letters join and move (Devanagari, Tamil, Arabic) are shaped with
 //! rustybuzz in the language's font; all else is drawn a character at a
 //! time. A line with right-to-left letters (Arabic, Urdu, Hebrew) is put in
 //! display order by the Unicode bidirectional algorithm (unicode-bidi).
 
+use crate::sync::RwLocked;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
@@ -150,7 +151,7 @@ pub fn load_font(data: Vec<u8>) -> Option<Arc<FontFile>> {
 
 /// Sets the fallback fonts, in the order they are searched.
 pub fn set_fallbacks(fonts: Vec<Arc<FontFile>>) {
-    let mut w = FALLBACKS.write().unwrap();
+    let mut w = FALLBACKS.write_locked();
     w.0 += 1;
     w.1 = fonts;
 }
@@ -201,7 +202,7 @@ fn glyph_of(face: Face, px: f32, key: GlyphKey) -> std::rc::Rc<Glyph> {
     let ckey = (face, (px * 16.0).round() as u32, key);
     FONTS.with(|f| {
         let mut f = f.borrow_mut();
-        let fallbacks = FALLBACKS.read().unwrap();
+        let fallbacks = FALLBACKS.read_locked();
         f.follow(fallbacks.0);
         if let Some(g) = f.glyphs.get(&ckey) {
             return g.clone();
@@ -235,9 +236,9 @@ fn glyph_of(face: Face, px: f32, key: GlyphKey) -> std::rc::Rc<Glyph> {
 }
 
 /// Characters of the scripts that need shaping: Devanagari (with its
-/// extensions and the Vedic marks), and the joiners between them.
+/// extensions and the Vedic marks), Tamil, and the joiners between them.
 fn needs_shaping(c: char) -> bool {
-    matches!(c as u32, 0x0900..=0x097F | 0xA8E0..=0xA8FF | 0x1CD0..=0x1CFF | 0x200C | 0x200D)
+    matches!(c as u32, 0x0900..=0x097F | 0x0B80..=0x0BFF | 0xA8E0..=0xA8FF | 0x1CD0..=0x1CFF | 0x200C | 0x200D)
 }
 
 /// Letters of the Arabic script (Arabic, Urdu, Persian ...), shaped right
@@ -285,7 +286,7 @@ fn shape(run: &str, rtl: bool) -> Option<(usize, Shaped, f32)> {
     let first = run.chars().find(|&c| c != '\u{200C}' && c != '\u{200D}')?;
     FONTS.with(|f| {
         let mut f = f.borrow_mut();
-        let fallbacks = FALLBACKS.read().unwrap();
+        let fallbacks = FALLBACKS.read_locked();
         f.follow(fallbacks.0);
         // (the first font with all the run's letters, else the first with
         // its first: Urdu's font may lack letters of Arabic)
@@ -485,7 +486,7 @@ pub fn text_width(face: Face, px: f32, text: &str) -> f32 {
     let key = (face, (px * 16.0).round() as u32);
     let known = FONTS.with(|f| {
         let mut f = f.borrow_mut();
-        f.follow(FALLBACKS.read().unwrap().0);
+        f.follow(FALLBACKS.read_locked().0);
         f.widths.get(&key).and_then(|m| m.get(text)).copied()
     });
     if let Some(w) = known {
@@ -506,13 +507,14 @@ pub fn text_width(face: Face, px: f32, text: &str) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sync::Locked;
 
     /// (the tests set the fallback fonts, which all threads share)
     static FALLBACK_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     #[test]
     fn devanagari_is_shaped() {
-        let _lock = FALLBACK_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _lock = FALLBACK_LOCK.locked();
         let data = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/Languages/Hindi.ttf")).unwrap();
         set_fallbacks(vec![load_font(data).unwrap()]);
         // कि: the vowel sign i stands before the consonant it follows
@@ -531,7 +533,7 @@ mod tests {
 
     #[test]
     fn arabic_is_shaped_right_to_left() {
-        let _lock = FALLBACK_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _lock = FALLBACK_LOCK.locked();
         let data = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/Languages/Arabic.ttf")).unwrap();
         set_fallbacks(vec![load_font(data).unwrap()]);
         // لا: lam and alef joined into one glyph

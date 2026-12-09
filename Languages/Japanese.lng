@@ -31,6 +31,14 @@ font = Japanese.ttf
 [Labels]
 A360DegreeAnimationForVR=VR ヘッドセット用の 360 度アニメーション: 各フレームは幅が高さの 2 倍の全天球パノラマ。「ステレオアニメーションをレンダリング」と組み合わせると、動画は両目を上下に並べ、ffmpeg コマンドが MP4 を VR プレーヤー用にマークします
 ;A 360 degree animation for VR headsets: every frame a spherical panorama, twice as wide as high; with 'Render stereo animation' the video has the eyes one above the other, and the ffmpeg command marks the MP4 for VR players
+A3DEscapeTimeFormulaWith=数値的な距離推定を持つ 3D エスケープタイム数式: 形は単体で成り立ち、他と組み合わせられます。解析的 DE より遅いです。
+;A 3D escape-time formula with a numerical distance estimate: the shape works alone and combines with others; slower than analytic DE.
+A3DEscapeTimeFormulaWith2=解析的な距離推定を持つ 3D エスケープタイム数式: 高速で安定しています。最初の数式に向いています。
+;A 3D escape-time formula with an analytic distance estimate: fast and robust; a good first formula.
+A4DFormulaTheFourthCoordinate=4D 数式: 第 4 座標と数式ウィンドウの 4D 回転が効きます。数値的 DE なので遅いです。
+;A 4D formula: the fourth coordinate and the 4D rotation of the Formulas window apply; numerical DE, so it is slow.
+A4DFormulaWithAnAnalytic=解析的な距離推定を持つ 4D 数式: 4D 回転が効き、レンダリングは高速です。
+;A 4D formula with an analytic distance estimate: the 4D rotation applies, and it renders fast.
 A4dQuaternionFormulaOneIteration=4次元クォータニオン数式、1回の反復:\n\nx' = x*x - y*y - z*z - w*w + Cx\ny' = 2*(y*x + z*w) + Cy\nz' = 2*(z*x + YW_multiplier*y*w) + Cz\nw' = 2*(w*x + y*z) + W_add + Cw
 ;A 4d quaternion formula, one iteration:\n\nx' = x*x - y*y - z*z - w*w + Cx\ny' = 2*(y*x + z*w) + Cy\nz' = 2*(z*x + YW_multiplier*y*w) + Cz\nw' = 2*(w*x + y*z) + W_add + Cw
 ABulbFormulaAsSuggestedBy=Aexion が提案したバルブ数式:\nhttp://www.fractalforums.com/the-3d-mandelbulb/iterating-c/\n\nZ と C の現在のベクトル間の距離で定数をべき乗回転させる2つのオプション (Cond Phi=1) と、\n次のモードオプションを追加しました:\n(モード値のビット)\nBit1: atan theta 成分を反転\nBit2: atan phi 成分を反転\nBit3: theta と phi を反転\nBit4: 角度計算で CyCz を反転\nBit5: powerC にベクトル Z と C の距離を掛ける
@@ -39,6 +47,12 @@ ACalculationIsRunningStopIt=計算を実行中です。先に停止してくだ�
 ;A calculation is running: stop it first.
 ACoarseRayPerBlockOf=16 ピクセル、次に 4 ピクセルのブロックごとに 1 本の粗い光線が、距離推定からブロックの広がりを差し引いてマーチし、各ピクセルのマーチはその深さから始まります。開けた空間では最大 60 % 速くなります。推定が大きく外れている所では薄い部分が失われることがあります。
 ;A coarse ray per block of 16, then of 4 pixels marches with the block's spread taken off the distance estimate, and every pixel's march starts at its depth. Up to 60 % faster through open space; thin parts can be lost where the estimate is far off.
+AConstantAddedEachIterationIt=各反復で加える定数。形を動かし、対称性を崩します
+;a constant added each iteration; it moves the shape and breaks its symmetry
+ADIFSShapeADistanceEstimated=dIFS 形状: 距離推定された立体（球、箱、管 ...）。他の dIFS 数式とだけ組み合わせてください。エスケープタイム数式と混ぜると 'formula option is not valid' エラーになります。
+;A dIFS shape: a distance-estimated solid (sphere, box, tube ...). Combine it only with other dIFS formulas; mixing it with escape-time formulas gives the error 'formula option is not valid'.
+ADIFSTransformationItBendsRepeats=dIFS 変換: 後ろのスロットの dIFS 形状を曲げ、繰り返し、切り取ります。
+;A dIFS transformation: it bends, repeats or cuts the dIFS shapes in the slots after it.
 AFasterMethodThanBinsearchBut=二分探索より速い方法ですが、DEが悪いと失敗することがあります
 ;A faster method than binsearch, but can lead to failures if DE's are bad
 AFewSecondsLeft=残り数秒
@@ -61,10 +75,22 @@ AMultiplierThatDefinesTheMiximal=ハードシャドウ計算の最大長を、�
 ;A multiplier that defines the miximal length of the hard shadow calculation,\nrelative to some image size parameters (default = 1).\nIncrease the value if shadows of far objects are missing.
 AOCalcTime=AO 計算時間:
 ;AO calc time:
+APlanarOpticWithAField=視野角 1 度の平面光学: ほぼ正射影で、高さマップに遠近がありません。その後に再計算してください。
+;A planar optic with a field of view of 1 degree: nearly orthographic, no perspective in the height map. Calculate again afterwards.
+ARotationAppliedEachIterationIn=各反復で加える回転、度単位
+;a rotation applied each iteration, in degrees
 ASineIntegerPowerBulbWith=アメイジングボックスのように、先に折りたたみを行うサイン整数べき乗バルブ。
 ;A sine integer power bulb with foldings before, like in the amazing box.
+ASphereInversionOfTheSpace=空間の球面反転。中心と半径で、どの部分が裏返るかが決まります
+;a sphere inversion of the space; its centre and radius decide which part is turned inside out
+ASphericalPanoramaGetsTheEXIF=球面パノラマには Photo Sphere タグに加えて 360 カメラ (RICOH THETA S) の EXIF カメラ情報が書き込まれ、Facebook で 360 写真として表示されます。プログラムが保存するすべての 360 画像が対象です。
+;A spherical panorama gets the EXIF camera of a 360 camera (RICOH THETA S) besides the Photo Sphere tags, so Facebook shows it as a 360 photo. For every 360 picture the program saves.
 AStoppedOrInterruptedRenderKeeps=停止または中断されたレンダリングは計算済みの部分を保持します。同じパラメータで3D計算を行うと続きから再開されます。
 ;A stopped or interrupted render keeps what it calculated; Calculate 3D of the same parameters continues it.
+ATransformationItChangesThePoint=変換: 点を変えるだけで、固有の形はありません。形を作る数式の前か間のスロットで使い、単体では使わないでください。
+;A transformation: it changes the point only and has no shape of its own. Use it in a slot before or between shaping formulas, never alone.
+ATransformationShowsNothingAlonePut=変換は単体では何も表示しません: スロット 1 に形、スロット 2 にこれを入れるか、その逆にしてください。
+;A transformation shows nothing alone: put a shape in slot 1 and this in slot 2, or the other way round.
 ATransparentBackgroundNeedsPNGFrames=透明な背景には PNG フレームが必要です。出力形式に PNG を選んでください。
 ;A transparent background needs PNG frames: choose PNG as the output format.
 AVideoNeedsImagesChooseBMP=動画には画像が必要です。出力形式に BMP、PNG または JPG を選んでください。
@@ -87,6 +113,8 @@ AboutHMinLeft=残り約 {} 時間 {} 分
 ;about {} h {} min left
 AboutMinLeft=残り約 {} 分
 ;about {} min left
+AboutThisFormula=この数式について...
+;About this formula...
 AbsoluteAbsorptionAmountInsideTheMaterial=素材内部の絶対的な吸収量です (高倍率のズームでは大きな値が必要)。オブジェクトの拡散色は内部にも使われます。
 ;Absolute absorption amount inside the material (high zooms need big values). The diffuse object color is also for inside.
 AbsoluteDistanceOfTheSmoothCombine=スムーズ結合関数の絶対距離です。\n小さい値には 3e-5 のような指数表記も使えます。\n1/ズーム を試すと有効な値に近づきます。
@@ -155,6 +183,8 @@ AllFiles=すべてのファイル
 ;All files
 AllFilesParen=すべてのファイル (*.*)
 ;All files (*.*)
+AllFormulas=すべての数式
+;All formulas
 AllKinds=すべての種類
 ;All kinds
 AllRealworldUnitsInMeter=実世界の単位はすべてメートルです。
@@ -181,6 +211,8 @@ AmbientLower=アンビエント
 ;ambient
 AmbientOcclusion=アンビエントオクルージョン
 ;ambient occlusion
+AmbientOcclusion16Bit=アンビエントオクルージョン（16 ビット）
+;Ambient occlusion (16 bit)
 AmbientRaysDepth=環境光レイの深さ:
 ;Ambient rays depth:
 AmbientShadow=アンビエントシャドウ
@@ -195,6 +227,8 @@ Amount=量:
 ;Amount:
 AnAIAssistantOnThisComputer=このコンピュータ上の AI アシスタントが Mandelbulb 3D を使えます: 普段の言葉や音声で頼むと、画像の説明、変更、レンダリング、バリエーションの作成、最後に作業したもののレンダリングを行います。Mandelbulb 3D はオフラインのままです: アシスタントのアプリがこのコンピュータ上で起動します。
 ;An AI assistant on this computer can use Mandelbulb 3D: ask it in plain words, or by voice, to describe, change and render your pictures, to make variations or to render what you worked on last. Mandelbulb 3D stays offline: the assistant's app starts it on this computer.
+AnInterpolationHybridTheInterpolateTab=補間ハイブリッド (数式ウィンドウの「補間」タブ) は 2 つのフラクタル数式を段階的に混ぜ合わせます。dIFS 数式は混ぜ合わせられません。その場合は「交互」か「DEcombinate」を使ってください。
+;An interpolation hybrid (the "Interpolate" tab of the Formula window) blends two fractal formulas step by step; dIFS formulas cannot be blended. Use "Alternate" or "DEcombinate" for them.
 AnUnfinishedCalculationOfThisPicture=この画像の未完了の計算が保存されています ({})。\n\n続行しますか?  「いいえ」を選ぶと最初から計算し直します。
 ;An unfinished calculation of this picture was kept ({}).\n\nContinue it?  "No" calculates it again from the start.
 AnUnfinishedMonteCarloRenderOf=このパラメータの未完了のモンテカルロレンダリングが保存されています ({})。\n\n続行しますか?  「いいえ」を選ぶと最初からレンダリングし直します。
@@ -219,6 +253,8 @@ Animation2=アニメーション: {}
 ;Animation: {}
 AnimationCurves=アニメーションカーブ
 ;Animation curves
+AnimationFramesRendered=アニメーション: 全 {} フレームをレンダリングしました。
+;Animation: all {} frames rendered.
 AnimationLower=アニメーション
 ;animation
 AnimationMaker=アニメーションメーカー
@@ -245,6 +281,8 @@ AnimationVideoWritten=アニメーション: 動画を書き出しました: {}
 ;Animation: video written: {}
 Animations=アニメーション
 ;Animations
+AnotherFolder=別のフォルダー…
+;Another folder…
 AntiAliasing=アンチエイリアス:
 ;Anti aliasing:
 Antialiasing=アンチエイリアス:
@@ -253,6 +291,8 @@ Aperture=絞り:
 ;Aperture:
 Appearance=外観
 ;Appearance
+ApplyTheRecommendedSetting=推奨設定を適用
+;Apply the recommended setting
 ApplyToImage=画像に適用
 ;Apply to image
 ApplyYourChangedValuesBecauseEdits=変更した値は「画像に適用」で反映してください。編集欄は出力のみです
@@ -265,6 +305,8 @@ Around=中心:
 ;Around:
 AroundTheMiddleAnObject=中心の周り（物体）
 ;Around the middle (an object)
+Artist=作者:
+;Artist:
 AsFullBackgroundSphere=全天球の背景として:
 ;As full background sphere:
 Aspect=縦横比:
@@ -281,6 +323,8 @@ Author2=作者
 ;Author
 Auto=自動
 ;Auto
+AutoRecommended=自動 (推奨)
+;Auto (recommended)
 AutoRenderAllFollowingTiles=以降のタイルをすべて自動レンダリング
 ;Auto render all following tiles
 AutoSavingTheM3cFile=m3cファイルを自動保存:
@@ -341,6 +385,10 @@ BatchProcessing=バッチ処理
 ;Batch processing
 BatchProcessingPictureOf=バッチ処理: 画像 {} / {}
 ;Batch processing: picture {} of {}
+Benchmark=ベンチマーク...
+;Benchmark...
+Benchmark2=ベンチマーク
+;Benchmark
 Between=間:
 ;between:
 Big=大
@@ -381,12 +429,18 @@ Box=Box
 ;Box
 BoxSharpGoodAAGaussBit=Box: シャープ、良好なAA\nGauss: 少しぼやけるが、非常に良好なAA
 ;Box: sharp, good AA\nGauss: bit blurry, very good AA
+BringOverFromTheFolder=フォルダー「{}」のコピーから設定とファイルを引き継ぎますか？\n\n設定はコピーされ、あなたが作ったものはすべてこのコピーに移動します。古いコピーはファイルなしで引き続き起動できます。そのフォルダーは後で削除できます。
+;Bring over your settings and files from the copy in the folder "{}"?\n\nYour settings are copied, and everything you made moves into this copy. The old copy still starts, without your files; you can delete its folder later.
+BringThemOver=引き継ぐ
+;Bring them over
 BringsTheWindowToTheFront=ウィンドウを前面に出す／閉じるキーです。\n欄をクリックしてキーを押してください。\nBackspace でホットキーを解除します。
 ;Brings the window to the front from any window, or closes the current one. Click a field and press the keys; Backspace takes the hotkey away.
 Browse=参照...
 ;Browse...
 BuiltIn=内蔵
 ;built in
+BuiltInFormula=内蔵数式
+;Built-in formula
 BuiltWithoutIntelOpenImageDenoise=Intel Open Image Denoise なしでビルドされています
 ;built without Intel Open Image Denoise
 BulbTracer2=Bulb Tracer2
@@ -397,6 +451,8 @@ BulbTracer2SettingsBtrace2=BulbTracer2 設定 (*.btrace2)
 ;BulbTracer2 settings (*.btrace2)
 By=依頼元
 ;By
+By2={} 作: {}
+;{} by {}
 ByOfDone={} ({}、担当 {}): {} / {} {} 完了
 ;{} ({}, by {}): {} of {} {} done
 CPU=CPU
@@ -413,8 +469,14 @@ Calculate3D=3D計算
 ;Calculate 3D
 Calculate3DAndTheBatchWindow=3D計算とバッチウィンドウをスウォームで行う。分割数:
 ;Calculate 3D and the Batch window with the swarm, in
+Calculate3DStop=3D 計算 / 停止:
+;Calculate 3D / Stop:
 CalculateAFast8x8BlockyImage=適切なライティングなしで、8x8 のブロック状画像を高速に計算します
 ;Calculate a fast 8x8 blocky image without proper lighting
+CalculateAPictureFirst=まず画像を計算してください。
+;Calculate a picture first.
+CalculateAPictureFirstOrUntick=先に画像を計算するか、画像のチェックを外してください。
+;Calculate a picture first, or untick the picture.
 CalculateASAutomatically=A.S.を自動的に計算
 ;Calculate A.S. automatically
 CalculateColors=色を計算
@@ -485,6 +547,8 @@ Camera=カメラ
 ;Camera
 CameraColon=カメラ:
 ;Camera:
+CameraForTextures=テクスチャ用カメラ
+;Camera for textures
 CameraLense=カメラレンズ:
 ;Camera lense:
 Cancel=キャンセル
@@ -511,12 +575,18 @@ CautionTheProcessingsBelowMustBe=注意:  以下の処理は上から下の順�
 ;Caution:  The processings below must be calculated\nfrom top to bottom and light changes will reset\nthese calculations!
 CeilSmallestIntegerXXMaxInt={ Ceil: X 以上の最小の整数、|X| < MaxInt }
 ;{ Ceil: Smallest integer >= X, |X| < MaxInt }
+CentreX=中心 x:
+;Centre x:
+CentreY=中心 y:
+;Centre y:
 Change=Juliaモードの
 ;Change
 ChangeParams=フォーミュラの
 ;Change Params
 ChangeTheJuliaValuesWithRadius=Julia値を半径・経度・緯度で変更します。
 ;Change the julia values with radius, longitude and latitude
+ChangesTheColouringOnlyNotThe=色付けだけを変え、形は変えません
+;changes the colouring only, not the shape
 CheckColors=色をチェック
 ;Check colors
 CheckThisIfYouWantTo=ループするアニメーションを作る場合にチェックします。\n最後のキーフレームの後に最初のキーフレームが再び来る\n(逆も同様) ものとして補間します。
@@ -533,8 +603,14 @@ ChooseAMap=マップを選択
 ;Choose a map
 ChooseASharedFolderFirstOne=先に共有フォルダを選んでください (スウォームのすべてのコンピュータから見えるもの)
 ;choose a shared folder first (one every computer of the swarm can see)
+ChooseAnotherFolder=別のフォルダーを選ぶ…
+;Choose another folder…
 ChooseOption=オプションを選択:
 ;Choose Option:
+ChooseTheFolder=フォルダーを選ぶ…
+;Choose the folder…
+ChoosesAVariantOfTheFormula=数式の変種を選びます。整数のみ
+;chooses a variant of the formula; whole numbers only
 ChoseTheme=テーマを選択:
 ;Chose Theme:
 ClaudeCodeInATerminal=Claude Code (ターミナル)
@@ -551,6 +627,8 @@ ClearTheWholeList=リストをすべて消去
 ;Clear the whole list
 ClickAButtonToChangeA=(ボタンをクリックしてフォルダを変更)
 ;(Click a button to change a directory)
+ClickAColourEsc=色をクリック (Esc)
+;Click a color (Esc)
 ClickAColumnHeaderToSort=列見出しをクリックすると並べ替えます。
 ;Click a column header to sort.
 ClickALanguageToSwitchThe=言語をクリックすると、ウィンドウがその言語に切り替わります。
@@ -575,8 +653,14 @@ ClickOnTheButtonAndAfterwards3=ボタンをクリックした後、画像内の�
 ;Click on the button and afterwards on the object in the image to get\nthe non shifted object distance.\nThe object part would appear in the real distance of the screen.
 ClickOnTheObjectInThe=画像内で中心にしたいオブジェクトをクリックします。\nカメラの向きは変わりません。中心点の周りを回転させるには\n回転オプションを使用してください。
 ;Click on the object in the image to be centered.\nThe camera direction will not be changed, use the rotation\noptions to rotate around the midpoint.
+ClickOrDragOnThePreview=プレビューをクリックまたはドラッグして中心を決めます。その上でマウスホイールを回すと外側の半径が、Shift を押しながらでは内側の半径が変わります。\n\n二つの半径の間の環が、中心へ向かって、また外側へ、どこまでも小さく、どこまでも大きく繰り返されます。ねじれ 1 では複製がエッシャーの螺旋に沿ってつながり、0 では同心円の複製になります。位相は一段分ズームします。0 から 1 へのアニメーションが無限ズームです。
+;Click or drag on the preview to set the centre; the mouse wheel over it changes the outer radius, with Shift the inner one.\n\nThe ring between the two radii is repeated towards the centre and outwards, ever smaller and ever larger. A twist of 1 joins the copies along Escher's spiral, 0 gives concentric copies. The phase zooms through one step: an animation from 0 to 1 is an endless zoom.
+ClickThenClickAnyPixelIn=ここをクリックしてから、プログラムのウィンドウ (画像、マップ、パレット、ほかのウィンドウ) の任意のピクセルをクリックすると、その色を取得します。Esc で終了します。
+;Click, then click any pixel in the program's windows (the picture, a map, a palette, another window) to take its color. Esc stops.
 ClickToChangeBetweenDynfogOn=クリックで「反復数の動的フォグ」と「反復数の色」を切り替えます。
 ;Click to change between Dynfog on its and Color on its
+ClickToChooseAPicture=クリックしてマップフォルダーから画像を選びます。
+;Click to choose a picture from the maps folder.
 ClickToChooseTheOutputFile=クリックして出力ファイルを選択します。
 ;Click to choose the output file
 ClickToChooseTheOutputFolder=クリックして出力フォルダを選択します。
@@ -659,6 +743,10 @@ ColorStart=色の開始
 ;Color start
 Coloring=カラーリング
 ;Coloring
+ColorsFromFile=ファイルから色...
+;Colors from file...
+ColorsTakenFrom={} から取得した色
+;Colors taken from {}
 Colour0Grey1AsIt=色: 0 灰色、1 そのまま、2 2倍鮮やか
 ;Colour: 0 grey, 1 as it is, 2 twice as colourful
 ColourFringes=色収差
@@ -723,6 +811,12 @@ CopyParamsToClipboard=パラメータをクリップボードにコピー
 ;Copy Params to Clipboard
 CopyTheCommandToPasteIt=コマンドをコピーして、ターミナルに貼り付けます
 ;Copy the command, to paste it into a terminal
+CopyTheName=名前をコピー
+;Copy the name
+CopyThePostText=投稿テキストをコピー
+;Copy the post text
+CopyTheResult=結果をコピー
+;Copy the result
 CopyTheSelectedLineOrAll=選択した行をコピーします。選択がない場合は表示中のすべての行をコピーします
 ;Copy the selected line, or all the lines shown when none is selected
 CopyTheValues=値をコピー
@@ -781,10 +875,14 @@ CreateLanguageFile=言語ファイルを作成
 ;Create language file
 CreateMeshes=メッシュを作成します
 ;Create Meshes
+Credit=クレジット:
+;Credit:
 CrossEyedPreview=交差法プレビュー
 ;Cross-eyed preview
-Ctrl1ToCtrl7In=Ctrl+1 から Ctrl+7 はリストの順、Ctrl+W で閉じる
-;Ctrl+1 to Ctrl+7 in the order of the list, Ctrl+W to close
+Crossfade=クロスフェード:
+;Crossfade:
+Ctrl1ToCtrl7In2=Ctrl+1 から Ctrl+7 はリストの順、Ctrl+W で閉じる。メインウィンドウでは Ctrl+O、Ctrl+S、Ctrl+Shift+S、F5、Ctrl+Z、Ctrl+Y
+;Ctrl+1 to Ctrl+7 in the order of the list, Ctrl+W to close; in the main window Ctrl+O, Ctrl+S, Ctrl+Shift+S, F5, Ctrl+Z and Ctrl+Y
 Curves=カーブ
 ;Curves
 CustomPreset1=カスタムプリセット 1
@@ -833,6 +931,8 @@ DEOcclusionAtHalfResolution=DE オクルージョンを半分の解像度で
 ;DE occlusion at half resolution
 DEStop=DE stop:
 ;DE stop:
+DEStopOfThePostPasses=後続パスの DE ストップ:
+;DE stop of the post passes:
 DEcombinate=DEcombinate
 ;DEcombinate
 DEstop=DEstop:
@@ -843,8 +943,16 @@ DFog=d.フォグ
 ;d.Fog
 DIFS=dIFS
 ;dIFS
+DIFSDepthHandling=dIFS の深度処理
+;dIFS depth handling
+DIFSGlowShell=dIFS 発光シェル
+;dIFS glow shell
+DIFSGlowShellNeedsADIFS=dIFS 発光シェルには dIFS 形状が必要です。この数式では「自動」か「軌道の軌跡」を選んでください。
+;dIFS glow shell needs a dIFS shape. Choose Auto or Orbit trails for this formula.
 DIFSShapes=dIFS 形状
 ;dIFS shapes
+DIFSThickness=dIFS の厚さ
+;dIFS thickness
 DIFSTransformations=dIFS 変換
 ;dIFS transformations
 DOUBLEIMAGESIZE=画像サイズ2倍
@@ -929,6 +1037,8 @@ Depth=深度
 ;Depth
 DepthColon=深度:
 ;Depth:
+DepthColour=深度の色
+;Depth colour
 DepthGradientFunctionWorksOnlyIf=深度グラデーション関数です。「オブジェクト基準」が無効のときのみ機能します。
 ;Depth gradient function, works only if not 'Relative to object'.
 DepthOfField=\s被写界深度
@@ -1035,6 +1145,8 @@ Done2={} 完了 ({})。
 ;{} done ({}).
 DoneOf=完了: {} / {}{}
 ;Done: {} of {}{}
+DoneYourSettingsAndFilesAre=完了：設定とファイルがこのコピーに移りました。設定を使うには、mb3d-rs を閉じてもう一度起動してください。
+;Done: your settings and files are in this copy now. Close mb3d-rs and start it again so that your settings are used.
 Double=Double
 ;Double
 DoubleClickToChangeTheNavi=ダブルクリックでナビモードを切り替え
@@ -1049,6 +1161,16 @@ DownscaleDiffuseKeepReflections=拡散を縮小し、反射は維持
 ;Downscale diffuse, keep reflections
 DownscaleSpecular=スペキュラを縮小
 ;Downscale specular
+DrawsTheSceneAsGlowingLight=シーンを固体の表面ではなく、光る光として描画します (実験的)
+;Draws the scene as glowing light instead of a solid surface (experimental)
+DrawsTheSceneAsGlowingLight2=シーンを固体の表面ではなく、光る点の集まりとして描画します。「軌道の軌跡」は数式の各軌道がたどる点 (3D の Buddhabrot) を描き、「dIFS 発光シェル」は dIFS 形状のまわりに光る点の殻を描きます。「自動」はシーンに合う方を選びます。
+;Draws the scene as glowing points of light instead of a solid surface. Orbit trails draws the points each orbit of the formula visits (a 3D Buddhabrot); dIFS glow shell draws a glowing shell of points around a dIFS shape. Auto picks the one that fits the scene.
+DropTheLoosePiecesSmallerThan=最大の部分の三角形数に対してこの割合（パーセント）より小さい離れた部分を捨てます。0 ですべて残します
+;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
+DrosteEffect=ドロステ効果
+;Droste effect
+DrosteEffect2=ドロステ効果...
+;Droste effect...
 Ds=Ds:
 ;Ds:
 DunnoDoNothing=わからない、何もしない
@@ -1069,6 +1191,8 @@ DynamicFogOrVolumetricLightParams=動的フォグまたはボリュメトリッ�
 ;Dynamic fog or volumetric light params. See 'Coloring' tab for options!
 DynamicFogTheLowerTheNumber=動的フォグ:\n数値が小さいほど、物体から遠い所にフォグが現れます。\ndIFS では、この反復で計算される物体の部分のまわりにフォグがかかります。\n0 でこの機能を無効にし、通常どおりレイステップ数による動的フォグを行います。\nヒント: 段差を防ぐには「First step random」オプションをオンにしてください。\nボリュームライト:\n光の散乱を計算するライトの番号を選びます。
 ;Dynamic fog:\nThe lower the number the farer away from the object the fog shows up.\nWith dIFS, the fog is around the object part calculated at this iteration.\nZero to disable this feature and do the dynamic fog on raystep count as usual.\nHint: Check the 'First step random' option to prevent steps.\nVolumetric light:\nChoose the light nr from which lightscattering will be calculated.
+EachMapIsAPNGOf=各マップは並んだ個別の PNG です: <名前>_color、_height、_normal、_ao。高さは表面の奥行き、法線は OpenGL の規約、遮蔽は画像のアンビエントシャドウです。
+;Each map is a PNG of its own next to the others: <name>_color, _height, _normal, _ao. The height is the depth of the surface, the normals are in the OpenGL convention, the occlusion is the ambient shadow of the picture.
 EdgesColor=エッジの色
 ;Edges color
 Edit=編集
@@ -1095,6 +1219,8 @@ Elapsed=経過
 ;Elapsed
 ElapsedTimeS=経過時間: {} 秒
 ;Elapsed time: {} s
+EmissionLightLower=発光の光
+;emission light
 Enable=有効
 ;Enable
 EnableGeneratingZBufferThisMode=Z-bufferの生成を有効にします。このモードは追加データを必要とするため旧バージョンと互換性がなく、この設定のMCファイルは保存/復元できません。Z-bufferを保存するには通常の画像を保存してください。Z-bufferも自動的に保存されます。
@@ -1135,6 +1261,12 @@ EveryNewPictureOfTheMain=メインウィンドウの新しい画像がすべて�
 ;Every new picture of the main window is filtered (the saved one too).
 Everything=すべて
 ;Everything
+Example0=サンプル: {0}
+;Example: {0}
+ExampleFiles=サンプルファイル
+;Example files
+ExampleFilesUsingIt0=この数式を使うサンプルファイル: {0}
+;Example files using it: {0}
 ExchangeAdd=フォーミュラの
 ;Exchange, add
 ExchangeThisFormulaWithTheNext=この数式を次の数式と入れ替えます
@@ -1169,12 +1301,18 @@ ExtractingAmbientInformationFromTheOriginal=元の M3I ファイルから環境�
 ;Extracting ambient information from the original M3I file, please wait:
 ExtremeTesting={ 極値の判定 }
 ;{ Extreme testing }
+Eyedropper=スポイト
+;Eyedropper
 FFmpegCommand=FFmpegコマンド
 ;FFmpeg command
 FNr=数式No.:
 ;F.nr:
 FOVy=FOVy:
 ;FOVy:
+FacebookSize2048Px360Photos=Facebook サイズ (2048 px、360 写真は 6000 px)
+;Facebook size (2048 px, 360 photos 6000 px)
+FacebookTurnsParametersPastedIntoA=Facebook は投稿に貼り付けたパラメータをリンクに変えてしまうため、グループではテキストファイルでの共有が求められます。このファイルを画像と一緒に投稿するか、グループのファイルに入れてください。
+;Facebook turns parameters pasted into a post into links, and groups ask for them as a text file: post this file with the picture or put it into the group's files.
 FailedToImportFractalParametersAll=フラクタルパラメータの読み込みに失敗しました。その他の設定は読み込まれました。
 ;Failed to import fractal parameters. All other settings where imported?
 FarDepthFog=遠方の深度フォグ
@@ -1209,6 +1347,8 @@ Filmic=フィルミック
 ;Filmic
 FilmicToneMappingBrightLightRolls=フィルミックトーンマッピング: 明るい光が真っ白に飛ばず、柔らかく収まります
 ;Filmic tone mapping: bright light rolls off softly instead of turning flat white
+Filter=フィルター
+;Filter
 FilterNewPicturesAutomatically=新しい画像を自動的にフィルタ
 ;Filter new pictures automatically
 FilterNow=今フィルタ
@@ -1219,6 +1359,8 @@ Fine=微調整
 ;fine
 FineTuneThePositionsWithThe=矢印ボタンで位置を微調整します。
 ;fine tune the positions with the arrow buttons
+FineTuningOfTheDistanceEstimate=距離推定の微調整: 表面に穴が出たら上げ、膨らんで見えたら下げてください
+;fine-tuning of the distance estimate: raise it when the surface shows holes, lower it when it looks swollen
 FinishThePicture=画像の仕上げ
 ;Finish the picture
 FinishedRenderingSlices=スライスのレンダリングが完了しました。
@@ -1227,6 +1369,8 @@ FinishedTracingObject=オブジェクトのトレースが完了しました。
 ;Finished tracing object.
 Finishing=仕上げ
 ;Finishing
+First=第 1
+;first
 First4RaysNoisy=最初の 4 レイ (ノイズあり)
 ;first 4 rays (noisy)
 FirstCalculationOfThisFormulaCombination=この数式の組み合わせの初回計算です。グラフィックカードのシェーダーをコンパイルしています (10-30 秒、初回のみ - ドライバーが保持します)。その間は CPU が計算し、準備ができるとカードも加わります。
@@ -1263,6 +1407,8 @@ FogOffset=フォグオフセット
 ;Fog offset
 Folder=フォルダー
 ;Folder
+Folder2=フォルダー:
+;Folder:
 FolderOfTheLanguageFiles=言語ファイルのフォルダ:
 ;Folder of the language files:
 FollowTheNewest=最新を追う
@@ -1277,10 +1423,14 @@ Formula1=数式1 •
 ;Formula1 •
 Formula12=数式1
 ;Formula1
+FormulaBook=数式ブック
+;Formula book
 FormulaCombinationsInThisBatchThat=このバッチでグラフィックカードにとって新しい数式の組み合わせ（そのシェーダーを先にコンパイルします。各10〜30秒。その間はCPUが計算し、メモリが足りない間はコンパイルが待機します）：
 ;Formula combinations in this batch that are new to the graphics card (their shaders compile first, 10 to 30 s each; the CPU calculates meanwhile, and a compile waits while memory is short):
 FormulaEditor=数式エディター
 ;Formula editor
+FormulaFile0=数式ファイル: {0}
+;Formula file: {0}
 FormulaLower=数式
 ;formula
 FormulaM3f=数式 (*.m3f)
@@ -1289,20 +1439,24 @@ FormulaName=式の名前:
 ;Formula name:
 FormulaNotFound=数式 '{}' が見つかりません。
 ;Formula '{}' not found.
+FormulaNotInstalled=数式がインストールされていません
+;Formula not installed
 FormulaNrWhereThe2ndPart=ハイブリッドの第 2 部が始まる数式番号
 ;Formula nr where the 2nd part of the hybrid starts
 FormulaValues=数式の値:
 ;Formula values:
 Formulas=数式
 ;Formulas
+Formulas2=数式: {}
+;Formulas: {}
 FormulasColon=数式:
 ;Formulas:
 Forward=前方
 ;Forward
 FoundOnThisComputerNotConnected=このコンピュータで見つかりました。まだ接続されていません。
 ;Found on this computer, not connected yet.
-FoundOnThisComputerRunThis=このコンピュータで見つかりました。ターミナルでこのコマンドを一度実行してから、Claude Code の新しいセッションを開始してください:
-;Found on this computer. Run this command once in a terminal, then start a new Claude Code session:
+FoundOnThisComputerRunThis=このコンピュータで見つかりました。ターミナル(Windows では PowerShell またはコマンド プロンプト。「ファイル名を指定して実行」ではありません)でこのコマンドを一度実行してから、Claude Code の新しいセッションを開始してください:
+;Found on this computer. Run this command once in a terminal (on Windows: PowerShell or Command Prompt, not the Run box), then start a new Claude Code session:
 FpName=fp名:
 ;fp name:
 Fpow=Fpow:
@@ -1323,12 +1477,16 @@ Fresnel=フレネル:
 ;Fresnel:
 Fresnel0To1MoreReflection=フレネル (0 から 1): 表面が視線からそれる所ほど強く映り込みます。ガラス、水、ラッカーのように (反射と一緒だとよく見えます)
 ;Fresnel (0 to 1): more reflection where the surface turns away from the view, as with glass, water and lacquer (shows best with the reflections)
+FromAnEarlierVersion=以前のバージョンから…
+;From an earlier version…
 FromClipboard=クリップボードから
 ;From Clipboard
 FromTheCameraAllAroundA=カメラから全方向（内側から見たシーン）
 ;From the camera, all around (a scene seen from inside)
 FullM3IImageFiles=M3I フル画像ファイル:
 ;Full M3I image files:
+FullSize=フルサイズ
+;Full size
 FunctionArcCosConstXDoubleDouble=function ArcCos(const X : Double) : Double;
 ;function ArcCos(const X : Double) : Double;
 FunctionArcCoshConstXDoubleDouble=function ArcCosh(const X: Double): Double;
@@ -1487,12 +1645,20 @@ Glow2=グロー
 ;Glow
 GlowAroundBrightLightStrengthReach=明るい光の周りのグロー: 強さ、広がり (画像の対角線に対する割合)、光り始める明るさ (白に対して 0 から 1)
 ;Glow around bright light: strength, reach (a part of the picture's diagonal), and from which brightness it glows (0 to 1 of white)
+GlowPoints=発光ポイント...
+;Glow points...
+GlowPointsExperimental=発光ポイント (実験的)
+;Glow points (experimental)
+GlowPointsRenderFailed=発光ポイントのレンダリングに失敗しました: {}
+;Rendering the glow points failed: {}
 GlueSliders=スライダーを連結
 ;Glue sliders
 GoToNext=次へ移動
 ;Go to next
 GoneLastSeenSAgo=離脱 (最終確認 {} 秒前)
 ;gone (last seen {} s ago)
+GoodFirstFormulaFewValuesFast=最初の数式に好適: 値が少なく、高速で、出発点になるサンプルファイルがあります。
+;Good first formula: few values, fast, and example files to start from.
 Grain=粒
 ;Grain
 GraphicsCard=グラフィックカード
@@ -1519,14 +1685,22 @@ HardShadows=\sハードシャドウ
 ;\sHard Shadows
 HardShadowsLower=ハードシャドウ
 ;hard shadows
+HaveYouUsedMb3dRsBefore=以前に mb3d-rs を使ったことはありますか？\n\nmb3d-rs のコピーはそれぞれ、あなたのものを自分のフォルダーに保存します：設定、画像の履歴、保存したパラメーター、追加したマップ、大判レンダリングやメッシュ。新しいコピーはそれらなしで始まります。\n\nフォルダーを選ぶ…：以前使っていたコピーのフォルダーを選びます。設定はコピーされ、あなたが作ったものはすべてこのコピーに移動します。\n初めて使う：このコピーは新しく始まります。後からでもファイルを引き継げます：{} タブ、{}、「以前のバージョンから…」。
+;Have you used mb3d-rs before?\n\nEvery copy of mb3d-rs keeps your things in its own folder: your settings, the History of your pictures, the parameters you saved, the maps you added, your Big renders and meshes. A new copy starts without them.\n\nChoose the folder…: pick the folder of the copy you used before. Your settings are copied, and everything you made moves into this copy.\nThis is my first: this copy starts fresh. You can still bring your files over later: the {} tab, {}, "From an earlier version…".
 Height=高さ:
 ;Height:
+Height16BitNearestPointWhite=高さ（16 ビット、最も近い点が白）
+;Height (16 bit, nearest point white)
 HeightMapGenerator=ハイトマップ生成
 ;HeightMap Generator
 HeightMapGeneratorPreview=ハイトマップ生成プレビュー
 ;HeightMap Generator Preview
 HelpfulIfYouWantToRedo=例えば、不要な描き込みをやり直したい場合に便利です。
 ;Helpful if you want to redo an unwanted drawing for example.
+HereTheDIFSFormulasAndThe=ここでは dIFS 数式とほかの数式がスロットに交互に並んでいます。まず dIFS 数式をほかの数式の後ろへ移動し (数式ウィンドウの数式タブを右クリックすると数式を移動・コピーできます)、それから「DEcombinate」を使ってください。
+;Here the dIFS formulas and the others take turns in the slots: move the dIFS formulas after the others first (a right click on a formula tab of the Formula window shifts and copies formulas), then use "DEcombinate".
+Hex=16 進数:
+;Hex:
 HiQual=高品質
 ;HiQual
 HiQual1=HiQual 1
@@ -1541,6 +1715,8 @@ High=高
 ;high
 HighlightsMoveAsInThePictures=ハイライトが画像と同じように動きます。1 スプラットは 2 で約 160 バイト、オフで 68 バイトです。
 ;Highlights move as in the pictures. A splat takes about 160 bytes at 2, 68 when off.
+Hints=ヒント:
+;Hints:
 History=履歴
 ;History
 HistoryThePicturesCalculatedTheFiles=履歴: 計算した画像、開いたファイルと保存したファイル (クリックで閲覧)
@@ -1549,6 +1725,8 @@ HoldShiftKeyForFinerSteps=(Shiftキーを押すと細かく動きます)
 ;(Hold Shift key for finer steps)
 Hotkeys=ホットキー
 ;Hotkeys
+HowManyCopiesWithinCopiesThe=形の中にコピーが何段あるか。各段で時間がかかります
+;how many copies within copies the shape has; each level costs time
 HowMuchLightTheWaterLets=水が通す光の量 (0 から 1、0: 不透明): 反射 (ポストプロセス) またはモンテカルロで、水面下のフラクタルが屈折で曲がり、深さとともに薄れて見えます
 ;How much light the water lets through (0 to 1, 0: opaque): with the reflections (Post processing) or in Monte Carlo the fractal shows under the surface, bent by the refraction and fading with depth
 HowMuchThePlaneReflects0=平面の反射の強さ (0 から 1): ハイライトと、反射を計算するときの鏡面 (ポストプロセス)
@@ -1561,6 +1739,8 @@ HowMurkyTheWaterIsHow=水の濁り具合：フラクタル単位あたりで光�
 ;How murky the water is: how fast light fades in it, per fractal unit (0: perfectly clear; 1: you see about one fractal unit deep; 3: murky). In blue-green water red fades first.
 HowStrongTheNoiseIsThat=除去するノイズの強さです (1 ~ 30、GIMP の「Denoise DCT」と同じ)。\n高いほど多くのノイズを除去しますが、細部も失われます。
 ;How strong the noise is that is removed (1 to 30, as GIMP's "Denoise DCT").\nHigher removes more noise, and more fine detail.
+HowTheValueChangesWithThe=反復回数に応じた値の変化。0 で一定のままです
+;how the value changes with the iteration count; 0 keeps it constant
 HowThickTheCloudsAre1=雲の濃さ (1: 層全体で光の約 2 % を通す) と空を覆う割合 (0 から 1)
 ;How thick the clouds are (1: a full layer lets about 2 % of the light through) and how much of the sky they cover (0 to 1)
 HowThisComputerIsListedIn=スウォーム内でのこのコンピュータの表示名です
@@ -1649,6 +1829,8 @@ InOut=内+外
 ;In+Out
 InOutOption=内/外オプション:
 ;In/out option:
+InTheMainWindow=メインウィンドウで:
+;In the main window:
 InTheSwarm=スウォーム内:
 ;In the swarm:
 InThisModeRightAndLeft=このモードでは、各サブフレームについて右目用と左目用の画像をレンダリングします。
@@ -1685,6 +1867,8 @@ Infos=情報
 ;Infos
 IniDirs=Ini フォルダー
 ;Ini Dirs
+InnerRadius=内側の半径:
+;Inner radius:
 Input=入力
 ;Input
 InputTheHeightDivisor=高さの除数を入力してください:
@@ -1719,6 +1903,8 @@ InsideColor=内側の色
 ;Inside color
 InsideRender=内側レンダー
 ;Inside render
+InstalledFormulasWithASimilarName=似た名前のインストール済み数式: {}
+;Installed formulas with a similar name: {}
 Int=強度:
 ;Int.:
 Int64=Int64
@@ -1753,10 +1939,16 @@ Iridescence=虹色:
 ;Iridescence:
 Iridescence0To1TheColours=虹色 (0 から 1): 見る角度で変わる薄膜の色と、そのずれ (0 から 1)
 ;Iridescence (0 to 1): the colours of a thin film, changing with the angle of view, and their shift (0 to 1)
+IsNotAPositionFile={} は位置ファイルではありません。
+;{} is not a position file.
+IsNotARotationFile={} は回転ファイルではありません。
+;{} is not a rotation file.
 IsNotAValidFloatingPoint='{}' は有効な浮動小数点数ではありません
 ;'{}' is not a valid floating point value
 IsNotAValidIntegerValue='{}' は有効な整数ではありません
 ;'{}' is not a valid integer value
+Islands=島 %
+;Islands %
 Iteration=反復
 ;Iteration
 IterationCount=変更
@@ -1805,6 +1997,8 @@ JuliaOn=Julia オン
 ;Julia On
 JuliaValuesXYZ=Julia値 (x,y,z):
 ;Julia values (x,y,z):
+Keep=残す %
+;Keep %
 KeepAspect=縦横比を維持
 ;keep aspect
 KeepLights=ライトを維持
@@ -1839,6 +2033,8 @@ KeysThatBringAWindowTo=どのウィンドウからでもウィンドウを前面
 ;Keys that bring a window to the front from any window
 Kind=種類
 ;Kind
+Kind0=種類: {0}
+;Kind: {0}
 LGamma05=L-Gamma:  0.5
 ;L-Gamma:  0.5
 LIGHTSTROKES=ライトストローク
@@ -1957,6 +2153,10 @@ LoadTheParametersOfTheSelected=選択したレンダリングのパラメータ�
 ;Load the parameters of the selected render and continue its calculation
 LoadTheParametersOfTheSelected2=選択したレンダリングのパラメータだけを読み込みます
 ;Load the parameters of the selected render only
+LoadTheViewSRotationFrom=視点の回転をファイルから読み込みます。シーンのほかの部分は変わりません。
+;Load the view's rotation from a file. The rest of the scene stays as it is.
+LoadXYAndZMid=X・Y・Z の中心、Z 開始、Z 終了、ズームをファイルから読み込みます。シーンのほかの部分は変わりません。
+;Load X, Y and Z mid, Z start, Z end and zoom from a file. The rest of the scene stays as it is.
 LoadingAndSavingInitialDirectories=読み込み/保存の初期フォルダ
 ;Loading and saving initial directories
 Log=ログ
@@ -2003,6 +2203,10 @@ M3DMonteCarloFileM3c=M3D モンテカルロファイル (*.m3c)
 ;M3D monte carlo file (*.m3c)
 M3DParameterM3p=M3D パラメータ (*.m3p)
 ;M3D Parameter (*.m3p)
+M3DPositionM3xyz=M3D 位置 (*.m3xyz)
+;M3D position (*.m3xyz)
+M3DRotationM3r=M3D 回転 (*.m3r)
+;M3D rotation (*.m3r)
 M3DVoxelProjectM3v=M3D ボクセルプロジェクト (*.m3v)
 ;M3D voxel project (*.m3v)
 M3FFormulaFilesLoad=M3F 数式ファイルの読み込み:
@@ -2031,6 +2235,8 @@ MMBWheelZoom=中ボタン/ホイール: ズーム
 ;MMB/Wheel: zoom
 MRelObj=マップをObj基準
 ;M.rel.obj.
+MadeWithMb3dRsMandelbulb3DFor=mb3d-rs {} で作成 (Windows、Linux、macOS 用の Mandelbulb3D)
+;Made with mb3d-rs {} (Mandelbulb3D for Windows, Linux and macOS)
 MainCalcTime=メイン計算時間:
 ;Main calc time:
 MainParas=メインパラメータ
@@ -2047,6 +2253,8 @@ MakeSureThatNoLightWill=非ブレンドモードでライトが減算されな�
 ;Make sure that no light will be subtracted in non-blend mode
 MakeSureThatTheCalcAutomatic=ハードシャドウとアンビエントシャドウを考慮したい場合は、\nそれらの「自動的に計算」オプションが設定されていることを確認してください。
 ;Make sure that the 'Calc... automatic.' options for the hard\nand ambient shadows are set, if you wish to consider them.
+MakeTheFiles=ファイルを作成
+;Make the files
 MakeTheLightOfThatPicture=その画像のライトを暖かくして、もう一度レンダリングして。
 ;Make the light of that picture warmer and render it again.
 MakeTheTopBottomGradientOf=アンビエントと背景の色の上下グラデーションを\nオブジェクトの座標系基準にします。\nアニメーションでライトをシーンに固定するために使います。
@@ -2057,6 +2265,10 @@ MakesReflectionsALittleDiffuseValue=反射を少し拡散させます。値の�
 ;Makes reflections a little diffuse, value range from 0 to 2.5
 MakingTheVideo=動画を作成しています...
 ;Making the video...
+MandelbulberSettingsFract=Mandelbulber 設定 (*.fract)
+;Mandelbulber settings (*.fract)
+ManyValuesChangeOneAtA=値が多い: 一つずつ変え、気に入ったものは履歴ウィンドウで残してください。
+;Many values: change one at a time and keep what you like with the History window.
 MapNotFound=マップが\nありません
 ;Map not\nfound
 MapNumber=マップ番号です。
@@ -2065,12 +2277,32 @@ MapNumber2=マップ番号:
 ;Map Number:
 MapNumberColon=マップ番号:
 ;Map number:
+MapNumberRightClickToChoose=マップ番号。右クリックで画像を選択: 名前もフォルダーも自由です (番号付きでマップフォルダーにコピーされるので、次回も MB3D でもパラメータから見つかります)
+;Map number. Right-click to choose a picture: any name, any folder (it is copied into the maps folder with a number, so the parameters find it next time and in MB3D)
 MapOnOutputVector=出力ベクトルにマップ
 ;Map on output vector
 MapSequences=マップシーケンス
 ;Map Sequences
 MapType=マップの種類:
 ;Map Type:
+MapsOfTheCalculatedPicture=計算済み画像のマップ:
+;Maps of the calculated picture:
+MatEmission=発光色:
+;Emission:
+MatEmissionHint=パレットの各色に左から右へ 1 つずつ、10 個の数値（0 以上）：表面がその色の場所は、その色で光ります。\n例: 20 0 0 0 0 0 0 0 0 0 は最初の色を光らせます。
+;Ten numbers, one for each colour of the palette from left to right (0 and up): where the surface has that colour it shines in it.\nExample: 20 0 0 0 0 0 0 0 0 0 lets the first colour shine.
+MatLightRays=光線数:
+;Light rays:
+MatLightRaysHint=光る部分が周囲に投げかける光のために各ピクセルが飛ばす光線の数（0 = なし、通常は 8～16、最大 64）。\n光線が多いほどノイズが減り、時間がかかります。
+;The rays each pixel sends for the light the shining parts cast on what is around them (0 = none, 8 to 16 is usual, at most 64).\nMore rays: less noise, more time.
+MatSubsurface=表面下散乱:
+;Subsurface:
+MatSubsurfaceDepth=深さ:
+;Depth:
+MatSubsurfaceDepthHint=光が素材の中に入る距離、画像の幅に対する割合（通常は 0.03、大きくすると光がより厚い部分を通ります）。
+;How far light goes into the material, as a part of the picture's width (0.03 is usual; more: light comes through thicker parts).
+MatSubsurfaceHint=パレットの各色に左から右へ 1 つずつ、10 個の数値（0～1）：表面がその色の場所では光が中に入り、柔らかく色づいて出てきます。薄い部分は後ろから照らされると光ります（ろう、翡翠、大理石）。\n例: 0 1 0 0 0 0 0 0 0 0 は 2 番目の色です。
+;Ten numbers, one for each colour of the palette from left to right (0 to 1): where the surface has that colour, light goes into it and comes out softened and tinted, and thin parts glow when lit from behind (wax, jade, marble).\nExample: 0 1 0 0 0 0 0 0 0 0 for the second colour.
 Material=マテリアル
 ;Material
 Max=Max
@@ -2195,6 +2427,8 @@ MonteCarloRendering2=モンテカルロレンダリング\s
 ;Monte carlo rendering\s
 MoreOptionsSendParasToMain=その他の設定: パラメータをメインへ送り、調整して取り込みます。
 ;More options: send paras to main, adjust and import.
+MoreSamplesShowMoreDetailAnd=サンプルが多いほど細部が増え、ノイズが減ります。画像はここに表示され、メインウィンドウの画像はそのままです。
+;More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
 MotionBlur=ブラー:
 ;Motion blur:
 MotionBlurThePicturesAveragedFor=モーションブラー: 各フレームで平均する画像の数。動くものがぶれます (1 = オフ)。レンダリングにはその倍数の時間がかかります
@@ -2233,8 +2467,12 @@ Mutation=変異 {}
 ;Mutation {}
 MutationType=変異の種類
 ;Mutation type
+N0IsAutomaticOtherwiseAPart=0 は自動、それ以外は見えている高さに対する割合です。
+;0 is automatic; otherwise a part of the visible height.
 N0No255FullTransparency=0: なし、255: 完全に透明
 ;0: no, 255: Full transparency
+N0Of1Formulas={1} 個中 {0} 個の数式
+;{0} of {1} formulas
 N0To1DarkerCorners=0 から 1: 四隅を暗く
 ;0 to 1: darker corners
 N0To1RedAndBlue=0 から 1: レンズのように四隅に向かって赤と青の色ずれ
@@ -2267,18 +2505,30 @@ N360Orbit=360° 周回
 ;360° orbit
 N360Panorama=360 パノラマ
 ;360 Panorama
+N360PhotoTaggedForFacebookRICOH=360 写真: Facebook 用にタグ付けしました（RICOH THETA カメラ、Photo Sphere XMP）
+;360 photo: tagged for Facebook (RICOH THETA camera, Photo Sphere XMP)
+N360PhotosTheCameraTagFacebook=360 写真: Facebook が探すカメラタグ
+;360 photos: the camera tag Facebook looks for
 N360VR=360° VR
 ;360° VR
 N3DAnalyticFormula=3D解析的数式
 ;3D analytic formula
+N3DEscapeTimeFormulas=3D エスケープタイム数式
+;3D escape-time formulas
 N3DFormula=3D数式
 ;3D formula
+N3DFormulasWithAnalyticDEFast=解析的 DE の 3D 数式（高速）
+;3D formulas with analytic DE (fast)
 N3Da=3Da
 ;3Da
 N4DAnalyticFormula=4D解析的数式
 ;4D analytic formula
 N4DFormula=4D数式
 ;4D formula
+N4DFormulas=4D 数式
+;4D formulas
+N4DFormulasWithAnalyticDE=解析的 DE の 4D 数式
+;4D formulas with analytic DE
 N4DRotationOfTheWholeBulb=バルブ全体の 4D 回転:
 ;4D rotation of the whole bulb:
 N4Da=4Da
@@ -2293,20 +2543,12 @@ Name2=名前
 ;Name
 NamedParams=名前付きパラメータ:
 ;Named Params:
-NaviExpBright=実際の明るさ
-;True brightness
-NaviExpBrightHint=計算されたとおりの画像を表示します：明るさスライダーは適用されません。
-;Shows the picture as calculated: the brightness slider is not applied.
-NaviExpDetail=メインウィンドウの精細度
-;Main window's detail
-NaviExpDetailHint=ナビゲーターの高速設定の代わりに、メインウィンドウのレイステップ、DEストップ、二分探索ステップで計算します。\n遅くなりますが、表面の細部がメイン画像と同じに見えます。
-;Calculates with the main window's raystep, DE stop and binary search steps instead of the navigator's faster settings.\nSlower, but the surface detail looks like the main picture.
-NaviExpLight=メインウィンドウのライティング
-;Main window's lighting
-NaviExpLightHint=メインウィンドウのライティングを使い、ライティングウィンドウでの変更に追従します。\nここでライトプリセットや動的フォグを選ぶとオフになります。
-;Uses the main window's lighting and follows its changes in the Lighting window.\nChoosing a light preset or the dynamic fog here turns it off.
 NaviExperimental=実験的：メインウィンドウに合わせる
 ;Experimental: match the main window
+NaviMainLook=メインウィンドウの見た目
+;Main window's look
+NaviMainLookHint=メインウィンドウのライティングと明るさを使います。\nカメラが静止すると、メインウィンドウが表示するとおりにビューを計算します：その詳細度、影、アンビエントオクルージョン、反射、被写界深度を使います。\n動かすとすぐに中止します。\nオフにすると、探索用に画像をより速く描画します。\nここでライトプリセットや動的フォグを選ぶとオフになります。
+;Uses the main window's lighting and brightness.\nWhen the camera rests, the view is calculated as the main window would show it: with its detail, shadows, ambient occlusion, reflections and depth of field.\nMoving on stops it at once.\nOff, the picture is drawn faster, for exploring.\nChoosing a light preset or the dynamic fog here turns it off.
 Navigator=ナビゲーター
 ;Navigator
 Navigator2=ナビゲーター: {}
@@ -2337,8 +2579,16 @@ No=なし
 ;no
 No2=いいえ
 ;No
+No360TagsTheCalculatedPicture=360 タグなし: 計算した画像は幅が高さの 2 倍の球面パノラマではありません（{0} x {1}）。光学系とサイズを設定して再計算してください。
+;No 360 tags: the calculated picture is not a spherical panorama twice as wide as high ({0} x {1}). Set the optic, the size and calculate again.
+NoCopyOfMb3dRsInTheFolder=フォルダー「{}」には、使われた mb3d-rs のコピーがありません。\n\n以前使っていたコピーのフォルダー（Mandelbulb3D プログラムがあるフォルダー）を選んでください。
+;There is no copy of mb3d-rs that was used in the folder "{}".\n\nChoose the folder of the copy you used before: the one with the program Mandelbulb3D in it.
+NoDescriptionFromTheAuthor=作者による説明はありません。
+;No description from the author.
 NoDoFOnTiles=タイルでは DoF を使用できません。
 ;No DoF on tiles.
+NoExampleFileUsesItTry=この数式を使うサンプルファイルはありません。まず単体で試し、次に Amazing Box の後ろのスロット 2 で試してください。
+;No example file uses it; try it alone first, then in slot 2 behind an Amazing Box.
 NoFacesInTheFile=ファイルに面がありません
 ;no faces in the file
 NoFileAdded=ファイルが追加されていません
@@ -2379,6 +2629,8 @@ Noise=-ノイズ
 ;-noise
 NoiseAI=-ノイズAI
 ;-noise AI
+NoiseDoctor=ノイズドクター
+;Noise doctor
 NoiseFilter=\sノイズフィルタ
 ;\sNoise Filter
 NoiseFilterOnTheShownPicture=表示中の画像にノイズフィルタをかけます(GIMPの「DCTノイズ除去」と同じDCTデノイズ)。\n強さはレイ数から推定されます。レンダリング自体は変更されません。\n次の更新では再びフィルタなしで表示されます。
@@ -2387,8 +2639,12 @@ NoiseFilterStrength=ノイズフィルター: 強さ {}
 ;Noise filter: strength {}
 None=なし
 ;none
+NoneOfTheFormulaSlotsHolds=どの数式スロットにもフラクタルを作る数式が入っていません。どれも空か、反復回数が 0 か、空間を変えるだけの数式 ({}) です。\n\nInteger Power や Amazing Box などのフラクタル数式をスロットに入れ、反復回数を 1 以上にしてください。
+;None of the formula slots holds a formula that makes a fractal: each one is empty, has 0 iterations, or holds a formula that only changes space ({}).\n\nPut a fractal formula, such as Integer Power or Amazing Box, into a slot and give it at least 1 iteration.
 Normal=通常
 ;Normal
+NormalMap=法線マップ
+;Normal map
 NormalStatusForThisFormula=この数式を通常状態にする
 ;Normal status for this formula
 NormalsOnDE=DE 上の法線:
@@ -2407,8 +2663,10 @@ NotAvailableForLinuxUseClaude=Linux 版はありません: 下の Claude Code �
 ;Not available for Linux: use Claude Code below.
 NotEnoughMemoryAvailable=使用可能なメモリが足りません
 ;Not enough memory available
-NotFoundIfYouUseIt=見つかりません。使う場合は、ターミナルでこのコマンドを一度実行してください:
-;Not found. If you use it, run this command once in a terminal:
+NotFoundIfYouUseIt=見つかりません。Claude のデスクトップ アプリなら、上の「接続」ボタンだけで十分です。Claude Code を使うには、PowerShell(「ファイル名を指定して実行」ではありません)で  {}  を実行してインストールし、新しい PowerShell ウィンドウを開いてこのコマンドを一度実行してください:
+;Not found. Claude's desktop app needs only the Connect button above. To use Claude Code, install it in PowerShell (not the Run box) with  {}  then open a new PowerShell window and run this command once:
+NotFoundToUseClaudeCode=見つかりません。Claude Code を使うには、ターミナルで  {}  を実行してインストールし、新しいターミナルを開いてこのコマンドを一度実行してください:
+;Not found. To use Claude Code, install it in a terminal with  {}  then open a new terminal and run this command once:
 NotInstalledGetItFromClaude=インストールされていません。claude.ai/download から入手し、一度起動してから、ここに戻ってください。
 ;Not installed. Get it from claude.ai/download, start it once, then come back here.
 NotSelected=未選択
@@ -2419,6 +2677,8 @@ NotSharingTickShareThisComputer2=共有していません: {} と一緒にレン
 ;Not sharing: tick "Share this computer" to render together with {}
 NoteToPreviewVertexColorsChoose=注: 頂点カラーをプレビューするには、プレビューウィンドウで点モードを選んでください
 ;Note: to preview vertex colors, choose point-mode in the preview-window
+NothingCalculatedThePictureSWidth=計算されませんでした：画像の幅と高さは 1 以上の整数である必要があります。
+;Nothing calculated: the picture's width and height must be whole numbers of at least 1.
 NothingRenderedYet={}: まだ何もレンダリングされていません
 ;{}: nothing rendered yet
 NothingToSave=保存するものがありません
@@ -2487,6 +2747,8 @@ OnlyToTheActualKeyframe=現在のキーフレームのみに適用
 ;Only to the actual keyframe
 OnlyWorkingIfSmoothNormalsWas=計算時に「スムーズ法線」が 0 より大きく設定されていた場合のみ機能します。
 ;Only working if 'Smooth normals' was set bigger than zero on calculation.
+OpaqueDepth=不透明の深度
+;Opaque depth
 Open=開く
 ;Open
 Open2=開く(&O)
@@ -2529,12 +2791,18 @@ OpenParameter=パラメーターを開きます
 ;Open parameter
 OpenParameterFromClipboardTextSelect=クリップボードのテキストからパラメーターを開きます:\n'Mandel...{..}' を含むパラメーターテキストを選択し、\nctrl+c を押してからこのボタンを押します。
 ;Open parameter from Clipboard text:\nSelect parameter text including 'Mandel...{..}',\npress ctrl+c and afterwards the open-txt button.
+OpenParameters=パラメーターを開く:
+;Open parameters:
 OpenProject=プロジェクトを開く
 ;Open project
 OpenTextParameters=テキストパラメータを開く
 ;Open text parameters
 OpenTheAnimationMaker=アニメーションメーカーを開きます
 ;Open the animation maker
+OpenTheExample=サンプルを開く
+;Open the example
+OpenTheFolder=フォルダーを開く
+;Open the folder
 OpenTheFolderOfTheFile=ファイルのフォルダを開きます
 ;Open the folder of the file
 OpenTheFolderOfTheLog=ログファイルのフォルダを開きます (1 日 1 ファイル、30 日間保持)
@@ -2563,6 +2831,8 @@ OrMousewheel=(またはマウスホイール)
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// それは最上位の符号ビットで指定されます。
 ;// or negative, which is specified in the high-order, sign bit.
+OrbitTrails=軌道の軌跡
+;Orbit trails
 OrbitTrapMindistTo0=オービットトラップ (0 への最小距離)
 ;Orbit trap (mindist. to 0)
 Orig=原作:
@@ -2571,6 +2841,8 @@ OriginalParameterSizeWidthHeight=元のパラメータのサイズ(幅、高さ)
 ;Original parameter size (width, height):
 OtherFiles=その他のファイル
 ;Other files
+OuterRadius=外側の半径:
+;Outer radius:
 OutputFile=出力ファイル:
 ;Output file:
 OutputFolder=出力フォルダ:
@@ -2595,6 +2867,8 @@ OverwriteExistingImages=既存の画像を上書き
 ;Overwrite existing images
 OverwriteExistingM3IFiles=既存の M3I ファイルを上書き
 ;Overwrite existing M3I files
+OwnStepSettingsForThePasses=メインパス後のパス（影、遮蔽、ボリュームライト、反射）に独自のステップ設定を使う
+;Own step settings for the passes after the main one (shadows, occlusion, volumetric light, reflections)
 PGM16BitPgm=PGM 16 ビット (*.pgm)
 ;PGM 16 bit (*.pgm)
 PNG=PNG
@@ -2621,6 +2895,8 @@ PaintingAPreview=プレビューを描画中
 ;painting a preview
 PaintsThePictureAgainWithThe=ここで設定した雲で画像を描き直します
 ;Paints the picture again with the clouds as set here
+PaletteShiftDegrees=パレットのシフト (度)
+;Palette shift (degrees)
 Pano=パノラマ
 ;pano.
 PanoramaModeTheFOVIsChoosen=パノラマモード:\n- FOV は自動的に選ばれます\n- 環境シャドウには 24bit SSAO または DEAO を使ってください\n- 2:1 のアスペクト比を推奨しますが、必須ではありません。
@@ -2633,6 +2909,12 @@ Parameter=パラメータ
 ;Parameter
 Parameters=パラメータ
 ;Parameters
+ParametersAndLights=パラメータとライト
+;Parameters and lights
+ParametersAsATextFileTxt=パラメータのテキストファイル (.txt)
+;Parameters as a text file (.txt)
+ParametersAttached=パラメータ: {} (添付)
+;Parameters: {} (attached)
 ParametersCopiedToTheClipboard=パラメータをクリップボードにコピーしました。
 ;Parameters copied to the clipboard.
 ParametersLoadedPressCalculate3DTo=パラメータを読み込みました。「3D計算」を押すとレンダリングします。
@@ -2649,6 +2931,8 @@ Pass=パス {}
 ;pass {}
 Passes=パス数
 ;Passes
+PatienceA4DFormulaWithNumerical=忍耐: 数値的 DE の 4D 数式はレンダリングが遅いです。小さく始めて、後で詳細度を上げてください。
+;Patience: a 4D formula with numerical DE renders slowly; start small and raise the detail later.
 PauseRendering=レンダリングを一時停止
 ;Pause rendering
 PausedPressToContinue=一時停止中。押すと再開します
@@ -2657,8 +2941,14 @@ PausingOnNextFrame=次のフレームで一時停止します...
 ;Pausing on next frame...
 PercentOfLocalDE=局所DEに対する割合 (%) です。
 ;Percent of local DE
+Phase=位相:
+;Phase:
 Picture=画像
 ;picture
+PictureJPEG=画像 (JPEG)
+;Picture (JPEG)
+PictureSizePerEye=画像サイズ (片目)
+;Picture size (per eye)
 Pictures=画像
 ;pictures
 PicturesAndFilesTheAssistantMakes=アシスタントが作った画像とファイルは {} に保存され、何も削除されません。4K より大きい画像はあなたの同意があったときだけ作られ、計算は 10 分で止まります。アシスタントの操作はすべてログに残ります。
@@ -2677,10 +2967,14 @@ Png=Png
 ;Png
 PngPar=png パラ:
 ;png par:
+PointRadiusInPixelsSmallerIs=点の半径 (ピクセル): 小さいほどシャープ、大きいほどなめらか
+;Point radius in pixels: smaller is sharper, larger is smoother
 Points=点
 ;Points
 PointsColor=点の色
 ;Points color
+PointsInS={}: {} 点 ({} 秒)
+;{}: {} points in {} s
 PortableGrayMap=Portable Gray Map
 ;Portable Gray Map
 PortableNetworkGraphic=Portable Network Graphic
@@ -2703,6 +2997,8 @@ PostProcessingColon=ポストプロセス:
 ;Post processing:
 PostProcessingLower=ポストプロセス
 ;post processing
+PostText=投稿テキスト:
+;Post text:
 Postprocess=ポストプロセス
 ;Postprocess
 PowerRaiseBaseToAnyPower={ Power: 底を任意の数で累乗します。
@@ -2811,6 +3107,8 @@ Range=範囲
 ;Range
 RawValuesMappedValuesClampedValues=生の値:\n  {}..\n  {}\n対応付けた値:\n  {}..\n  {}\n制限した値:\n  {}..\n  {}\n
 ;Raw Values:\n  {}..\n  {}\nMapped Values:\n  {}..\n  {}\nClamped Values:\n  {}..\n  {}\n
+RayStepOfThePostPasses=後続パスのレイステップ:
+;Ray step of the post passes:
 Rays=レイ数:
 ;Rays:
 RaystepDivisor=レイステップ除数:
@@ -2819,6 +3117,8 @@ RaystepMultiplier=レイステップ倍率:
 ;Raystep multiplier:
 RaystepSubDEstop=レイステップから DEstop を減算:
 ;Raystep sub DEstop:
+ReadingTheExampleFiles=サンプルファイルを読んでいます ...
+;Reading the example files ...
 ReadingTheHistoryEntries=履歴を読み込んでいます... {} 件
 ;Reading the history... {} entries
 ReadsTheLanguageFilesAgainAfter=言語ファイルを編集した後に、もう一度読み込みます。
@@ -2829,6 +3129,8 @@ RecalculateASelection=\s選択範囲の再計算
 ;\sRecalculate a Selection
 RecalculatingTheSelection=選択範囲を再計算中
 ;recalculating the selection
+RecentColours=最近の色:
+;Recent colors:
 RecordedSKeyframesOfTheFlight=飛行のキーフレームを {} 個記録しました
 ;Recorded {} keyframes of the flight
 RecordsAFlightWhileTheButton=飛行を記録: ボタンが押されている間、ナビゲーターの新しい視点 (最大で毎秒 2 回) がアニメーションの次のキーフレームになります
@@ -2839,6 +3141,10 @@ RectLower=直線
 ;rect.
 Rectilinear=直線的
 ;Rectilinear
+Redo=やり直し:
+;Redo:
+ReduceTheMeshToThisShare=メッシュを頂点のこの割合（パーセント、頂点クラスタリング）まで減らします。100 で計算のままにします
+;Reduce the mesh to this share of its vertices (percent, vertex clustering); 100 keeps it as traced
 ReducesBlockyArtifactsNoMoreThat=ブロック状のアーティファクトを減らします。スプライン補間のため、現在はあまり重要ではありません。
 ;Reduces blocky artifacts, no more that important due to spline interpolation.
 ReducesTheRaystepMultiplierToAvoid=オーバーステップを避けるためレイステップ倍率を下げます。\nレンダリングは遅くなります。
@@ -2889,6 +3195,8 @@ Remove=削除
 ;Remove
 RemoveThisFormulaFromTheLocal=この数式をローカルの appdata フォルダーから削除
 ;Remove this formula from the local appdata folder
+Render=レンダリング
+;Render
 RenderAllTilesIncludedInThe=次の行に含まれるタイルをすべてレンダリング:
 ;Render all tiles included in the lines:
 RenderBothEyeImagesAndShow=両眼の画像を描画し、保存せずに並列ステレオプレビューを表示します。
@@ -2921,12 +3229,24 @@ RenderThisTile=このタイルをレンダリング
 ;Render this tile
 RenderThisTileAgain=このタイルを再レンダリング
 ;Render this tile again
+Renderer=レンダラー
+;Renderer
+Rendering=レンダリング中...
+;Rendering...
 RenderingNow=レンダリング中
 ;rendering now
 RenderingSliceOf=スライスをレンダリング中: {} / {}
 ;Rendering slice: {} of {}
+RendersBothEyesWithTheDistances=ステレオタブの距離と交差法の設定で両目をレンダリングします
+;Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
+RendersTheFixedBenchmarkSceneInteger=固定のベンチマークシーン（Integer Power、640 x 512、60 反復、メインパス）をプロセッサとグラフィックカードでレンダリングし、別のコンピュータの結果と比べられるようにします。テキストはそのまま投稿してください。
+;Renders the fixed benchmark scene (Integer Power, 640 x 512, 120 iterations, the main pass) on the processor and on the graphics card, so results from different computers compare. Post the text as it is.
+RendersTheMiddleOfThePicture=画像の中央をメインパスだけで 3 つのステップ設定でレンダリングし、それぞれの斑点と穴を数えます。推奨設定はシーンに適用できます。
+;Renders the middle of the picture with the main pass alone under three step settings and counts the specks and holes in each. The recommended setting can be applied to the scene.
 RepeatFromHere=ここから繰り返す
 ;Repeat from here
+RepeatThePictureInItself=画像を画像の中に繰り返す (ドロステ効果)
+;Repeat the picture in itself (the Droste effect)
 RerenderAllKeyframePreviewImages=全キーフレームのプレビュー画像を再レンダリング
 ;Rerender all keyframe preview images
 Reset=リセット
@@ -2995,6 +3315,8 @@ RoughImage=粗い画像
 ;rough image
 Roughness=粗さ
 ;Roughness
+RoundsTheEdgesSmallValuesKeep=角を丸めます。小さい値は形を保ち、大きい値は溶かします
+;rounds the edges; small values keep the shape, large ones melt it
 RoutAngleOfXY=X, Y の Rout 角
 ;Rout angle of X, Y
 RoutAngleOfXZ=X, Z の Rout 角
@@ -3005,6 +3327,14 @@ Rows=行
 ;Rows
 RowsOfTiles=タイルの行数
 ;Rows of tiles
+RunTheBenchmark=ベンチマークを実行
+;Run the benchmark
+RunTheNoiseDoctor=ノイズドクターを実行
+;Run the noise doctor
+Running0=実行中: {0} ...
+;Running: {0} ...
+RunningTheNoiseDoctor=ノイズドクターを実行中 ...
+;Running the noise doctor ...
 SLeft=残り {} 秒
 ;{} s left
 SSAO15=SSAO15
@@ -3015,6 +3345,8 @@ SSAO24=SSAO24
 ;SSAO24
 SSAO24r=SSAO24r
 ;SSAO24r
+SamplesMillions=サンプル数 (百万)
+;Samples (millions)
 SartTheMainRenderingOfThe=画像のメインレンダリングを開始します。
 ;Sart the main rendering of the image.
 Saturation=彩度
@@ -3043,6 +3375,8 @@ SaveAsImageAtTheLocation=指定した場所に画像として保存します。
 ;Save as image at the location you specify
 SaveBtrace2=btrace2を保存...
 ;Save btrace2...
+SaveColors=色を保存...
+;Save colors...
 SaveCompleteM3I=完全な M3I を保存します
 ;Save complete M3I
 SaveExit=保存して終了
@@ -3057,20 +3391,30 @@ SaveM3iFiles=m3iファイルを保存
 ;Save m3i files
 SaveM3iFilesIncludingTheInternal=内部画像バッファを含めて m3i ファイルを保存し、反射などを保持します。
 ;Save m3i files including the internal image buffer, saving reflections etc.
+SaveParameters=パラメーターを保存:
+;Save parameters:
 SaveParametersOnly=パラメーターのみを保存します
 ;Save parameters only
 SaveParametersToClipboardAsText=パラメーターをテキストとしてクリップボードに保存します。\nその後 ctrl+v で別の場所にテキストを貼り付けられます。
 ;Save parameters to Clipboard as text,\nafterwards you can press ctrl+v to insert the text somewhere else.
 SavePic=画像保存
 ;Save pic
+SavePicture=画像を保存:
+;Save picture:
+SavePicture2=画像を保存...
+;Save picture...
 SaveProject=プロジェクトを保存
 ;Save project
+SaveStereoSettings=ステレオ設定を保存
+;Save stereo settings
 SaveTextParametersInThePNG=選択すると、テキストパラメーターを PNG ファイルに保存します。\n例えば gimp の「画像の情報」-> コメントで\n確認できます。
 ;Save text parameters in the PNG file, if selected.\nYou can see these for example in gimp under\n'Image Properties' -> Comment.
 SaveTheAnimationParameters=アニメーションパラメータを保存します。
 ;Save the animation parameters
 SaveTheCodeF5=コードを保存します <F5>
 ;Save the code <F5>
+SaveTheCurrentStereoPreviewLayoutAndDistances=交差法プレビュー、画像の幅、画面までの距離、最小距離を、次回のプログラム起動時の既定値として保存します。
+;Save Cross-eyed Preview, Image Width, Screen Distance, and Minimal Distance as the defaults for the next program start.
 SaveTheImageAsBMPOr=現在の表示と同じスケールで、画像を BMP または PNG ファイルとして保存します。
 ;Save the image as BMP or PNG file, scaled like the current view.
 SaveTheImageAsBMPOr2=画像をBMPまたはPNGファイルとして保存します。「Zバッファ付き」オプションが有効な場合は、Z-bufferも一緒に保存されます。
@@ -3079,10 +3423,14 @@ SaveTheImageAsJPEGFile=現在の表示と同じスケールで、画像を JPEG 
 ;Save the image as JPEG file, scaled like the current view.
 SaveTheM3CFileEveryUpdate=更新ごと、かつ5分経過した時点でM3Cファイルを保存します
 ;Save the M3C file every update and 5 minutes passed
+SaveTheViewSRotationIn=視点の回転をファイルに保存し、別のシーンで使えるようにします。
+;Save the view's rotation in a file, to use it in another scene.
 SaveThisVoxelProject=このボクセルプロジェクトを保存します
 ;Save this voxel project
 SaveType=保存形式:
 ;Save type:
+SaveXYAndZMid=X・Y・Z の中心、Z 開始、Z 終了、ズームをファイルに保存し、別のシーンで使えるようにします。
+;Save X, Y and Z mid, Z start, Z end and zoom in a file, to use them in another scene.
 SaveZBufferPng=Zバッファを保存(png)
 ;Save Z buffer (png)
 SaveZBufferToo=Zバッファも保存
@@ -3097,8 +3445,12 @@ SavedLower=保存した
 ;saved
 SavedOpenEXRFloatingPointColoursAnd={} を保存しました (OpenEXR、浮動小数点カラーとレイヤー)
 ;Saved {} (OpenEXR, floating point colours and layers)
+SavedStereoSettings=ステレオ設定を保存しました。
+;Stereo settings saved.
 SavedTransparentBackground={} を保存しました (透明背景)
 ;Saved {} (transparent background)
+SavesTheLightingWithTheseColors=これらの色を含むライティングをライトファイル (.m3l、MB3D でも使用可) として保存します。「ファイルから色」でそこから色を読み戻せます。
+;Saves the lighting with these colors as a light file (.m3l, also for MB3D); "Colors from file" takes the colors back from it.
 Saving=保存:
 ;Saving:
 SavingSucceeded=保存に成功しました
@@ -3117,6 +3469,8 @@ ScaleTheValuesByTheSelected=選択した割合で値をスケールします。
 ;Scale the values by the selected percentage.
 ScaleValueOfTheBeginningFormula=先頭の数式のスケール値です。DE の精度に影響します
 ;Scale value of the beginning formula, affects the DE accuracy
+ScalesOneCoordinateEachIteration1=各反復で一つの座標を拡大縮小します。-1 で鏡像、0 で平らになります
+;scales one coordinate each iteration; -1 mirrors it, 0 flattens it
 ScalesTheMaximumLengthOfThe=計算するアンビエントレイの最大長を拡縮します。\n1 より大きい値は影に深みを与え、\n1 より小さい値はより局所的な影になります。
 ;Scales the maximum length of the ambient rays to be calculated.\nUse a value bigger than 1 to give more depth to the shadows,\nvalues below 1 gives more local shadows.
 ScanPreview=スキャンプレビュー
@@ -3135,6 +3489,8 @@ SecantSearchForTheSurface=セカント法で表面を探索
 ;Secant search for the surface
 SecantSearchmode=セカント探索モード:
 ;Secant searchmode:
+Second=第 2
+;second
 SecondFocusPointIfDifferentFrom=第2の焦点です。第1の焦点と異なる値にすると\n焦点が一点ではなく線になります。\n(物理的にはあまり現実的ではありませんが、あると便利です)\s
 ;Second focus point, if different from the first one\nyou get a focus line instead of a focus point.\n(physically not very realistic, but good to have)\s
 SeeAlsoTheMapColoringOptions=メインウィンドウの「カラーリング」タブにあるマップ着色オプションも参照してください。
@@ -3177,6 +3533,8 @@ SessionsAndCrashes=セッションとクラッシュ
 ;Sessions and crashes
 Set=設定
 ;Set
+SetItUpNowTheFormulas=今すぐ設定しますか? 数式はスロットに残ったままです: 第 1 部は {}、第 2 部は {} を使い、min (両方のオブジェクト) で結合します。
+;Set it up now? The formulas stay in their slots: the first part takes {}, the second part {}, joined with min (both objects).
 SetLightfuncToCosine=ライト関数をコサインに
 ;Set lightfunc to cosine
 SetTheMapsOrientationRelativeTo=マップの向きをオブジェクト基準にします。\nアニメーションでライトをシーンに固定するために使います。
@@ -3185,6 +3543,8 @@ SetTheVisualThemeOfThe=アプリケーションの表示テーマを設定しま
 ;Set the visual theme of the application
 SetTo0=0に設定
 ;set to 0
+SetUpDECombination=DE 組み合わせを設定
+;Set up DE combination
 SetsAutomaticallyTheCorrespondendingLightFunctio=シャドウを計算するときに、対応するライト関数を\n自動的にコサインに設定します。\nコサインと二乗コサイン関数はシャドウとよく合います。
 ;Sets automatically the correspondending light function to cosine,\nwhen the shadow is calculated.\nThe cosine and the quadratic cosine function works well with the shadow.
 SettingTheVisualTheme=ビジュアルテーマの設定
@@ -3193,12 +3553,18 @@ ShadersCompiling=シェーダーをコンパイル中
 ;shaders compiling
 ShadowsAndAO=シャドウと AO
 ;shadows and AO
+Share=共有
+;Share
 ShareRenderingBetweenYourComputersThrough=共有フォルダーを通じて複数のコンピューターでレンダリングを分担します
 ;Share rendering between your computers through a shared folder
+ShareThePictureItsParametersAs=共有: 画像、そのパラメータのテキストファイル、投稿テキストを、グループ向けにまとめて用意します
+;Share: the picture, its parameters as a text file and the text of a post, ready for a group
 ShareThisComputerRenderTheJobs=このコンピュータを共有: フォルダのジョブをレンダリングし、自分のジョブをスウォームに渡す
 ;Share this computer: render the jobs of the folder, and give mine to the swarm
 SharedFolder=共有フォルダ:
 ;Shared folder:
+SharedInThePostTextIs=フォルダー「{}」に保存しました。投稿テキストはクリップボードにあります。
+;Saved in the folder "{}"; the post text is on the clipboard.
 SharingButNoOtherComputerIs=共有中ですが、スウォームに他のコンピュータがまだいません: レンダリングはこのコンピュータだけで行われます
 ;Sharing, but no other computer is in the swarm yet: renders run on this computer alone
 SharingStopped=共有を停止しました: {}
@@ -3265,6 +3631,10 @@ Sliding=スライド
 ;Sliding
 SlidingWalkingStep=スライド+移動の歩幅:
 ;Sliding+Walking step:
+Slot=スロット {}
+;slot {}
+SlotsTo=スロット {}～{}
+;slots {} to {}
 SmoothDEcomb=Smooth DEcomb:
 ;Smooth DEcomb:
 SmoothImageOnLoad=読み込み時に画像を滑らかに
@@ -3279,6 +3649,10 @@ SmoothSolidWithEdges=スムーズソリッド+エッジ
 ;Smooth Solid with Edges
 SoftClipping=ソフトクリッピング:
 ;Soft clipping:
+SoftDepthKeepsTheGlowSee=ソフト深度では発光は透けたまま、どの面が手前かが分かります
+;Soft depth keeps the glow see-through but shows which surface is in front
+SoftDepthRecommended=ソフト深度 (推奨)
+;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=ハードシャドウを柔らかくします。値は光源のサイズに対する相対値で、大きいほど影が柔らかくなります。
 ;Softens the hard shadows. The value is relative to the size of the lightsource, a bigger value leads to a softer shadow.
 SofterHS=より柔らかいH.S.
@@ -3317,6 +3691,8 @@ StartBatchRendering=バッチレンダリング開始
 ;Start batch rendering
 StartFrom=開始位置
 ;Start from
+StartFromAnExampleOpenOne=サンプルから始める: 開いて、値を少しずつ変えてください。
+;Start from an example: open one and change the values a little at a time.
 StartIndex=開始インデックス:
 ;Start index:
 StartRendering=レンダリング開始
@@ -3329,6 +3705,8 @@ StartRenderingAnimationImages=アニメーション画像のレンダリング�
 ;Start rendering animation images
 StartRenderingSlices=スライスのレンダリング開始
 ;Start rendering slices
+StartWithoutThem=引き継がずに開始
+;Start without them
 StartsRenderingAllSelectedM3PFiles=選択したすべての M3P ファイルのレンダリングを開始します。
 ;Starts rendering all selected M3P files
 Statistics=統計
@@ -3339,18 +3717,28 @@ StepRelax=ステップ緩和:
 ;Step relax:
 StepcountForBinarySearch=二分探索の\nステップ数:
 ;Stepcount for \nbinary search:
+StepsAndNoise=ステップとノイズ
+;Steps and noise
+StepsAndNoise2=ステップとノイズ...
+;Steps and noise...
 StepwidthLimiter=ステップ幅制限:
 ;Stepwidth limiter:
 Stereo=ステレオ
 ;Stereo
 StereoComposingPreview=ステレオ: プレビューを合成中
 ;stereo: composing preview
+StereoCurrentSettings=ステレオ (現在の設定)
+;Stereo (current settings)
 StereoPairsCannotBeRenderedWith=ステレオペアはタイルでレンダリングできません。先にタイリングをオフにしてください。
 ;Stereo pairs cannot be rendered with tiles. Turn tiling off first.
+StereoPointsInS=ステレオ {}: {} 点 ({} 秒)
+;Stereo {}: {} points in {} s
 StereoRenderingLeftEye=ステレオ: 左目をレンダリング中
 ;stereo: rendering left eye
 StereoRenderingRightEye=ステレオ: 右目をレンダリング中
 ;stereo: rendering right eye
+StereoSettingsMustBePositiveNumbers=ステレオ設定を保存するには、画像の幅、画面までの距離、最小距離が正の数でなければなりません。
+;Image Width, Screen Distance, and Minimal Distance must be positive numbers before the stereo settings can be saved.
 StickThisWindowToTheLeft=このウィンドウを左側に固定
 ;Stick this window to the left side
 StickThisWindowToTheRight=このウィンドウを右側に固定
@@ -3367,6 +3755,8 @@ StopRenderingTheAnimation=アニメーションのレンダリングを停止し
 ;Stop rendering the animation.
 StopTheCurrentCalculation=現在の計算を停止します。
 ;Stop the current calculation.
+Stopped=停止しました。
+;Stopped.
 Stopping=停止しています...
 ;Stopping...
 StoppingThisComputerFinishesThePart=停止中: このコンピュータはレンダリング中の部分を仕上げます
@@ -3387,6 +3777,8 @@ StrengthOfDynamicFog=動的フォグの強さです。
 ;Strength of dynamic fog.
 StrengthSizeFractalUnitsAndFineness=起伏の強さ、大きさ (フラクタル単位)、細かさ (0.2 滑らか から 0.8 ざらざら)
 ;Strength, size (fractal units) and fineness (0.2 smooth to 0.8 grainy) of the relief
+StretchesTheSpaceEachIterationAround=各反復で空間を引き伸ばします。2 か 3 前後で古典的な形、マイナスで鏡像、1 から 1.5 の間で溶けた形になります
+;stretches the space each iteration; around 2 or 3 gives the classic shape, a minus sign mirrors it, values between 1 and 1.5 melt it
 StretchesUpperAndLowerPartsMaybe=上部と下部を引き伸ばします。全天球オプションで通常の画像を使う場合に便利なことがあります。
 ;Stretches upper and lower parts, maybe useful for a common image in full sphere option.
 SubframeCountMultiplicator=サブフレーム数の\n倍率:
@@ -3397,6 +3789,8 @@ SubframesToRender=レンダリングするサブフレーム数
 ;Subframes to render
 SubframesToRenderBetween=間にレンダリングする\nサブフレーム数:
 ;Subframes to  \nrender between:
+SubsurfaceLightLower=表面下散乱の光
+;subsurface light
 SubtractAnAmountOfDEstopFrom=次のレイステップから DEstop の一部を差し引きます。DEstop の値が大きい場合に推奨します。
 ;Subtract an amount of DEstop from next raystep, recommended on high DEstop values.
 SupportNetworkRendering=ネットワークレンダリングに対応
@@ -3431,12 +3825,22 @@ SwitchBackToTheDefaultTheme=既定のテーマに戻します
 ;Switch back to the default theme
 TakeTheEntryOutOfThe=項目を履歴から取り除きます (計算した画像のパラメータとサムネイルは削除されます。その他のファイルはそのまま残ります)
 ;Take the entry out of the history (a calculated picture's parameters and thumbnail are deleted; other files stay where they are)
+TakesOnlyTheColorsFromThe=クリップボードのパラメータ (投稿からコピーしたものなど) から色だけを取り込みます。
+;Takes only the colors from the parameters on the clipboard (copied from a post, for example).
+TakesOnlyTheColorsTheSurface=パラメータファイル (.m3p、.m3i、テキスト) またはライトファイル (.m3l) から色 (表面のパレット、その透明度、内側の色) だけを取り込みます。ライト、フラクタル、視点はそのままです。
+;Takes only the colors (the surface palette, its transparency and the inside colors) from a parameter file (.m3p, .m3i, text) or a light file (.m3l): the lights, the fractal and the view stay as they are.
 TargetMapSlot=対象マップスロット
 ;Target Map Slot
 TargetMapSlotUseThisNumber=対象のマップスロットです。マップをアニメーションさせるには、この番号をフラクタル内でマップとして (例: ハイトマップとして) 使います。
 ;Target Map Slot. Use this number as map in your fractal, e. g. as heightmap, in order to have an animated map
 Template=テンプレート:
 ;Template:
+TextureExport=テクスチャ書き出し...
+;Texture export...
+TextureExport2=テクスチャ書き出し
+;Texture export
+ThatIsThisCopysOwnFolder=それはこのコピーのフォルダーです。以前使っていたコピーのフォルダーを選んでください。
+;That is the folder of this copy. Choose the folder of the copy you used before.
 TheAmazingBoxAkaMandboxFormula='Amazing Box'、別名 Mandbox 数式。fractalforums.com の TGlad が考案しました。\n\n1回の反復の数式は次のとおりです:\n\nx = abs(x+Fold) - abs(x-Fold) - x\ny = abs(y+Fold) - abs(y-Fold) - y\nz = abs(z+Fold) - abs(z-Fold) - z\nrr = x*x + y*y + z*z\nif rr < sqr(Min_R) then m = Scale/sqr(Min_R) else\nif rr < 1 then m = Scale/rr else m = Scale\nx = x * m + Cx\ny = y * m + Cy\nz = z * m + Cz
 ;The 'Amazing Box' aka Mandbox formula, invented by TGlad at fractalforums.com.\n\nThe formula for one iteration looks like this:\n\nx = abs(x+Fold) - abs(x-Fold) - x\ny = abs(y+Fold) - abs(y-Fold) - y\nz = abs(z+Fold) - abs(z-Fold) - z\nrr = x*x + y*y + z*z\nif rr < sqr(Min_R) then m = Scale/sqr(Min_R) else\nif rr < 1 then m = Scale/rr else m = Scale\nx = x * m + Cx\ny = y * m + Cy\nz = z * m + Cz
 TheAmountOfAddedDiffuseAnd=加算した拡散色と鏡面色の合計が 1 を超えています。\nよりリアルな色にするために縮小しますか?
@@ -3455,10 +3859,14 @@ TheBTracer2CacheFormatIsNot2=BTracer2 キャッシュ形式はサポートされ
 ;The BTracer2 cache format is not supported, the mesh was not saved.
 TheBackgroundImageCouldNotBe=背景画像を読み込めませんでした。
 ;The background image could not be loaded.
+TheBackgroundPictureWasCopiedInto=背景画像 {} をマップフォルダーにコピーしました: {}
+;The background picture {} was copied into the maps folder: {}
 TheBailoutValueForEscapetimeFormulas=エスケープタイム数式のバイルアウト値です。\n反復中に 3D 値がこの値を超えると、\n現在の点はオブジェクトに属しません。
 ;The bailout value for escapetime formulas.\nIf the 3d value exceeds this value while iterating,\nthe current point does not belong to the object.
 TheBlurRadiusWillBeLimited=ぼかし半径はこの値で制限されます。\n画像の一部で半径が非常に大きくなる場合にレンダリングを高速化できます。
 ;The blur radius will be limited at this value.\nCan speedup rendering when the radius becomes very huge in some image parts.
+TheBoxFoldSLimitWhat=箱折りの限界: その外側は折り返されます。1 が古典的な箱で、小さいほど強く折れます
+;the box fold's limit: what lies beyond is mirrored back; 1 is the classic box, smaller folds more
 TheCalculationFailed=計算に失敗しました: {}
 ;The calculation failed: {}
 TheCalculationFailedLower=計算に失敗しました
@@ -3469,12 +3877,18 @@ TheCameraFliesOnIntoThe=カメラはフラクタルの奥へ飛び続け、ズ�
 ;The camera flies on into the fractal, the zoom following the distance to it, and steers through its gaps; a keyframe every half second (Catmull-Rom). It ends early at a dead end, at the limit of double precision or when it leaves the fractal
 TheCameraLeftTheFractal=カメラがフラクタルを離れました
 ;the camera left the fractal
+TheCentreAsAPartOf=画像の幅と高さに対する割合で表した中心。0.5 が中央
+;The centre as a part of the picture's width and height; 0.5 is the middle
 TheChosenValueOverAllFrames=アニメーション全フレームでの選んだ値: キーフレームの四角を上下にドラッグするか、クリックして値を入力します
 ;The chosen value over all frames of the animation: drag a keyframe's square up or down, or click it and type its value
+TheColourAsHexadecimalRGBAs=色を 16 進数の RGB で #RRGGBB の形式で指定します (# は省略可、#RGB も使えます)
+;The color as hexadecimal RGB, as #RRGGBB (the # is optional; #RGB works too)
 TheColourOfDeepWaterThe=深い水の色: 水自身の光であり、水中のものが深さとともに近づく色 (クリックで変更)
 ;The colour of deep water: the water's own light, and the colour what lies under it turns to with depth (click to change)
 TheCommandLineProgramMb3dWas=コマンドラインプログラム mb3d がこのプログラムと同じ場所に見つかりません。プログラムを再インストールしてください。
 ;The command line program mb3d was not found next to this program: install the program again.
+TheDIFSFormulasHereOnlyTransform=ここの dIFS 数式 ({}) は空間を変換するだけです (移動、回転、折りたたみ、繰り返し)。dIFS チェーンには、その後ろに形を描く dIFS 形状数式 (boxIFS、cylinderIFS、HeightMapIFS など) も必要です。
+;The dIFS formulas here ({}) only transform space: they move, turn, fold or repeat it. A dIFS chain also needs a dIFS shape formula after them that draws something, such as boxIFS, cylinderIFS or HeightMapIFS.
 TheDefaultNumberingIncludes2Numbers=既定の番号付けはXとYに分かれた2つの数字です。\nこのオプションを選ぶと番号は1つだけになり、\n各列で増えていき次の行へ続きます。
 ;The default numbering includes 2 numbers, seperated in X and Y.\nIf you choose this option, the numbering is only one number,\nincreasing in each column and follows on the next row.
 TheDefaultOutputIsWhiteFor=既定の出力はオブジェクトが白、外側の領域が黒です。\n色を反転するにはこのオプションを選んでください。
@@ -3493,6 +3907,8 @@ TheEntriesUnderTheirDaysA=項目を日ごとに表示します。日を開く (�
 ;The entries under their days; a day's entries and pictures show when it is opened (a click on it)
 TheEntryCouldNotBeRemoved=項目を削除できませんでした。
 ;The entry could not be removed.
+TheExponentOfTheBulb8=バルブの指数。8 で古典的な Mandelbulb、2 は滑らか、大きいほど折り目が増えます
+;the exponent of the bulb; 8 gives the classic Mandelbulb, 2 is smooth, higher values give more folds
 TheFileIsNotThereAny=ファイルはもうありません。
 ;The file is not there any more.
 TheFileM3fAlreadyExistsDo=ファイル <{}.m3f> は既に存在します。上書きしますか?
@@ -3503,10 +3919,20 @@ TheFirstFocusPointTheValue=(第1の) 焦点です。\n値はビューアの Zsta
 ;The (first) focus point.\nThe value is relative to the viewers Zstart value,\nnormalized to the imagewidth.
 TheFlyThroughCannotStartHere=ここではフライスルーを開始できません: {}
 ;The fly-through cannot start here: {}
+TheFoldSOffsetOnOne=一つの軸での折りのずれ。1 が素の形で、他の値はコピーをずらします
+;the fold's offset on one axis; 1 is the plain shape, other values shift the copies
 TheFolderDoesNotExistOr=フォルダが存在しません (またはアクセスできません)
 ;the folder does not exist (or is not reachable)
+TheFolderOfYourEarlierCopy=以前の mb3d-rs のコピーのフォルダー
+;The folder of your earlier copy of mb3d-rs
+TheFormulaAloneAtItsDefault=数式単体、既定値のまま
+;The formula alone, at its default values
+TheFormulaBookEveryFormulaIn=数式ブック: すべての数式を言葉で、画像と値の説明とサンプルファイル付きで
+;The formula book: every formula in words, with a picture, its values explained and example files
 TheFormulaNameShouldStartWith=ASM ベースの数式と区別するため、数式名は「JIT」で始めてください
 ;The formula name should start with "JIT" in order to distinguish those formulas from the ASM-based formulas
+TheFourthCoordinateThisStartsIt=第 4 座標: これで 0 から離れた位置から始めます。4D 回転がそれを回します
+;the fourth coordinate: this starts it away from 0; the 4D rotation turns it
 TheFractalIsInNoneOf=フラクタルがどのビューにも写っていません。
 ;The fractal is in none of the views.
 TheFractalOfTheMainWindow=メインウィンドウのフラクタルをガウシアンスプラットにして、Blender（5.3 以降）やほかのスプラットビューアであらゆる方向から見られるようにします。いくつもの方向から計算し、各ピクセルがその色のスプラットになります。
@@ -3527,6 +3953,8 @@ TheImageSizeChangedCalculateThe=画像サイズが変わりました: 画像を�
 ;the image size changed: calculate the image again
 TheItsTrapModeDependsOn=its.trap モードは「カラーリング」タブで計算に選んだオプションに依存します。
 ;The its.trap mode depends on the calculated option in the "Coloring" tab.
+TheJuliaConstantOfThisFormula=この数式だけのジュリア定数。シーンのジュリアモードは数式ウィンドウにあります
+;the Julia constant of this formula alone; the scene's Julia mode is in the Formulas window
 TheLastKeyframe=最後のキーフレーム
 ;The last keyframe
 TheLastSessionCrashed=前回のセッションはクラッシュしました: {}。詳細はログウィンドウ (タイトルバーのアイコン) にあります。
@@ -3535,6 +3963,8 @@ TheLastSessionDidNotEnd=前回のセッションは正常に終了しません�
 ;The last session did not end properly (it froze, was killed or crashed): {}. What it did last is in the log (the Log window, the icon in the title bar).
 TheMainEditorIsStillRendering=メインエディターはまだレンダリング中です。先に停止するか、完了するまでお待ちください。
 ;The main editor is still rendering. Please stop it first or wait until it is done.
+TheMainPassCanMarchWith=メインパスはとても細かいレイステップで進み、影、遮蔽、反射は通常のステップのままにできます。細かいステップは目に見える所だけに時間がかかります。パラメータと一緒に保存されます。
+;The main pass can march with a very fine ray step while the shadows, the occlusion and the reflections keep a normal one: the fine step then costs time only where it shows. Kept with the parameters.
 TheMainWindowSView=メインウィンドウの視点
 ;The main window's view
 TheMapOptionsCalculatesXY=マップオプションは球面マップ用に特定のベクトルから\nx,y 座標を計算します。これにより、通常はスムーズ反復回数に\n基づく 1 番目の色選択も変わります。\nこのオプションの変更結果を確認するには、画像を\n再計算する必要があります。
@@ -3551,12 +3981,24 @@ TheNewestJobSoFarRendered=現時点で最新のジョブ: レンダリング済�
 ;The newest job so far: rendered parts, parts under way (with their progress), missing parts
 TheParametersDoNotMatchThe=パラメータが未完了の計算と一致しなくなりました。「3D計算」を押して計算してください。
 ;The parameters do not match the unfinished calculation any more: press "Calculate 3D" to calculate them.
+ThePartOfAStepOverWhich=0 から 1: 隣り合う複製が混ざり合う一段の割合。0 では境目がくっきり残ります
+;0 to 1: the part of a step over which neighbouring copies crossfade; 0 leaves hard edges
+ThePartOfTheDECombination=DE 組み合わせの{}部で dIFS 数式 ({}) とほかの数式 ({}) が混ざっています。各部は 1 種類しか計算できません。dIFS 数式を一方の部に、ほかの数式をもう一方の部に入れてください (第 2 部の開始位置は数式ウィンドウの「DEcombinate」タブで設定します)。
+;The {} part of the DE combination mixes dIFS formulas ({}) with others ({}). Each part calculates one kind only: put the dIFS formulas in one part and the others in the other part (the "DEcombinate" tab of the Formula window sets where the second part starts).
 ThePictureDoesNotMatchIts=画像が計算内容と一致しません。もう一度計算してください。
 ;The picture does not match its calculation: calculate it again.
+ThePictureRepeatedInItself=エッシャーの「版画画廊」のように、画像をその内側に繰り返します。画像全体への最後の処理で、パラメータと共に保存されます
+;The picture repeated in itself, as in Escher's Print Gallery: a last pass over the whole picture, saved with the parameters
 ThePictureSFinishingAfterAll=他のすべてのパスの後に行う画像の仕上げ: 露出、明るい光の周りのグロー、フィルミックトーンマッピング、カラーグレーディング、周辺減光、色収差
 ;The picture's finishing after all other passes: exposure, glow around bright light, filmic tone mapping, colour grading, a vignette and colour fringes
 ThePlaneSColourClickTo=平面の色 (クリックで変更)
 ;The plane's colour (click to change)
+ThePreviewIsTheCalculatedPicture=プレビューは計算した画像を縮小したものです。「今すぐ描画」で効果を元の大きさで描きます。効果はパラメータと共に保存され、アニメーションのフレームにも使われます。
+;The preview is the calculated picture at a reduced size. Paint now paints the effect at full size; it is saved with the parameters and used for animation frames.
+TheRadiiAsPartsOfThe=画像の短い辺に対する割合で表した半径。二つの半径の間の環が残される部分
+;The radii as parts of the picture's shorter side: the ring between them is the part of the picture kept
+TheRadiusOfTheSphericalFold=球折りの内側の球の半径。その内側は膨らまされます。0.5 が古典的な値で、0 で無効になります
+;the radius of the spherical fold's inner sphere; what lies inside is blown up; 0.5 is the classic value, 0 switches it off
 TheRotationIsPerformedAroundThe=回転は中心点 (X 中心、Y 中心、Z 中心) の周りで行われます
 ;The rotation is performed around the Midpoint (Xmid, Ymid, Zmid)
 TheRotationsArePerformedInA=回転は順に行われます。最初が XW、最後が ZW 平面です。
@@ -3567,10 +4009,14 @@ TheSelectionMustBeBiggerThan=選択範囲は幅と高さが 2 ピクセルより
 ;The selection must be bigger than 2 pixels in width and height.
 TheSelectionMustBeBiggerThanLower=選択範囲は幅と高さが 2 ピクセルより大きくなければなりません
 ;the selection must be bigger than 2 pixels in width and height
+TheSettingsBackToTheirStart=設定を初期値に戻します
+;The settings back to their starting values
 TheSharedFolderOfTheSwarm=スウォームの共有フォルダ
 ;The shared folder of the swarm
 TheSineBulbWhereArbitraryPower=任意のべき乗値を使えるサインバルブ。整数べき乗より計算が遅くなります。\n\nr  = sqrt(x*x + y*y + z*z)\nth = ArcTan2(y, x) * Float_power\nph = ArcSin(z/r) * Float_power\nr  = Power(r, Float_power)\nx  = r * cos(ph) * cos(th) + Cx\ny  = r * cos(ph) * sin(th) + Cy\nz  = Z_multiplier * r * sin(ph) + Cz
 ;The sine bulb where arbitrary power values can be used, the calculation is slower than of integer powers.\n\nr  = sqrt(x*x + y*y + z*z)\nth = ArcTan2(y, x) * Float_power\nph = ArcSin(z/r) * Float_power\nr  = Power(r, Float_power)\nx  = r * cos(ph) * cos(th) + Cx\ny  = r * cos(ph) * sin(th) + Cy\nz  = Z_multiplier * r * sin(ph) + Cz
+TheSizeOfTheBaseShape=基本形の大きさ、シーン単位
+;the size of the base shape, in scene units
 TheSizeOfTheCloudsFeatures=雲の形の大きさ (フラクタル単位) と色 (クリック)
 ;The size of the clouds' features in fractal units, and their colour (click)
 TheSizeOfTheTiles=タイルのサイズ
@@ -3591,10 +4037,16 @@ TheViewIsFilledWithThe=画面がフラクタルで埋まりました
 ;the view is filled with the fractal
 TheViewShowsOnlySky=画面には空しかありません
 ;the view shows only sky
+TheWallThicknessOfAHollow=中空の形の壁の厚さ
+;the wall thickness of a hollow shape
 Themes=テーマ
 ;Themes
 ThereIsAFileAlready=ファイル {} は既に存在します。
 ;There is a file {} already.
+TheseCouldNotBeMovedAnd=次のものは移動できず、古いフォルダー「{}」に残っています：{}
+;These could not be moved and are still in the old folder "{}": {}
+TheseParametersUseTheFormulaWhich=このパラメータは数式「{}」を使っていますが、ここにはインストールされていません。\n\n数式は .m3f で終わるファイルです。{}.m3f を入手し (パラメータと一緒に、グループのファイルや数式パックで共有されていることがよくあります)、数式フォルダーのいずれかに入れてください:\n{}\n\nその後、パラメータをもう一度開くか貼り付けてください。
+;These parameters use the formula "{}", which is not installed here.\n\nFormulas are files ending in .m3f. Get {}.m3f (it is often shared together with the parameters, in a group's files or in a formula pack) and put it into one of the formula folders:\n{}\n\nThen open or paste the parameters again.
 ThingsToAskTheAssistant=アシスタントへの頼み方の例
 ;Things to ask the assistant
 ThisComputer=このコンピュータ:
@@ -3605,12 +4057,18 @@ ThisFileAlreadyExistsDoYou=このファイルは既に存在します。上書�
 ;This file already exists. Do you really want to overwrite it?
 ThisIsAAbsoluteOffsetIn=回転後のバルブのx方向の絶対オフセットです。
 ;This is a absolute offset in x direction of the rotated bulb.
+ThisIsANewCopyOf=これは mb3d-rs の新しいコピーです。その隣に、以前使っていたコピーがフォルダー「{}」にあります。\n\nmb3d-rs のコピーはそれぞれ、あなたのものを自分のフォルダーに保存します：設定、画像の履歴、保存したパラメーター、追加したマップ、大判レンダリングやメッシュ。そのため、ここでは見当たらないように見えます。\n\n引き継ぐ：設定はコピーされ、あなたが作ったものはすべてこのコピーに移動します。古いコピーはファイルなしで引き続き起動できます。そのフォルダーは後で削除できます。\n別のフォルダー…：以前のコピーのフォルダーを自分で選びます。\n引き継がずに開始：このコピーはそれらなしで開始し、今後この質問は表示されません。
+;This is a new copy of mb3d-rs. Next to it is the copy you used before, in the folder "{}".\n\nEvery copy of mb3d-rs keeps your things in its own folder: your settings, the History of your pictures, the parameters you saved, the maps you added, your Big renders and meshes. That is why they seem to be missing here.\n\nBring them over: your settings are copied, and everything you made moves into this copy. The old copy still starts, without your files; you can delete its folder later.\nAnother folder…: choose the folder of your earlier copy yourself.\nStart without them: this copy starts without them, and you will not be asked again.
+ThisIsMyFirst=初めて使う
+;This is my first
 ThisRenderIsRunningRightNow=このレンダリングは現在実行中です。
 ;This render is running right now.
 ThisRenderKeepsNoImage=このレンダリングは画像を保持しません。
 ;This render keeps no image.
 ThisRenderKeptNoParameters=このレンダリングにはパラメータが保存されていません。
 ;This render kept no parameters.
+ThisSceneMixesTwoKindsOf=このシーンでは 1 つの数式チェーンに 2 種類の数式が混ざっています:\n- dIFS 数式 ({}) は距離から直接形を作ります。\n- ほかの数式 ({}) は段階的に反復するフラクタル (エスケープタイム) です。\n1 つのチェーンで両方を同時に計算することはできません。\n\n両方を表示するには DE 組み合わせで結合します。第 1 部で一方の種類を、第 2 部でもう一方を計算し、2 つのオブジェクトを結合します (min: 両方のオブジェクト、max: 重なる部分のみ、smooth: 柔らかい継ぎ目)。数式ウィンドウ上部の「DEcombinate」タブです。
+;This scene mixes two kinds of formulas in one formula chain:\n- dIFS formulas ({}) build a shape straight from distances,\n- the others ({}) are fractals iterated step by step (escape time).\nOne chain cannot calculate both kinds at once.\n\nTo show both, join them with a DE combination: the first part calculates one kind, the second part the other, and the two objects are joined (min: both objects, max: only where they overlap, smooth: with a soft seam). It is the "DEcombinate" tab at the top of the Formula window.
 ThisSessionLive=このセッション (ライブ)
 ;This session (live)
 ThreadPriority=スレッド\n優先度
@@ -3621,6 +4079,8 @@ ThreadsForJobs0AllCores=ジョブ用スレッド数(0 = 全コア):
 ;Threads for jobs (0 = all cores):
 ThresholdTo0=しきい値を0まで:
 ;Threshold to 0:
+TickRepeatThePictureIn=「画像を画像の中に繰り返す」にチェックを入れると、計算した画像に効果が表示されます。
+;Tick "Repeat the picture in itself" to see the effect on the calculated picture.
 TilNextUpdate=..次の更新まで
 ;..til next update
 TileCountHorizontal=タイル数、横:
@@ -3639,6 +4099,8 @@ TileXYLower=タイル X={} Y={}
 ;tile X={} Y={}
 TileXYSaved=タイル X={} Y={} を保存しました。
 ;Tile X={} Y={} saved.
+TileableMirroredToTwiceTheSize=タイル可能: 2 倍の大きさに鏡像展開し、どの辺もつなぎ目なし
+;Tileable: mirrored to twice the size, seamless at every edge
 Tiles=タイル
 ;tiles
 Tiles2=タイル
@@ -3653,6 +4115,8 @@ Tiling=タイル分割:
 ;Tiling:
 TimeNeeded=所要時間:
 ;Time needed:
+Title=タイトル:
+;Title:
 ToCalculateABetterHardShadow=より良いハードシャドウを計算します。HS を 1 つだけ選択している場合のみ!
 ;To calculate a better hard shadow, only if 1 HS selected!
 ToClipboard=クリップボードへ
@@ -3689,12 +4153,16 @@ TracingObject=オブジェクトをトレースしています...
 ;Tracing object...
 TrackRenderingStatusAcrossTheFile=レンダリング状況をファイルシステム上で管理し、複数のインスタンスが互いの作業を上書きせずに同じファイル列をレンダリングできるようにします
 ;Track rendering status across the file system so that multiple instances can render the same sequence of files without overwriting the work of the other nodes
+TransformationsOnlyInCombination=変換（組み合わせ専用）
+;Transformations (only in combination)
 Transparency=透明度
 ;Transparency
 TransparencyIntensity=透明の強さ
 ;Transparency intensity
 TransparencySpecular=透明 + 鏡面
 ;Transparency + Specular
+Transparent=透明
+;Transparent
 TransparentBackground=透明な背景
 ;Transparent background
 TrigonometricFunctions={ 三角関数 }
@@ -3705,8 +4173,14 @@ TurnOnOffTheJuliaMode=Juliaモードをオン/オフします。
 ;Turn on/off the julia mode
 Turned=回転:
 ;Turned:
+TurnsOfTheSpiralPerStep=縮小一段あたりの螺旋の回転数。0 は同心円の複製、1 はエッシャーの螺旋、2 はより急な螺旋、負の値は逆向き
+;Turns of the spiral per shrink step: 0 concentric copies, 1 Escher's spiral, 2 a steeper one, negative the other way round
 Turntable=ターンテーブル
 ;Turntable
+TweakOfParametersBy={} のパラメータをアレンジ
+;Tweak of parameters by {}
+TwistTurns=ねじれ (回転数):
+;Twist (turns):
 Type=型:
 ;Type:
 Type2=種類
@@ -3729,6 +4203,8 @@ UncheckToNotOverwriteImagesThat=すでに計算済みの画像を上書きしな
 ;Uncheck to not overwrite images that has already been calculated.\nThe filename must be equal (same output format, index and 'left' or 'right'\nsuffix in stereo mode).
 UnderWay=, {} を実行中
 ;, {} under way
+Undo=元に戻す:
+;Undo:
 UnfinishedCalculation=未完了の計算
 ;Unfinished calculation
 UnfinishedRender=未完了のレンダリング
@@ -3757,6 +4233,8 @@ UseAmbientShadowsFromOriginalM3I=元のM3Iファイルの環境光シャドウ�
 ;Use ambient shadows from original M3I file
 UseDefaultOrientation=既定の向きを使う
 ;Use default orientation
+UseInTheFormulasWindow=数式ウィンドウで使う
+;Use in the Formulas window
 UseItInAnimationsToFix=アニメーションでライトをシーンに固定するために使います。
 ;Use it in animations to fix the lights to the scenery.
 UseOnlyAsSecondOptionIf=法線 (ライティング用の表面の向き) がおかしく見える場合のみ、第二の選択肢として使用してください。
@@ -3785,6 +4263,8 @@ Value=値:
 ;Value:
 ValueNotGuilty=無効な値です
 ;Value not guilty
+Values=値:
+;Values:
 ValuesHaveAFractionFieldThat=// 値は仮数部が 0 ではありません。
 ;// values have a fraction field that is not 0.
 VaryDEstopOnFOV=FOV で DEstop を変化:
@@ -3845,6 +4325,10 @@ WarningMustRecalculateTheWholeImage=警告: 取り消すには画像全体を再
 ;Warning: Must recalculate the whole image to undo it!
 WarningsAndErrors=警告とエラー
 ;Warnings and errors
+WasCopiedIntoTheMapsFolder={} をマップ {} としてマップフォルダーにコピーしました: {}
+;{} was copied into the maps folder as map {}: {}
+WatchThe4DRotationFormulasWindow=4D 回転（数式ウィンドウ）に注意: 形が完全に変わります。
+;Watch the 4D rotation (Formulas window): it changes the shape completely.
 Water=水:
 ;Water:
 WavefrontOBJObj=Wavefront OBJ (*.obj)
@@ -3877,6 +4361,10 @@ White=白
 ;white
 WhiteOutside=外側を白に
 ;White outside
+WhoseParametersYouStartedFromGroups=元にしたパラメータの作者: グループでは作者のクレジットが求められます (例: Tweak of "Pipe Organ" by Marije)
+;Whose parameters you started from: groups ask to credit the artist (for example: Tweak of "Pipe Organ" by Marije)
+WhyTheCalculationCannotStart=計算を開始できない理由
+;Why the calculation cannot start
 Width=幅:
 ;Width:
 Windows=ウィンドウ
@@ -3895,10 +4383,14 @@ Wrap1=wrap1
 ;wrap1
 Wrap2=wrap2
 ;wrap2
+WriteTheMaps=マップを書き出す
+;Write the maps
 WritesTheEnglishTextsAsA=英語のテキストをこの名前の新しい言語ファイルとして書き出します。テキストエディタで翻訳してから「再読み込み」を押してください。
 ;Writes the English texts as a new language file of this name; translate them with a text editor, then press Reload
 WritesThePictureAsItIs=現在の画像 (未完了の行は背景として) を .m3i ファイルに書き出します
 ;Writes the picture as it is now (the rows not done as background) as a .m3i file
+Written0=書き出しました: {0}
+;Written: {0}
 WrittenTranslateTheTextsRightOf=書き出しました: {}\n「=」の右のテキストをテキストエディタで翻訳してから「再読み込み」を押してください。
 ;Written: {}\nTranslate the texts right of the "=" with a text editor, then press Reload.
 XAngle=X角度:
@@ -3947,6 +4439,8 @@ YouWantToDelete=次を削除しますか:\n{}
 ;You want to delete:\n{}
 YourAuthorNameStoredInThe=作者名 (パラメータに保存されます):
 ;Your author name (stored in the parameters):
+YourFilesFromTheEarlierVersion=以前のバージョンのファイル
+;Your files from the earlier version
 YourOwnLanguageItsName=自分の言語(その名前):
 ;Your own language (its name):
 Ypos=Y位置
@@ -3985,6 +4479,8 @@ Zoom=ズーム:
 ;Zoom:
 Zoom2=ズーム
 ;Zoom
+ZoomsThroughOneShrinkStep=縮小一段分ズームします。1 は 0 と同じ見え方。0 から 1 へアニメーションすると無限ズームに
+;Zooms through one shrink step: 1 looks as 0. Animate it from 0 to 1 for an endless zoom
 Zpos=Z位置
 ;Zpos
 Zrot=Z回転

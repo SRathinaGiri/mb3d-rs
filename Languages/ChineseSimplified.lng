@@ -31,6 +31,14 @@ font = ChineseSimplified.ttf
 [Labels]
 A360DegreeAnimationForVR=用于 VR 头显的 360 度动画：每一帧都是宽为高两倍的球面全景；配合“渲染立体动画”，视频中两只眼睛上下排列，ffmpeg 命令会将 MP4 标记给 VR 播放器
 ;A 360 degree animation for VR headsets: every frame a spherical panorama, twice as wide as high; with 'Render stereo animation' the video has the eyes one above the other, and the ffmpeg command marks the MP4 for VR players
+A3DEscapeTimeFormulaWith=采用数值距离估计的 3D 逃逸时间公式：形状可以单独成立，也能与其他公式组合；比解析 DE 慢。
+;A 3D escape-time formula with a numerical distance estimate: the shape works alone and combines with others; slower than analytic DE.
+A3DEscapeTimeFormulaWith2=采用解析距离估计的 3D 逃逸时间公式：快而稳定；适合作为第一个公式。
+;A 3D escape-time formula with an analytic distance estimate: fast and robust; a good first formula.
+A4DFormulaTheFourthCoordinate=4D 公式：第四坐标和公式窗口的 4D 旋转会起作用；数值 DE，所以较慢。
+;A 4D formula: the fourth coordinate and the 4D rotation of the Formulas window apply; numerical DE, so it is slow.
+A4DFormulaWithAnAnalytic=采用解析距离估计的 4D 公式：4D 旋转起作用，而且渲染很快。
+;A 4D formula with an analytic distance estimate: the 4D rotation applies, and it renders fast.
 A4dQuaternionFormulaOneIteration=四维四元数公式，一次迭代：\n\nx' = x*x - y*y - z*z - w*w + Cx\ny' = 2*(y*x + z*w) + Cy\nz' = 2*(z*x + YW_multiplier*y*w) + Cz\nw' = 2*(w*x + y*z) + W_add + Cw
 ;A 4d quaternion formula, one iteration:\n\nx' = x*x - y*y - z*z - w*w + Cx\ny' = 2*(y*x + z*w) + Cy\nz' = 2*(z*x + YW_multiplier*y*w) + Cz\nw' = 2*(w*x + y*z) + W_add + Cw
 ABulbFormulaAsSuggestedBy=Aexion 建议的球茎（bulb）公式：\nhttp://www.fractalforums.com/the-3d-mandelbulb/iterating-c/\n\n新增两个选项，按 Z 与 C 当前向量之间的距离对常量做幂旋转 (Cond Phi=1)，\n以及以下模式选项：\n（模式值的各位）\nBit1：翻转 atan theta 分量\nBit2：翻转 atan phi 分量\nBit3：翻转 theta 和 phi\nBit4：计算角度时翻转 CyCz\nBit5：将 powerC 乘以向量 Z 与 C 的距离
@@ -39,6 +47,12 @@ ACalculationIsRunningStopIt=正在进行计算：请先停止它。
 ;A calculation is running: stop it first.
 ACoarseRayPerBlockOf=每 16 像素、再每 4 像素的块各发一条粗光线，按减去块的扩展量后的距离估计步进，每个像素的步进从它的深度开始。在开阔空间中最多快 60 %；在估计偏差大的地方可能丢失细薄的部分。
 ;A coarse ray per block of 16, then of 4 pixels marches with the block's spread taken off the distance estimate, and every pixel's march starts at its depth. Up to 60 % faster through open space; thin parts can be lost where the estimate is far off.
+AConstantAddedEachIterationIt=每次迭代加上的常数；它移动形状并打破对称
+;a constant added each iteration; it moves the shape and breaks its symmetry
+ADIFSShapeADistanceEstimated=dIFS 形状：距离估计的实体（球、盒、管 ...）。只与其他 dIFS 公式组合；与逃逸时间公式混用会出现错误 'formula option is not valid'。
+;A dIFS shape: a distance-estimated solid (sphere, box, tube ...). Combine it only with other dIFS formulas; mixing it with escape-time formulas gives the error 'formula option is not valid'.
+ADIFSTransformationItBendsRepeats=dIFS 变换：弯曲、重复或切割其后槽位中的 dIFS 形状。
+;A dIFS transformation: it bends, repeats or cuts the dIFS shapes in the slots after it.
 AFasterMethodThanBinsearchBut=比二分搜索更快的方法，但 DE 不佳时可能出错
 ;A faster method than binsearch, but can lead to failures if DE's are bad
 AFewSecondsLeft=剩余几秒
@@ -61,10 +75,22 @@ AMultiplierThatDefinesTheMiximal=一个乘数，相对于若干图像尺寸参�
 ;A multiplier that defines the miximal length of the hard shadow calculation,\nrelative to some image size parameters (default = 1).\nIncrease the value if shadows of far objects are missing.
 AOCalcTime=AO 计算时间：
 ;AO calc time:
+APlanarOpticWithAField=视场 1 度的平面光学：近乎正交，高度图中没有透视。之后请重新计算。
+;A planar optic with a field of view of 1 degree: nearly orthographic, no perspective in the height map. Calculate again afterwards.
+ARotationAppliedEachIterationIn=每次迭代施加的旋转，单位为度
+;a rotation applied each iteration, in degrees
 ASineIntegerPowerBulbWith=带有前置折叠的正弦整数幂球茎，与神奇盒子中的相同。
 ;A sine integer power bulb with foldings before, like in the amazing box.
+ASphereInversionOfTheSpace=空间的球面反演；中心和半径决定哪一部分被翻转
+;a sphere inversion of the space; its centre and radius decide which part is turned inside out
+ASphericalPanoramaGetsTheEXIF=球面全景图除了 Photo Sphere 标签外，还会写入 360 相机（RICOH THETA S）的 EXIF 相机信息，这样 Facebook 会把它显示为 360 照片。程序保存的每张 360 图像都会这样处理。
+;A spherical panorama gets the EXIF camera of a 360 camera (RICOH THETA S) besides the Photo Sphere tags, so Facebook shows it as a 360 photo. For every 360 picture the program saves.
 AStoppedOrInterruptedRenderKeeps=停止或中断的渲染会保留已计算的内容；用相同参数执行“计算 3D”即可继续。
 ;A stopped or interrupted render keeps what it calculated; Calculate 3D of the same parameters continues it.
+ATransformationItChangesThePoint=变换：只改变点，本身没有形状。放在造型公式之前或之间的槽位中使用，不要单独使用。
+;A transformation: it changes the point only and has no shape of its own. Use it in a slot before or between shaping formulas, never alone.
+ATransformationShowsNothingAlonePut=变换单独不显示任何东西：把形状放在槽位 1，把它放在槽位 2，或者反过来。
+;A transformation shows nothing alone: put a shape in slot 1 and this in slot 2, or the other way round.
 ATransparentBackgroundNeedsPNGFrames=透明背景需要 PNG 帧：请选择 PNG 作为输出格式。
 ;A transparent background needs PNG frames: choose PNG as the output format.
 AVideoNeedsImagesChooseBMP=视频需要图像：请选择 BMP、PNG 或 JPG 作为输出格式。
@@ -87,6 +113,8 @@ AboutHMinLeft=约剩余 {} 小时 {} 分钟
 ;about {} h {} min left
 AboutMinLeft=约剩余 {} 分钟
 ;about {} min left
+AboutThisFormula=关于此公式...
+;About this formula...
 AbsoluteAbsorptionAmountInsideTheMaterial=材质内部的绝对吸收量（高倍缩放需要较大的值）。漫反射物体颜色同样用于内部。
 ;Absolute absorption amount inside the material (high zooms need big values). The diffuse object color is also for inside.
 AbsoluteDistanceOfTheSmoothCombine=平滑组合函数的绝对距离，\n小值可使用科学计数法，如 3e-5。\n可尝试 1/缩放 以接近可用值。
@@ -155,6 +183,8 @@ AllFiles=所有文件
 ;All files
 AllFilesParen=所有文件 (*.*)
 ;All files (*.*)
+AllFormulas=所有公式
+;All formulas
 AllKinds=所有类型
 ;All kinds
 AllRealworldUnitsInMeter=所有真实世界单位均为米。
@@ -181,6 +211,8 @@ AmbientLower=环境
 ;ambient
 AmbientOcclusion=环境光遮蔽
 ;ambient occlusion
+AmbientOcclusion16Bit=环境光遮蔽（16 位）
+;Ambient occlusion (16 bit)
 AmbientRaysDepth=环境光线深度：
 ;Ambient rays depth:
 AmbientShadow=环境阴影
@@ -195,6 +227,8 @@ Amount=强度：
 ;Amount:
 AnAIAssistantOnThisComputer=这台电脑上的 AI 助手可以使用 Mandelbulb 3D：用平常的话或语音请它描述、修改和渲染你的图像，生成变体，或渲染你上次处理的内容。Mandelbulb 3D 保持离线：由助手的应用在这台电脑上启动它。
 ;An AI assistant on this computer can use Mandelbulb 3D: ask it in plain words, or by voice, to describe, change and render your pictures, to make variations or to render what you worked on last. Mandelbulb 3D stays offline: the assistant's app starts it on this computer.
+AnInterpolationHybridTheInterpolateTab=插值混合（公式窗口的“插值”选项卡）把两个分形公式逐步融合；dIFS 公式无法融合。请对它们使用“交替”或“DEcombinate”。
+;An interpolation hybrid (the "Interpolate" tab of the Formula window) blends two fractal formulas step by step; dIFS formulas cannot be blended. Use "Alternate" or "DEcombinate" for them.
 AnUnfinishedCalculationOfThisPicture=已保留此图像的一个未完成的计算（{}）。\n\n要继续吗？  选“否”将从头重新计算。
 ;An unfinished calculation of this picture was kept ({}).\n\nContinue it?  "No" calculates it again from the start.
 AnUnfinishedMonteCarloRenderOf=已保留这些参数的一个未完成的蒙特卡洛渲染（{}）。\n\n要继续吗？  选“否”将从头重新渲染。
@@ -219,6 +253,8 @@ Animation2=动画：{}
 ;Animation: {}
 AnimationCurves=动画曲线
 ;Animation curves
+AnimationFramesRendered=动画：全部 {} 帧已渲染。
+;Animation: all {} frames rendered.
 AnimationLower=动画
 ;animation
 AnimationMaker=动画制作器
@@ -245,6 +281,8 @@ AnimationVideoWritten=动画：视频已写入：{}
 ;Animation: video written: {}
 Animations=动画
 ;Animations
+AnotherFolder=其他文件夹…
+;Another folder…
 AntiAliasing=抗锯齿：
 ;Anti aliasing:
 Antialiasing=抗锯齿：
@@ -253,6 +291,8 @@ Aperture=光圈：
 ;Aperture:
 Appearance=外观
 ;Appearance
+ApplyTheRecommendedSetting=应用推荐设置
+;Apply the recommended setting
 ApplyToImage=应用到图像
 ;Apply to image
 ApplyYourChangedValuesBecauseEdits=请应用您更改的值，因为编辑框仅用于输出
@@ -265,6 +305,8 @@ Around=绕：
 ;Around:
 AroundTheMiddleAnObject=围绕中心（物体）
 ;Around the middle (an object)
+Artist=作者：
+;Artist:
 AsFullBackgroundSphere=作为完整背景球：
 ;As full background sphere:
 Aspect=宽高比：
@@ -281,6 +323,8 @@ Author2=作者
 ;Author
 Auto=自动
 ;Auto
+AutoRecommended=自动（推荐）
+;Auto (recommended)
 AutoRenderAllFollowingTiles=自动渲染后续所有图块
 ;Auto render all following tiles
 AutoSavingTheM3cFile=自动保存 m3c 文件：
@@ -341,6 +385,10 @@ BatchProcessing=批处理
 ;Batch processing
 BatchProcessingPictureOf=批处理：第 {}/{} 张图像
 ;Batch processing: picture {} of {}
+Benchmark=基准测试...
+;Benchmark...
+Benchmark2=基准测试
+;Benchmark
 Between=之间：
 ;between:
 Big=大
@@ -381,12 +429,18 @@ Box=盒式
 ;Box
 BoxSharpGoodAAGaussBit=Box：锐利，抗锯齿良好\nGauss：略微模糊，抗锯齿极佳
 ;Box: sharp, good AA\nGauss: bit blurry, very good AA
+BringOverFromTheFolder=要从文件夹“{}”中的副本迁移您的设置和文件吗？\n\n您的设置会被复制，您制作的一切会移到这个副本中。旧副本仍可启动，只是没有您的文件；以后可以删除它的文件夹。
+;Bring over your settings and files from the copy in the folder "{}"?\n\nYour settings are copied, and everything you made moves into this copy. The old copy still starts, without your files; you can delete its folder later.
+BringThemOver=迁移过来
+;Bring them over
 BringsTheWindowToTheFront=从任意窗口将该窗口调到前面，或关闭当前窗口。\n单击一个字段并按下按键；\nBackspace 删除快捷键。
 ;Brings the window to the front from any window, or closes the current one. Click a field and press the keys; Backspace takes the hotkey away.
 Browse=浏览...
 ;Browse...
 BuiltIn=内置
 ;built in
+BuiltInFormula=内置公式
+;Built-in formula
 BuiltWithoutIntelOpenImageDenoise=构建时未包含 Intel Open Image Denoise
 ;built without Intel Open Image Denoise
 BulbTracer2=Bulb Tracer2
@@ -397,6 +451,8 @@ BulbTracer2SettingsBtrace2=BulbTracer2 设置 (*.btrace2)
 ;BulbTracer2 settings (*.btrace2)
 By=来自
 ;By
+By2={}，作者：{}
+;{} by {}
 ByOfDone={}（{}，来自 {}）：已完成 {}/{} {}
 ;{} ({}, by {}): {} of {} {} done
 CPU=CPU
@@ -413,8 +469,14 @@ Calculate3D=计算 3D
 ;Calculate 3D
 Calculate3DAndTheBatchWindow=用集群渲染计算 3D 和批量窗口，分为
 ;Calculate 3D and the Batch window with the swarm, in
+Calculate3DStop=计算 3D / 停止:
+;Calculate 3D / Stop:
 CalculateAFast8x8BlockyImage=快速计算 8x8 块状图像，不含正确光照
 ;Calculate a fast 8x8 blocky image without proper lighting
+CalculateAPictureFirst=请先计算一幅画面。
+;Calculate a picture first.
+CalculateAPictureFirstOrUntick=请先计算一张图像，或取消勾选该图像。
+;Calculate a picture first, or untick the picture.
 CalculateASAutomatically=自动计算环境阴影
 ;Calculate A.S. automatically
 CalculateColors=计算颜色
@@ -485,6 +547,8 @@ Camera=相机
 ;Camera
 CameraColon=相机：
 ;Camera:
+CameraForTextures=纹理用相机
+;Camera for textures
 CameraLense=相机镜头：
 ;Camera lense:
 Cancel=取消
@@ -511,12 +575,18 @@ CautionTheProcessingsBelowMustBe=注意：下列处理必须按从上到下的�
 ;Caution:  The processings below must be calculated\nfrom top to bottom and light changes will reset\nthese calculations!
 CeilSmallestIntegerXXMaxInt={ Ceil：>= X 的最小整数，|X| < MaxInt }
 ;{ Ceil: Smallest integer >= X, |X| < MaxInt }
+CentreX=中心 x:
+;Centre x:
+CentreY=中心 y:
+;Centre y:
 Change=更改
 ;Change
 ChangeParams=更改
 ;Change Params
 ChangeTheJuliaValuesWithRadius=用半径、经度和纬度改变 Julia 值
 ;Change the julia values with radius, longitude and latitude
+ChangesTheColouringOnlyNotThe=只改变着色，不改变形状
+;changes the colouring only, not the shape
 CheckColors=检查颜色
 ;Check colors
 CheckThisIfYouWantTo=若要制作循环动画请勾选此项。\n插值时视为最后一个关键帧之后\n再接第一个关键帧，反之亦然。
@@ -533,8 +603,14 @@ ChooseAMap=选择贴图
 ;Choose a map
 ChooseASharedFolderFirstOne=请先选择共享文件夹（集群中每台计算机都能访问的文件夹）
 ;choose a shared folder first (one every computer of the swarm can see)
+ChooseAnotherFolder=选择其他文件夹…
+;Choose another folder…
 ChooseOption=选择选项：
 ;Choose Option:
+ChooseTheFolder=选择文件夹…
+;Choose the folder…
+ChoosesAVariantOfTheFormula=选择公式的变体；只能是整数
+;chooses a variant of the formula; whole numbers only
 ChoseTheme=选择主题：
 ;Chose Theme:
 ClaudeCodeInATerminal=Claude Code（在终端中）
@@ -551,6 +627,8 @@ ClearTheWholeList=清空整个列表
 ;Clear the whole list
 ClickAButtonToChangeA=（点击按钮以更改目录）
 ;(Click a button to change a directory)
+ClickAColourEsc=点击取色（Esc）
+;Click a color (Esc)
 ClickAColumnHeaderToSort=点击列标题即可排序。
 ;Click a column header to sort.
 ClickALanguageToSwitchThe=点击某种语言即可将窗口切换为该语言
@@ -575,8 +653,14 @@ ClickOnTheButtonAndAfterwards3=点击此按钮，然后点击图像中的物体�
 ;Click on the button and afterwards on the object in the image to get\nthe non shifted object distance.\nThe object part would appear in the real distance of the screen.
 ClickOnTheObjectInThe=点击图像中要居中的物体。\n相机方向不会改变，请使用旋转\n选项围绕中点旋转。
 ;Click on the object in the image to be centered.\nThe camera direction will not be changed, use the rotation\noptions to rotate around the midpoint.
+ClickOrDragOnThePreview=在预览上点击或拖动以设定中心；在其上滚动鼠标滚轮改变外半径，按住 Shift 则改变内半径。\n\n两半径之间的环向中心和向外不断重复，越来越小，越来越大。扭转 1 使各复制沿埃舍尔螺旋相接，0 得到同心复制。相位缩放一级：从 0 到 1 的动画就是无尽缩放。
+;Click or drag on the preview to set the centre; the mouse wheel over it changes the outer radius, with Shift the inner one.\n\nThe ring between the two radii is repeated towards the centre and outwards, ever smaller and ever larger. A twist of 1 joins the copies along Escher's spiral, 0 gives concentric copies. The phase zooms through one step: an animation from 0 to 1 is an endless zoom.
+ClickThenClickAnyPixelIn=先点击这里，再点击程序窗口中的任意像素（图像、贴图、调色板或其他窗口）来获取它的颜色。按 Esc 停止。
+;Click, then click any pixel in the program's windows (the picture, a map, a palette, another window) to take its color. Esc stops.
 ClickToChangeBetweenDynfogOn=点击在“按迭代的动态雾”和“按迭代着色”之间切换
 ;Click to change between Dynfog on its and Color on its
+ClickToChooseAPicture=单击以从贴图文件夹中选择图片。
+;Click to choose a picture from the maps folder.
 ClickToChooseTheOutputFile=点击以选择输出文件
 ;Click to choose the output file
 ClickToChooseTheOutputFolder=点击选择输出文件夹
@@ -659,6 +743,10 @@ ColorStart=颜色起点
 ;Color start
 Coloring=着色
 ;Coloring
+ColorsFromFile=从文件取颜色...
+;Colors from file...
+ColorsTakenFrom=颜色取自 {}
+;Colors taken from {}
 Colour0Grey1AsIt=颜色：0 灰色，1 原样，2 两倍鲜艳
 ;Colour: 0 grey, 1 as it is, 2 twice as colourful
 ColourFringes=色差
@@ -723,6 +811,12 @@ CopyParamsToClipboard=复制参数到剪贴板
 ;Copy Params to Clipboard
 CopyTheCommandToPasteIt=复制命令，以便粘贴到终端中
 ;Copy the command, to paste it into a terminal
+CopyTheName=复制名称
+;Copy the name
+CopyThePostText=复制帖子文本
+;Copy the post text
+CopyTheResult=复制结果
+;Copy the result
 CopyTheSelectedLineOrAll=复制所选的行；未选择时复制显示的所有行
 ;Copy the selected line, or all the lines shown when none is selected
 CopyTheValues=复制数值
@@ -781,10 +875,14 @@ CreateLanguageFile=创建语言文件
 ;Create language file
 CreateMeshes=创建网格
 ;Create Meshes
+Credit=致谢：
+;Credit:
 CrossEyedPreview=交叉眼预览
 ;Cross-eyed preview
-Ctrl1ToCtrl7In=Ctrl+1 到 Ctrl+7 按列表顺序，Ctrl+W 关闭
-;Ctrl+1 to Ctrl+7 in the order of the list, Ctrl+W to close
+Crossfade=交叉渐变:
+;Crossfade:
+Ctrl1ToCtrl7In2=Ctrl+1 到 Ctrl+7 按列表顺序，Ctrl+W 关闭；主窗口中 Ctrl+O、Ctrl+S、Ctrl+Shift+S、F5、Ctrl+Z 和 Ctrl+Y
+;Ctrl+1 to Ctrl+7 in the order of the list, Ctrl+W to close; in the main window Ctrl+O, Ctrl+S, Ctrl+Shift+S, F5, Ctrl+Z and Ctrl+Y
 Curves=曲线
 ;Curves
 CustomPreset1=自定义预设 1
@@ -833,6 +931,8 @@ DEOcclusionAtHalfResolution=半分辨率 DE 遮蔽
 ;DE occlusion at half resolution
 DEStop=DE stop：
 ;DE stop:
+DEStopOfThePostPasses=后续通道的 DE 停止值：
+;DE stop of the post passes:
 DEcombinate=DEcombinate
 ;DEcombinate
 DEstop=DEstop：
@@ -843,8 +943,16 @@ DFog=动态雾
 ;d.Fog
 DIFS=dIFS
 ;dIFS
+DIFSDepthHandling=dIFS 深度处理
+;dIFS depth handling
+DIFSGlowShell=dIFS 发光外壳
+;dIFS glow shell
+DIFSGlowShellNeedsADIFS=dIFS 发光外壳需要 dIFS 形状。请为此公式选择“自动”或“轨道轨迹”。
+;dIFS glow shell needs a dIFS shape. Choose Auto or Orbit trails for this formula.
 DIFSShapes=dIFS 形状
 ;dIFS shapes
+DIFSThickness=dIFS 厚度
+;dIFS thickness
 DIFSTransformations=dIFS 变换
 ;dIFS transformations
 DOUBLEIMAGESIZE=图像尺寸加倍
@@ -929,6 +1037,8 @@ Depth=深度
 ;Depth
 DepthColon=深度：
 ;Depth:
+DepthColour=深度颜色
+;Depth colour
 DepthGradientFunctionWorksOnlyIf=深度渐变函数，仅在未选"相对于物体"时有效。
 ;Depth gradient function, works only if not 'Relative to object'.
 DepthOfField=\s景深
@@ -1035,6 +1145,8 @@ Done2={} 完成（{}）。
 ;{} done ({}).
 DoneOf=已完成：{}/{}{}
 ;Done: {} of {}{}
+DoneYourSettingsAndFilesAre=完成：您的设置和文件现在在这个副本中。请关闭 mb3d-rs 并重新启动，以使用您的设置。
+;Done: your settings and files are in this copy now. Close mb3d-rs and start it again so that your settings are used.
 Double=Double
 ;Double
 DoubleClickToChangeTheNavi=双击切换导航模式
@@ -1049,6 +1161,16 @@ DownscaleDiffuseKeepReflections=降低漫反射，保留反射
 ;Downscale diffuse, keep reflections
 DownscaleSpecular=降低高光
 ;Downscale specular
+DrawsTheSceneAsGlowingLight=将场景绘制为发光的光线，而不是实体表面（实验性）
+;Draws the scene as glowing light instead of a solid surface (experimental)
+DrawsTheSceneAsGlowingLight2=将场景绘制为发光的光点，而不是实体表面。轨道轨迹绘制公式每条轨道经过的点（3D Buddhabrot）；dIFS 发光外壳在 dIFS 形状周围绘制由发光点组成的外壳。“自动”会选择适合场景的一种。
+;Draws the scene as glowing points of light instead of a solid surface. Orbit trails draws the points each orbit of the formula visits (a 3D Buddhabrot); dIFS glow shell draws a glowing shell of points around a dIFS shape. Auto picks the one that fits the scene.
+DropTheLoosePiecesSmallerThan=丢弃三角形数少于最大部分此比例（百分比）的零散部分；0 保留全部
+;Drop the loose pieces smaller than this share of the largest piece's triangles (percent); 0 keeps every piece
+DrosteEffect=德罗斯特效应
+;Droste effect
+DrosteEffect2=德罗斯特效应...
+;Droste effect...
 Ds=Ds：
 ;Ds:
 DunnoDoNothing=不确定，什么都不做
@@ -1069,6 +1191,8 @@ DynamicFogOrVolumetricLightParams=动态雾或体积光参数。选项请参阅"
 ;Dynamic fog or volumetric light params. See 'Coloring' tab for options!
 DynamicFogTheLowerTheNumber=动态雾：\n数值越低，雾出现的位置离对象越远。\n使用 dIFS 时，雾围绕在该迭代计算出的对象部分周围。\n设为零可禁用此功能，照常按光线步数计算动态雾。\n提示：勾选"First step random"（首步随机）选项可避免出现台阶。\n体积光：\n选择用于计算光散射的光源编号。
 ;Dynamic fog:\nThe lower the number the farer away from the object the fog shows up.\nWith dIFS, the fog is around the object part calculated at this iteration.\nZero to disable this feature and do the dynamic fog on raystep count as usual.\nHint: Check the 'First step random' option to prevent steps.\nVolumetric light:\nChoose the light nr from which lightscattering will be calculated.
+EachMapIsAPNGOf=每张贴图都是并排的独立 PNG：<名称>_color、_height、_normal、_ao。高度是表面的深度，法线采用 OpenGL 约定，遮蔽是画面的环境阴影。
+;Each map is a PNG of its own next to the others: <name>_color, _height, _normal, _ao. The height is the depth of the surface, the normals are in the OpenGL convention, the occlusion is the ambient shadow of the picture.
 EdgesColor=边线颜色
 ;Edges color
 Edit=编辑
@@ -1095,6 +1219,8 @@ Elapsed=已用时间
 ;Elapsed
 ElapsedTimeS=已用时间：{} 秒
 ;Elapsed time: {} s
+EmissionLightLower=发光照明
+;emission light
 Enable=启用
 ;Enable
 EnableGeneratingZBufferThisMode=启用 Z 缓冲生成。此模式需要额外数据，与旧版本不兼容，因此带此设置的 MC 文件无法保存/恢复。要保存 Z 缓冲，只需保存普通图像，Z 缓冲会随之自动保存。
@@ -1135,6 +1261,12 @@ EveryNewPictureOfTheMain=主窗口的每幅新图像都会被过滤（保存的�
 ;Every new picture of the main window is filtered (the saved one too).
 Everything=全部
 ;Everything
+Example0=示例：{0}
+;Example: {0}
+ExampleFiles=示例文件
+;Example files
+ExampleFilesUsingIt0=使用它的示例文件：{0}
+;Example files using it: {0}
 ExchangeAdd=交换、添加
 ;Exchange, add
 ExchangeThisFormulaWithTheNext=将此公式与下一个交换
@@ -1169,12 +1301,18 @@ ExtractingAmbientInformationFromTheOriginal=正在从原始 M3I 文件提取环�
 ;Extracting ambient information from the original M3I file, please wait:
 ExtremeTesting={ 极值检测 }
 ;{ Extreme testing }
+Eyedropper=吸管
+;Eyedropper
 FFmpegCommand=FFmpeg 命令
 ;FFmpeg command
 FNr=公式号：
 ;F.nr:
 FOVy=FOVy：
 ;FOVy:
+FacebookSize2048Px360Photos=Facebook 尺寸（2048 px，360 照片 6000 px）
+;Facebook size (2048 px, 360 photos 6000 px)
+FacebookTurnsParametersPastedIntoA=Facebook 会把粘贴到帖子里的参数变成链接，所以群组要求以文本文件提供参数：把这个文件和图像一起发布，或放进群组的文件中。
+;Facebook turns parameters pasted into a post into links, and groups ask for them as a text file: post this file with the picture or put it into the group's files.
 FailedToImportFractalParametersAll=导入分形参数失败。其他所有设置均已导入。
 ;Failed to import fractal parameters. All other settings where imported?
 FarDepthFog=远处深度雾
@@ -1209,6 +1347,8 @@ Filmic=胶片
 ;Filmic
 FilmicToneMappingBrightLightRolls=胶片色调映射：强光柔和过渡，而不是变成一片纯白
 ;Filmic tone mapping: bright light rolls off softly instead of turning flat white
+Filter=滤镜
+;Filter
 FilterNewPicturesAutomatically=自动过滤新图像
 ;Filter new pictures automatically
 FilterNow=立即过滤
@@ -1219,6 +1359,8 @@ Fine=精细
 ;fine
 FineTuneThePositionsWithThe=用箭头按钮微调位置
 ;fine tune the positions with the arrow buttons
+FineTuningOfTheDistanceEstimate=距离估计的微调：表面出现孔洞时调高，看起来肿胀时调低
+;fine-tuning of the distance estimate: raise it when the surface shows holes, lower it when it looks swollen
 FinishThePicture=图片修饰
 ;Finish the picture
 FinishedRenderingSlices=切片渲染完成。
@@ -1227,6 +1369,8 @@ FinishedTracingObject=对象跟踪完成。
 ;Finished tracing object.
 Finishing=修饰
 ;Finishing
+First=第一
+;first
 First4RaysNoisy=前 4 条光线（有噪点）
 ;first 4 rays (noisy)
 FirstCalculationOfThisFormulaCombination=首次计算此公式组合：正在编译显卡的着色器（10-30 秒，仅此一次——驱动程序会保留它们）。其间由 CPU 计算，着色器就绪后显卡加入。
@@ -1263,6 +1407,8 @@ FogOffset=雾偏移
 ;Fog offset
 Folder=文件夹
 ;Folder
+Folder2=文件夹：
+;Folder:
 FolderOfTheLanguageFiles=语言文件所在文件夹：
 ;Folder of the language files:
 FollowTheNewest=跟随最新
@@ -1277,10 +1423,14 @@ Formula1=公式1 •
 ;Formula1 •
 Formula12=公式1
 ;Formula1
+FormulaBook=公式手册
+;Formula book
 FormulaCombinationsInThisBatchThat=此批处理中对显卡而言新的公式组合（先编译其着色器，每个 10 到 30 秒；期间由 CPU 计算，内存不足时编译会等待）：
 ;Formula combinations in this batch that are new to the graphics card (their shaders compile first, 10 to 30 s each; the CPU calculates meanwhile, and a compile waits while memory is short):
 FormulaEditor=公式编辑器
 ;Formula editor
+FormulaFile0=公式文件：{0}
+;Formula file: {0}
 FormulaLower=公式
 ;formula
 FormulaM3f=公式 (*.m3f)
@@ -1289,20 +1439,24 @@ FormulaName=公式名称：
 ;Formula name:
 FormulaNotFound=未找到公式“{}”。
 ;Formula '{}' not found.
+FormulaNotInstalled=公式未安装
+;Formula not installed
 FormulaNrWhereThe2ndPart=混合第 2 部分开始的公式编号
 ;Formula nr where the 2nd part of the hybrid starts
 FormulaValues=公式值：
 ;Formula values:
 Formulas=公式
 ;Formulas
+Formulas2=公式：{}
+;Formulas: {}
 FormulasColon=公式:
 ;Formulas:
 Forward=前向
 ;Forward
 FoundOnThisComputerNotConnected=已在这台电脑上找到，尚未连接。
 ;Found on this computer, not connected yet.
-FoundOnThisComputerRunThis=已在这台电脑上找到。请在终端中运行一次此命令，然后启动新的 Claude Code 会话：
-;Found on this computer. Run this command once in a terminal, then start a new Claude Code session:
+FoundOnThisComputerRunThis=已在这台电脑上找到。请在终端（Windows 上为 PowerShell 或命令提示符，不是“运行”框）中运行一次此命令，然后启动新的 Claude Code 会话：
+;Found on this computer. Run this command once in a terminal (on Windows: PowerShell or Command Prompt, not the Run box), then start a new Claude Code session:
 FpName=参数名：
 ;fp name:
 Fpow=Fpow：
@@ -1323,12 +1477,16 @@ Fresnel=菲涅耳：
 ;Fresnel:
 Fresnel0To1MoreReflection=菲涅耳（0 到 1）：表面越偏离视线，反射越多，如玻璃、水和漆面（与反射一起时最明显）
 ;Fresnel (0 to 1): more reflection where the surface turns away from the view, as with glass, water and lacquer (shows best with the reflections)
+FromAnEarlierVersion=从旧版本迁移…
+;From an earlier version…
 FromClipboard=从剪贴板
 ;From Clipboard
 FromTheCameraAllAroundA=从相机向四周（从内部看的场景）
 ;From the camera, all around (a scene seen from inside)
 FullM3IImageFiles=完整 M3I 图像文件：
 ;Full M3I image files:
+FullSize=全尺寸
+;Full size
 FunctionArcCosConstXDoubleDouble=function ArcCos(const X : Double) : Double;
 ;function ArcCos(const X : Double) : Double;
 FunctionArcCoshConstXDoubleDouble=function ArcCosh(const X: Double): Double;
@@ -1487,12 +1645,20 @@ Glow2=辉光
 ;Glow
 GlowAroundBrightLightStrengthReach=强光周围的辉光：强度、范围（图片对角线的比例），以及从多亮开始发光（白色的 0 到 1）
 ;Glow around bright light: strength, reach (a part of the picture's diagonal), and from which brightness it glows (0 to 1 of white)
+GlowPoints=发光点...
+;Glow points...
+GlowPointsExperimental=发光点（实验性）
+;Glow points (experimental)
+GlowPointsRenderFailed=发光点渲染失败：{}
+;Rendering the glow points failed: {}
 GlueSliders=联动滑块
 ;Glue sliders
 GoToNext=转到下一个
 ;Go to next
 GoneLastSeenSAgo=已离开（最后出现于 {} 秒前）
 ;gone (last seen {} s ago)
+GoodFirstFormulaFewValuesFast=适合入门的公式：参数少、速度快，还有示例文件可作起点。
+;Good first formula: few values, fast, and example files to start from.
 Grain=颗粒
 ;Grain
 GraphicsCard=显卡
@@ -1519,14 +1685,22 @@ HardShadows=\s硬阴影
 ;\sHard Shadows
 HardShadowsLower=硬阴影
 ;hard shadows
+HaveYouUsedMb3dRsBefore=您以前用过 mb3d-rs 吗？\n\nmb3d-rs 的每个副本都把您的东西保存在自己的文件夹里：您的设置、图片的历史记录、保存的参数、添加的贴图、大图渲染和网格。新副本开始时没有它们。\n\n选择文件夹…：选择您以前使用的副本所在的文件夹。您的设置会被复制，您制作的一切会移到这个副本中。\n这是我的第一份：这个副本从头开始。以后也可以迁移文件：{} 选项卡，{}，“从旧版本迁移…”。
+;Have you used mb3d-rs before?\n\nEvery copy of mb3d-rs keeps your things in its own folder: your settings, the History of your pictures, the parameters you saved, the maps you added, your Big renders and meshes. A new copy starts without them.\n\nChoose the folder…: pick the folder of the copy you used before. Your settings are copied, and everything you made moves into this copy.\nThis is my first: this copy starts fresh. You can still bring your files over later: the {} tab, {}, "From an earlier version…".
 Height=高度：
 ;Height:
+Height16BitNearestPointWhite=高度（16 位，最近点为白）
+;Height (16 bit, nearest point white)
 HeightMapGenerator=高度图生成器
 ;HeightMap Generator
 HeightMapGeneratorPreview=高度图生成器预览
 ;HeightMap Generator Preview
 HelpfulIfYouWantToRedo=例如想重做一次不满意的绘制时很有用。
 ;Helpful if you want to redo an unwanted drawing for example.
+HereTheDIFSFormulasAndThe=这里 dIFS 公式和其他公式在槽位中交替排列：请先把 dIFS 公式移到其他公式之后（在公式窗口的公式选项卡上右键可以移动和复制公式），然后使用“DEcombinate”。
+;Here the dIFS formulas and the others take turns in the slots: move the dIFS formulas after the others first (a right click on a formula tab of the Formula window shifts and copies formulas), then use "DEcombinate".
+Hex=十六进制：
+;Hex:
 HiQual=高质量
 ;HiQual
 HiQual1=HiQual 1
@@ -1541,6 +1715,8 @@ High=高
 ;high
 HighlightsMoveAsInThePictures=高光会像图片中一样移动。每个泼溅点在 2 时约占 160 字节，关闭时 68 字节。
 ;Highlights move as in the pictures. A splat takes about 160 bytes at 2, 68 when off.
+Hints=提示：
+;Hints:
 History=历史记录
 ;History
 HistoryThePicturesCalculatedTheFiles=历史记录：已计算的图像、打开和保存的文件（点击浏览）
@@ -1549,6 +1725,8 @@ HoldShiftKeyForFinerSteps=（按住 Shift 键步进更细）
 ;(Hold Shift key for finer steps)
 Hotkeys=快捷键
 ;Hotkeys
+HowManyCopiesWithinCopiesThe=形状中层层嵌套的副本有多少层；每层都要花时间
+;how many copies within copies the shape has; each level costs time
 HowMuchLightTheWaterLets=水透过多少光（0 到 1，0：不透明）：开启反射（后期处理）或在蒙特卡洛中，水面下的分形可见，被折射弯曲并随深度渐隐
 ;How much light the water lets through (0 to 1, 0: opaque): with the reflections (Post processing) or in Monte Carlo the fractal shows under the surface, bent by the refraction and fading with depth
 HowMuchThePlaneReflects0=平面的反射程度（0 到 1）：它的高光，以及计算反射时的镜面（后期处理）
@@ -1561,6 +1739,8 @@ HowMurkyTheWaterIsHow=水的浑浊程度：每个分形单位内光线减弱的�
 ;How murky the water is: how fast light fades in it, per fractal unit (0: perfectly clear; 1: you see about one fractal unit deep; 3: murky). In blue-green water red fades first.
 HowStrongTheNoiseIsThat=要去除的噪点强度（1 到 30，同 GIMP 的“Denoise DCT”）。\n值越高去除的噪点越多，细节也损失越多。
 ;How strong the noise is that is removed (1 to 30, as GIMP's "Denoise DCT").\nHigher removes more noise, and more fine detail.
+HowTheValueChangesWithThe=该值随迭代次数如何变化；0 保持不变
+;how the value changes with the iteration count; 0 keeps it constant
 HowThickTheCloudsAre1=云的浓度（1：整层约透过 2% 的光）以及覆盖天空的比例（0 到 1）
 ;How thick the clouds are (1: a full layer lets about 2 % of the light through) and how much of the sky they cover (0 to 1)
 HowThisComputerIsListedIn=本机在集群中显示的名称
@@ -1649,6 +1829,8 @@ InOut=内+外
 ;In+Out
 InOutOption=内/外选项：
 ;In/out option:
+InTheMainWindow=在主窗口中:
+;In the main window:
 InTheSwarm=集群中：
 ;In the swarm:
 InThisModeRightAndLeft=此模式下每个子帧都会渲染右眼和左眼图像。
@@ -1685,6 +1867,8 @@ Infos=信息
 ;Infos
 IniDirs=Ini 目录
 ;Ini Dirs
+InnerRadius=内半径:
+;Inner radius:
 Input=输入
 ;Input
 InputTheHeightDivisor=输入高度除数：
@@ -1719,6 +1903,8 @@ InsideColor=内部颜色
 ;Inside color
 InsideRender=内部渲染
 ;Inside render
+InstalledFormulasWithASimilarName=已安装的名称相似的公式：{}
+;Installed formulas with a similar name: {}
 Int=强度：
 ;Int.:
 Int64=Int64
@@ -1753,10 +1939,16 @@ Iridescence=虹彩：
 ;Iridescence:
 Iridescence0To1TheColours=虹彩（0 到 1）：随视角变化的薄膜颜色，以及它的偏移（0 到 1）
 ;Iridescence (0 to 1): the colours of a thin film, changing with the angle of view, and their shift (0 to 1)
+IsNotAPositionFile={} 不是位置文件。
+;{} is not a position file.
+IsNotARotationFile={} 不是旋转文件。
+;{} is not a rotation file.
 IsNotAValidFloatingPoint=“{}”不是有效的浮点数值
 ;'{}' is not a valid floating point value
 IsNotAValidIntegerValue=“{}”不是有效的整数值
 ;'{}' is not a valid integer value
+Islands=孤岛 %
+;Islands %
 Iteration=迭代
 ;Iteration
 IterationCount=迭代次数
@@ -1805,6 +1997,8 @@ JuliaOn=Julia 开
 ;Julia On
 JuliaValuesXYZ=Julia 值 (x,y,z)：
 ;Julia values (x,y,z):
+Keep=保留 %
+;Keep %
 KeepAspect=保持宽高比
 ;keep aspect
 KeepLights=保留光源
@@ -1839,6 +2033,8 @@ KeysThatBringAWindowTo=从任意窗口将某个窗口调到前面的按键
 ;Keys that bring a window to the front from any window
 Kind=类型
 ;Kind
+Kind0=类别：{0}
+;Kind: {0}
 LGamma05=L-Gamma：  0.5
 ;L-Gamma:  0.5
 LIGHTSTROKES=光线笔触
@@ -1957,6 +2153,10 @@ LoadTheParametersOfTheSelected=加载所选渲染的参数并继续计算
 ;Load the parameters of the selected render and continue its calculation
 LoadTheParametersOfTheSelected2=仅加载所选渲染的参数
 ;Load the parameters of the selected render only
+LoadTheViewSRotationFrom=从文件加载视图的旋转。场景的其余部分保持不变。
+;Load the view's rotation from a file. The rest of the scene stays as it is.
+LoadXYAndZMid=从文件加载 X、Y、Z 中心、Z 起点、Z 终点和缩放。场景的其余部分保持不变。
+;Load X, Y and Z mid, Z start, Z end and zoom from a file. The rest of the scene stays as it is.
 LoadingAndSavingInitialDirectories=加载和保存的初始目录
 ;Loading and saving initial directories
 Log=日志
@@ -2003,6 +2203,10 @@ M3DMonteCarloFileM3c=M3D 蒙特卡洛文件 (*.m3c)
 ;M3D monte carlo file (*.m3c)
 M3DParameterM3p=M3D 参数 (*.m3p)
 ;M3D Parameter (*.m3p)
+M3DPositionM3xyz=M3D 位置 (*.m3xyz)
+;M3D position (*.m3xyz)
+M3DRotationM3r=M3D 旋转 (*.m3r)
+;M3D rotation (*.m3r)
 M3DVoxelProjectM3v=M3D 体素项目 (*.m3v)
 ;M3D voxel project (*.m3v)
 M3FFormulaFilesLoad=M3F 公式文件加载：
@@ -2031,6 +2235,8 @@ MMBWheelZoom=中键/滚轮：缩放
 ;MMB/Wheel: zoom
 MRelObj=贴图相对物体
 ;M.rel.obj.
+MadeWithMb3dRsMandelbulb3DFor=使用 mb3d-rs {} 制作（适用于 Windows、Linux 和 macOS 的 Mandelbulb3D）
+;Made with mb3d-rs {} (Mandelbulb3D for Windows, Linux and macOS)
 MainCalcTime=主计算时间：
 ;Main calc time:
 MainParas=主参数
@@ -2047,6 +2253,8 @@ MakeSureThatNoLightWill=确保在非混合模式下不会减去光照
 ;Make sure that no light will be subtracted in non-blend mode
 MakeSureThatTheCalcAutomatic=如需考虑硬阴影和环境阴影，请确保已设置\n它们的“自动计算”选项。
 ;Make sure that the 'Calc... automatic.' options for the hard\nand ambient shadows are set, if you wish to consider them.
+MakeTheFiles=生成文件
+;Make the files
 MakeTheLightOfThatPicture=把那张图像的光照调暖一些，然后重新渲染。
 ;Make the light of that picture warmer and render it again.
 MakeTheTopBottomGradientOf=使环境色和背景色的上下渐变\n相对于物体的坐标系。\n在动画中使用，可将光源固定到场景上。
@@ -2057,6 +2265,10 @@ MakesReflectionsALittleDiffuseValue=使反射略带漫射，取值范围 0 到 2
 ;Makes reflections a little diffuse, value range from 0 to 2.5
 MakingTheVideo=正在生成视频...
 ;Making the video...
+MandelbulberSettingsFract=Mandelbulber 设置 (*.fract)
+;Mandelbulber settings (*.fract)
+ManyValuesChangeOneAtA=参数很多：一次只改一个，喜欢的结果用历史窗口保留。
+;Many values: change one at a time and keep what you like with the History window.
 MapNotFound=未找到\n贴图
 ;Map not\nfound
 MapNumber=贴图编号
@@ -2065,12 +2277,32 @@ MapNumber2=贴图编号：
 ;Map Number:
 MapNumberColon=贴图编号：
 ;Map number:
+MapNumberRightClickToChoose=贴图编号。右键选择一张图片：任意名称、任意文件夹（它会带编号复制到贴图文件夹中，这样参数下次以及在 MB3D 中都能找到它）
+;Map number. Right-click to choose a picture: any name, any folder (it is copied into the maps folder with a number, so the parameters find it next time and in MB3D)
 MapOnOutputVector=映射到输出向量
 ;Map on output vector
 MapSequences=贴图序列
 ;Map Sequences
 MapType=贴图类型：
 ;Map Type:
+MapsOfTheCalculatedPicture=已计算画面的贴图：
+;Maps of the calculated picture:
+MatEmission=发光色：
+;Emission:
+MatEmissionHint=十个数字，从左到右对应调色板的每种颜色（0 及以上）：表面是该颜色的地方就以该颜色发光。\n示例：20 0 0 0 0 0 0 0 0 0 使第一种颜色发光。
+;Ten numbers, one for each colour of the palette from left to right (0 and up): where the surface has that colour it shines in it.\nExample: 20 0 0 0 0 0 0 0 0 0 lets the first colour shine.
+MatLightRays=光线数：
+;Light rays:
+MatLightRaysHint=每个像素为发光部分投向周围的光所发出的光线数（0 = 无，通常为 8 到 16，最多 64）。\n光线越多：噪点越少，时间越长。
+;The rays each pixel sends for the light the shining parts cast on what is around them (0 = none, 8 to 16 is usual, at most 64).\nMore rays: less noise, more time.
+MatSubsurface=次表面:
+;Subsurface:
+MatSubsurfaceDepth=深度:
+;Depth:
+MatSubsurfaceDepthHint=光进入材料的距离，以图像宽度的比例表示（通常为 0.03；更大：光能穿过更厚的部分）。
+;How far light goes into the material, as a part of the picture's width (0.03 is usual; more: light comes through thicker parts).
+MatSubsurfaceHint=十个数字，调色板从左到右每种颜色一个（0 到 1）：表面为该颜色的地方，光会进入其中，再柔和并带着颜色射出，薄的部分在背光时发亮（蜡、玉、大理石）。\n例：0 1 0 0 0 0 0 0 0 0 用于第二种颜色。
+;Ten numbers, one for each colour of the palette from left to right (0 to 1): where the surface has that colour, light goes into it and comes out softened and tinted, and thin parts glow when lit from behind (wax, jade, marble).\nExample: 0 1 0 0 0 0 0 0 0 0 for the second colour.
 Material=材质
 ;Material
 Max=Max
@@ -2195,6 +2427,8 @@ MonteCarloRendering2=蒙特卡洛渲染\s
 ;Monte carlo rendering\s
 MoreOptionsSendParasToMain=更多选项：发送参数到主窗口，调整后再导入。
 ;More options: send paras to main, adjust and import.
+MoreSamplesShowMoreDetailAnd=采样越多，细节越多，噪点越少。图像显示在这里；主窗口保留自己的图像。
+;More samples show more detail and less noise. The picture appears here; the main window keeps its own picture.
 MotionBlur=运动模糊：
 ;Motion blur:
 MotionBlurThePicturesAveragedFor=运动模糊：每帧平均的图片数，使移动的物体产生拖影（1 = 关）；渲染时间相应成倍增加
@@ -2233,8 +2467,12 @@ Mutation=变异 {}
 ;Mutation {}
 MutationType=变异类型
 ;Mutation type
+N0IsAutomaticOtherwiseAPart=0 表示自动；否则为可见高度的一部分。
+;0 is automatic; otherwise a part of the visible height.
 N0No255FullTransparency=0：不透明，255：完全透明
 ;0: no, 255: Full transparency
+N0Of1Formulas={1} 个公式中的 {0} 个
+;{0} of {1} formulas
 N0To1DarkerCorners=0 到 1：角落变暗
 ;0 to 1: darker corners
 N0To1RedAndBlue=0 到 1：像镜头那样朝角落出现红蓝色边
@@ -2267,18 +2505,30 @@ N360Orbit=360° 环绕
 ;360° orbit
 N360Panorama=360 全景
 ;360 Panorama
+N360PhotoTaggedForFacebookRICOH=360 照片：已为 Facebook 加标签（RICOH THETA 相机、Photo Sphere XMP）
+;360 photo: tagged for Facebook (RICOH THETA camera, Photo Sphere XMP)
+N360PhotosTheCameraTagFacebook=360 照片：Facebook 识别的相机标签
+;360 photos: the camera tag Facebook looks for
 N360VR=360° VR
 ;360° VR
 N3DAnalyticFormula=3D 解析公式
 ;3D analytic formula
+N3DEscapeTimeFormulas=3D 逃逸时间公式
+;3D escape-time formulas
 N3DFormula=3D 公式
 ;3D formula
+N3DFormulasWithAnalyticDEFast=带解析 DE 的 3D 公式（快）
+;3D formulas with analytic DE (fast)
 N3Da=3Da
 ;3Da
 N4DAnalyticFormula=4D 解析公式
 ;4D analytic formula
 N4DFormula=4D 公式
 ;4D formula
+N4DFormulas=4D 公式
+;4D formulas
+N4DFormulasWithAnalyticDE=带解析 DE 的 4D 公式
+;4D formulas with analytic DE
 N4DRotationOfTheWholeBulb=整个分形的 4D 旋转：
 ;4D rotation of the whole bulb:
 N4Da=4Da
@@ -2293,20 +2543,12 @@ Name2=名称
 ;Name
 NamedParams=命名参数：
 ;Named Params:
-NaviExpBright=真实亮度
-;True brightness
-NaviExpBrightHint=按计算结果显示图像：不应用亮度滑块。
-;Shows the picture as calculated: the brightness slider is not applied.
-NaviExpDetail=主窗口的细节
-;Main window's detail
-NaviExpDetailHint=使用主窗口的光线步长、DE 停止值和二分搜索步数计算，而不是导航器更快的设置。\n更慢，但表面细节与主图像一致。
-;Calculates with the main window's raystep, DE stop and binary search steps instead of the navigator's faster settings.\nSlower, but the surface detail looks like the main picture.
-NaviExpLight=主窗口的光照
-;Main window's lighting
-NaviExpLightHint=使用主窗口的光照，并跟随光照窗口中的更改。\n在此选择光照预设或动态雾会将其关闭。
-;Uses the main window's lighting and follows its changes in the Lighting window.\nChoosing a light preset or the dynamic fog here turns it off.
 NaviExperimental=实验性：与主窗口一致
 ;Experimental: match the main window
+NaviMainLook=主窗口的外观
+;Main window's look
+NaviMainLookHint=使用主窗口的光照和亮度。\n相机静止时，按主窗口将显示的样子计算视图：使用其细节、阴影、环境光遮蔽、反射和景深。\n继续移动会立即停止计算。\n关闭时图像绘制更快，便于探索。\n在此选择光照预设或动态雾会将其关闭。
+;Uses the main window's lighting and brightness.\nWhen the camera rests, the view is calculated as the main window would show it: with its detail, shadows, ambient occlusion, reflections and depth of field.\nMoving on stops it at once.\nOff, the picture is drawn faster, for exploring.\nChoosing a light preset or the dynamic fog here turns it off.
 Navigator=导航器
 ;Navigator
 Navigator2=导航器：{}
@@ -2337,8 +2579,16 @@ No=无
 ;no
 No2=否
 ;No
+No360TagsTheCalculatedPicture=无 360 标签：计算的画面不是宽为高两倍的球面全景（{0} x {1}）。请设置光学和尺寸后重新计算。
+;No 360 tags: the calculated picture is not a spherical panorama twice as wide as high ({0} x {1}). Set the optic, the size and calculate again.
+NoCopyOfMb3dRsInTheFolder=文件夹“{}”中没有用过的 mb3d-rs 副本。\n\n请选择您以前使用的副本所在的文件夹：其中有 Mandelbulb3D 程序。
+;There is no copy of mb3d-rs that was used in the folder "{}".\n\nChoose the folder of the copy you used before: the one with the program Mandelbulb3D in it.
+NoDescriptionFromTheAuthor=作者没有留下说明。
+;No description from the author.
 NoDoFOnTiles=图块不支持景深。
 ;No DoF on tiles.
+NoExampleFileUsesItTry=没有示例文件使用它；先单独试试，再放到 Amazing Box 后面的槽位 2 中。
+;No example file uses it; try it alone first, then in slot 2 behind an Amazing Box.
 NoFacesInTheFile=文件中没有面
 ;no faces in the file
 NoFileAdded=未添加文件
@@ -2379,6 +2629,8 @@ Noise=-噪点
 ;-noise
 NoiseAI=-噪点AI
 ;-noise AI
+NoiseDoctor=噪点医生
+;Noise doctor
 NoiseFilter=\s降噪滤镜
 ;\sNoise Filter
 NoiseFilterOnTheShownPicture=对显示的图像进行降噪（DCT 降噪，如 GIMP 的“Denoise DCT”），\n强度由光线数估算。渲染本身不会改变；\n下次更新时将再次显示未过滤的图像。
@@ -2387,8 +2639,12 @@ NoiseFilterStrength=降噪滤镜：强度 {}
 ;Noise filter: strength {}
 None=无
 ;none
+NoneOfTheFormulaSlotsHolds=没有任何公式槽位含有能生成分形的公式：每个槽位要么为空，要么迭代次数为 0，要么只含有改变空间的公式（{}）。\n\n请把一个分形公式（例如 Integer Power 或 Amazing Box）放入槽位，并设置至少 1 次迭代。
+;None of the formula slots holds a formula that makes a fractal: each one is empty, has 0 iterations, or holds a formula that only changes space ({}).\n\nPut a fractal formula, such as Integer Power or Amazing Box, into a slot and give it at least 1 iteration.
 Normal=正常
 ;Normal
+NormalMap=法线贴图
+;Normal map
 NormalStatusForThisFormula=将此公式设为正常状态
 ;Normal status for this formula
 NormalsOnDE=基于 DE 的法线：
@@ -2407,8 +2663,10 @@ NotAvailableForLinuxUseClaude=不支持 Linux：请使用下面的 Claude Code�
 ;Not available for Linux: use Claude Code below.
 NotEnoughMemoryAvailable=可用内存不足
 ;Not enough memory available
-NotFoundIfYouUseIt=未找到。如果你使用它，请在终端中运行一次此命令：
-;Not found. If you use it, run this command once in a terminal:
+NotFoundIfYouUseIt=未找到。Claude 桌面应用只需上方的“连接”按钮。要使用 Claude Code，请在 PowerShell（不是“运行”框）中用  {}  安装，然后打开一个新的 PowerShell 窗口，运行一次此命令：
+;Not found. Claude's desktop app needs only the Connect button above. To use Claude Code, install it in PowerShell (not the Run box) with  {}  then open a new PowerShell window and run this command once:
+NotFoundToUseClaudeCode=未找到。要使用 Claude Code，请在终端中用  {}  安装，然后打开一个新的终端，运行一次此命令：
+;Not found. To use Claude Code, install it in a terminal with  {}  then open a new terminal and run this command once:
 NotInstalledGetItFromClaude=未安装。请从 claude.ai/download 获取，启动一次，然后回到这里。
 ;Not installed. Get it from claude.ai/download, start it once, then come back here.
 NotSelected=未选择
@@ -2419,6 +2677,8 @@ NotSharingTickShareThisComputer2=未共享：勾选“共享本机”即可与 {
 ;Not sharing: tick "Share this computer" to render together with {}
 NoteToPreviewVertexColorsChoose=注意：要预览顶点颜色，请在预览窗口中选择点模式
 ;Note: to preview vertex colors, choose point-mode in the preview-window
+NothingCalculatedThePictureSWidth=未计算任何内容：图像的宽度和高度必须是不小于 1 的整数。
+;Nothing calculated: the picture's width and height must be whole numbers of at least 1.
 NothingRenderedYet={}：尚未渲染任何内容
 ;{}: nothing rendered yet
 NothingToSave=没有可保存的内容
@@ -2487,6 +2747,8 @@ OnlyToTheActualKeyframe=仅应用到当前关键帧
 ;Only to the actual keyframe
 OnlyWorkingIfSmoothNormalsWas=仅当计算时"平滑法线"设置为大于零时有效。
 ;Only working if 'Smooth normals' was set bigger than zero on calculation.
+OpaqueDepth=不透明深度
+;Opaque depth
 Open=打开
 ;Open
 Open2=打开(&O)
@@ -2529,12 +2791,18 @@ OpenParameter=打开参数
 ;Open parameter
 OpenParameterFromClipboardTextSelect=从剪贴板文本打开参数：\n选中包含 'Mandel...{..}' 的参数文本，\n按 ctrl+c，然后点击打开文本按钮。
 ;Open parameter from Clipboard text:\nSelect parameter text including 'Mandel...{..}',\npress ctrl+c and afterwards the open-txt button.
+OpenParameters=打开参数:
+;Open parameters:
 OpenProject=打开项目
 ;Open project
 OpenTextParameters=打开文本参数
 ;Open text parameters
 OpenTheAnimationMaker=打开动画制作器
 ;Open the animation maker
+OpenTheExample=打开示例
+;Open the example
+OpenTheFolder=打开文件夹
+;Open the folder
 OpenTheFolderOfTheFile=打开文件所在的文件夹
 ;Open the folder of the file
 OpenTheFolderOfTheLog=打开日志文件所在的文件夹（每天一个，保留 30 天）
@@ -2563,6 +2831,8 @@ OrMousewheel=（或鼠标滚轮）
 ;(or mousewheel)
 OrNegativeWhichIsSpecifiedIn=// 或为负，由最高位（符号位）指定。
 ;// or negative, which is specified in the high-order, sign bit.
+OrbitTrails=轨道轨迹
+;Orbit trails
 OrbitTrapMindistTo0=轨道陷阱（到 0 的最小距离）
 ;Orbit trap (mindist. to 0)
 Orig=原作：
@@ -2571,6 +2841,8 @@ OriginalParameterSizeWidthHeight=原始参数尺寸（宽，高）：
 ;Original parameter size (width, height):
 OtherFiles=其他文件
 ;Other files
+OuterRadius=外半径:
+;Outer radius:
 OutputFile=输出文件：
 ;Output file:
 OutputFolder=输出文件夹：
@@ -2595,6 +2867,8 @@ OverwriteExistingImages=覆盖已有图像
 ;Overwrite existing images
 OverwriteExistingM3IFiles=覆盖已有的 M3I 文件
 ;Overwrite existing M3I files
+OwnStepSettingsForThePasses=主通道之后的通道（阴影、遮蔽、体积光、反射）使用自己的步长设置
+;Own step settings for the passes after the main one (shadows, occlusion, volumetric light, reflections)
 PGM16BitPgm=PGM 16 位 (*.pgm)
 ;PGM 16 bit (*.pgm)
 PNG=PNG
@@ -2621,6 +2895,8 @@ PaintingAPreview=正在绘制预览
 ;painting a preview
 PaintsThePictureAgainWithThe=按这里的设置重新绘制带云的图片
 ;Paints the picture again with the clouds as set here
+PaletteShiftDegrees=调色板偏移（度）
+;Palette shift (degrees)
 Pano=全景
 ;pano.
 PanoramaModeTheFOVIsChoosen=全景模式：\n- FOV 自动选取\n- 使用 24 位 SSAO 或 DEAO 产生环境阴影\n- 推荐 2:1 的宽高比，但并非必须。
@@ -2633,6 +2909,12 @@ Parameter=参数
 ;Parameter
 Parameters=参数
 ;Parameters
+ParametersAndLights=参数和光照
+;Parameters and lights
+ParametersAsATextFileTxt=参数文本文件（.txt）
+;Parameters as a text file (.txt)
+ParametersAttached=参数：{}（附件）
+;Parameters: {} (attached)
 ParametersCopiedToTheClipboard=参数已复制到剪贴板。
 ;Parameters copied to the clipboard.
 ParametersLoadedPressCalculate3DTo=参数已加载，请按“计算 3D”开始渲染。
@@ -2649,6 +2931,8 @@ Pass=第 {} 遍
 ;pass {}
 Passes=遍数
 ;Passes
+PatienceA4DFormulaWithNumerical=需要耐心：数值 DE 的 4D 公式渲染慢；先用小尺寸，之后再提高细节。
+;Patience: a 4D formula with numerical DE renders slowly; start small and raise the detail later.
 PauseRendering=暂停渲染
 ;Pause rendering
 PausedPressToContinue=已暂停，按下以继续
@@ -2657,8 +2941,14 @@ PausingOnNextFrame=将在下一帧暂停...
 ;Pausing on next frame...
 PercentOfLocalDE=局部 DE 的百分比
 ;Percent of local DE
+Phase=相位:
+;Phase:
 Picture=张图像
 ;picture
+PictureJPEG=图像（JPEG）
+;Picture (JPEG)
+PictureSizePerEye=图像大小（每只眼）
+;Picture size (per eye)
 Pictures=张图像
 ;pictures
 PicturesAndFilesTheAssistantMakes=助手生成的图像和文件会保存到 {}；不会删除任何内容。大于 4K 的图像只有在您同意后才会生成，计算在 10 分钟后停止。助手所做的一切都记录在日志中。
@@ -2677,10 +2967,14 @@ Png=Png
 ;Png
 PngPar=png 参数：
 ;png par:
+PointRadiusInPixelsSmallerIs=点半径（像素）：越小越清晰，越大越平滑
+;Point radius in pixels: smaller is sharper, larger is smoother
 Points=点
 ;Points
 PointsColor=点颜色
 ;Points color
+PointsInS={}：{} 个点，用时 {} 秒
+;{}: {} points in {} s
 PortableGrayMap=Portable Gray Map
 ;Portable Gray Map
 PortableNetworkGraphic=Portable Network Graphic
@@ -2703,6 +2997,8 @@ PostProcessingColon=后期处理:
 ;Post processing:
 PostProcessingLower=后期处理
 ;post processing
+PostText=帖子文本：
+;Post text:
 Postprocess=后期处理
 ;Postprocess
 PowerRaiseBaseToAnyPower={ Power：计算底数的任意次幂。
@@ -2811,6 +3107,8 @@ Range=范围
 ;Range
 RawValuesMappedValuesClampedValues=原始值：\n  {}..\n  {}\n映射值：\n  {}..\n  {}\n限制值：\n  {}..\n  {}\n
 ;Raw Values:\n  {}..\n  {}\nMapped Values:\n  {}..\n  {}\nClamped Values:\n  {}..\n  {}\n
+RayStepOfThePostPasses=后续通道的光线步长：
+;Ray step of the post passes:
 Rays=光线数：
 ;Rays:
 RaystepDivisor=光线步长除数：
@@ -2819,6 +3117,8 @@ RaystepMultiplier=光线步长乘数：
 ;Raystep multiplier:
 RaystepSubDEstop=光线步长减 DEstop：
 ;Raystep sub DEstop:
+ReadingTheExampleFiles=正在读取示例文件 ...
+;Reading the example files ...
 ReadingTheHistoryEntries=正在读取历史记录…… {} 条记录
 ;Reading the history... {} entries
 ReadsTheLanguageFilesAgainAfter=在您编辑了某个语言文件之后，重新读取语言文件
@@ -2829,6 +3129,8 @@ RecalculateASelection=\s重新计算选区
 ;\sRecalculate a Selection
 RecalculatingTheSelection=正在重新计算选区
 ;recalculating the selection
+RecentColours=最近的颜色：
+;Recent colors:
 RecordedSKeyframesOfTheFlight=已记录飞行的 {} 个关键帧
 ;Recorded {} keyframes of the flight
 RecordsAFlightWhileTheButton=录制飞行：按钮按下期间，导航器的每个新视角（每秒最多两次）都成为动画的下一个关键帧
@@ -2839,6 +3141,10 @@ RectLower=直线
 ;rect.
 Rectilinear=直线
 ;Rectilinear
+Redo=重做:
+;Redo:
+ReduceTheMeshToThisShare=把网格减到其顶点的此比例（百分比，顶点聚类）；100 保持计算原样
+;Reduce the mesh to this share of its vertices (percent, vertex clustering); 100 keeps it as traced
 ReducesBlockyArtifactsNoMoreThat=减少块状伪影，由于采用样条插值，现已不那么重要。
 ;Reduces blocky artifacts, no more that important due to spline interpolation.
 ReducesTheRaystepMultiplierToAvoid=减小光线步长乘数以避免过步。\n会使渲染变慢。
@@ -2889,6 +3195,8 @@ Remove=移除
 ;Remove
 RemoveThisFormulaFromTheLocal=从本地应用数据文件夹中移除此公式
 ;Remove this formula from the local appdata folder
+Render=渲染
+;Render
 RenderAllTilesIncludedInThe=渲染以下行中包含的所有图块：
 ;Render all tiles included in the lines:
 RenderBothEyeImagesAndShow=渲染双眼图像并显示并排立体预览，不保存。
@@ -2921,12 +3229,24 @@ RenderThisTile=渲染此图块
 ;Render this tile
 RenderThisTileAgain=重新渲染此图块
 ;Render this tile again
+Renderer=渲染器
+;Renderer
+Rendering=正在渲染...
+;Rendering...
 RenderingNow=正在渲染
 ;rendering now
 RenderingSliceOf=正在渲染切片：{}/{}
 ;Rendering slice: {} of {}
+RendersBothEyesWithTheDistances=使用立体选项卡中的距离和交叉眼设置渲染双眼
+;Renders both eyes with the distances and the cross-eyed setting of the Stereo tab
+RendersTheFixedBenchmarkSceneInteger=在处理器和显卡上渲染固定的基准场景（Integer Power，640 x 512，120 次迭代，主通道），使不同电脑的结果可以比较。请原样发布文本。
+;Renders the fixed benchmark scene (Integer Power, 640 x 512, 120 iterations, the main pass) on the processor and on the graphics card, so results from different computers compare. Post the text as it is.
+RendersTheMiddleOfThePicture=仅用主通道在三种步长设置下渲染画面中央，并统计各自的斑点和孔洞。推荐的设置可以应用到场景。
+;Renders the middle of the picture with the main pass alone under three step settings and counts the specks and holes in each. The recommended setting can be applied to the scene.
 RepeatFromHere=从此处重复
 ;Repeat from here
+RepeatThePictureInItself=在图像中重复图像自身（德罗斯特效应）
+;Repeat the picture in itself (the Droste effect)
 RerenderAllKeyframePreviewImages=重新渲染所有关键帧预览图
 ;Rerender all keyframe preview images
 Reset=重置
@@ -2995,6 +3315,8 @@ RoughImage=粗略图像
 ;rough image
 Roughness=粗糙度
 ;Roughness
+RoundsTheEdgesSmallValuesKeep=使边缘圆润；小值保持形状，大值使其融化
+;rounds the edges; small values keep the shape, large ones melt it
 RoutAngleOfXY=X, Y 的 Rout 角
 ;Rout angle of X, Y
 RoutAngleOfXZ=X, Z 的 Rout 角
@@ -3005,6 +3327,14 @@ Rows=行
 ;Rows
 RowsOfTiles=分块行数
 ;Rows of tiles
+RunTheBenchmark=运行基准测试
+;Run the benchmark
+RunTheNoiseDoctor=运行噪点医生
+;Run the noise doctor
+Running0=运行中：{0} ...
+;Running: {0} ...
+RunningTheNoiseDoctor=噪点医生运行中 ...
+;Running the noise doctor ...
 SLeft=剩余 {} 秒
 ;{} s left
 SSAO15=SSAO15
@@ -3015,6 +3345,8 @@ SSAO24=SSAO24
 ;SSAO24
 SSAO24r=SSAO24r
 ;SSAO24r
+SamplesMillions=采样（百万）
+;Samples (millions)
 SartTheMainRenderingOfThe=开始图像的主渲染。
 ;Sart the main rendering of the image.
 Saturation=饱和度
@@ -3043,6 +3375,8 @@ SaveAsImageAtTheLocation=保存为图像到您指定的位置
 ;Save as image at the location you specify
 SaveBtrace2=保存 btrace2...
 ;Save btrace2...
+SaveColors=保存颜色...
+;Save colors...
 SaveCompleteM3I=保存完整的 M3I
 ;Save complete M3I
 SaveExit=保存并退出
@@ -3057,20 +3391,30 @@ SaveM3iFiles=保存 m3i 文件
 ;Save m3i files
 SaveM3iFilesIncludingTheInternal=保存 m3i 文件时包含内部图像缓冲区，保留反射等。
 ;Save m3i files including the internal image buffer, saving reflections etc.
+SaveParameters=保存参数:
+;Save parameters:
 SaveParametersOnly=仅保存参数
 ;Save parameters only
 SaveParametersToClipboardAsText=将参数以文本形式保存到剪贴板，\n之后可按 ctrl+v 将文本粘贴到其他地方。
 ;Save parameters to Clipboard as text,\nafterwards you can press ctrl+v to insert the text somewhere else.
 SavePic=保存图片
 ;Save pic
+SavePicture=保存图像:
+;Save picture:
+SavePicture2=保存图像...
+;Save picture...
 SaveProject=保存项目
 ;Save project
+SaveStereoSettings=保存立体设置
+;Save stereo settings
 SaveTextParametersInThePNG=选中时，将文本参数保存到 PNG 文件中。\n例如在 gimp 中可通过\n"图像属性" -> 注释查看。
 ;Save text parameters in the PNG file, if selected.\nYou can see these for example in gimp under\n'Image Properties' -> Comment.
 SaveTheAnimationParameters=保存动画参数
 ;Save the animation parameters
 SaveTheCodeF5=保存代码 <F5>
 ;Save the code <F5>
+SaveTheCurrentStereoPreviewLayoutAndDistances=将交叉眼预览、图像宽度、屏幕距离和最小距离保存为下次启动程序时的默认值。
+;Save Cross-eyed Preview, Image Width, Screen Distance, and Minimal Distance as the defaults for the next program start.
 SaveTheImageAsBMPOr=将图像保存为 BMP 或 PNG 文件，按当前视图比例缩放。
 ;Save the image as BMP or PNG file, scaled like the current view.
 SaveTheImageAsBMPOr2=将图像保存为 BMP 或 PNG 文件。启用“带 Z 缓冲”选项时，Z 缓冲也会一同保存。
@@ -3079,10 +3423,14 @@ SaveTheImageAsJPEGFile=将图像保存为 JPEG 文件，按当前视图比例缩
 ;Save the image as JPEG file, scaled like the current view.
 SaveTheM3CFileEveryUpdate=每次更新且已过 5 分钟时保存 M3C 文件
 ;Save the M3C file every update and 5 minutes passed
+SaveTheViewSRotationIn=将视图的旋转保存到文件，以便在其他场景中使用。
+;Save the view's rotation in a file, to use it in another scene.
 SaveThisVoxelProject=保存此体素项目
 ;Save this voxel project
 SaveType=保存类型：
 ;Save type:
+SaveXYAndZMid=将 X、Y、Z 中心、Z 起点、Z 终点和缩放保存到文件，以便在其他场景中使用。
+;Save X, Y and Z mid, Z start, Z end and zoom in a file, to use them in another scene.
 SaveZBufferPng=保存 Z 缓冲 (png)
 ;Save Z buffer (png)
 SaveZBufferToo=同时保存 Z-buffer
@@ -3097,8 +3445,12 @@ SavedLower=已保存
 ;saved
 SavedOpenEXRFloatingPointColoursAnd=已保存 {}（OpenEXR，浮点颜色和图层）
 ;Saved {} (OpenEXR, floating point colours and layers)
+SavedStereoSettings=立体设置已保存。
+;Stereo settings saved.
 SavedTransparentBackground=已保存 {}（透明背景）
 ;Saved {} (transparent background)
+SavesTheLightingWithTheseColors=把带有这些颜色的光照保存为光照文件（.m3l，MB3D 也能用）；“从文件取颜色”可以从中取回这些颜色。
+;Saves the lighting with these colors as a light file (.m3l, also for MB3D); "Colors from file" takes the colors back from it.
 Saving=保存：
 ;Saving:
 SavingSucceeded=保存成功
@@ -3117,6 +3469,8 @@ ScaleTheValuesByTheSelected=按所选百分比缩放数值。
 ;Scale the values by the selected percentage.
 ScaleValueOfTheBeginningFormula=起始公式的缩放值，影响 DE 精度
 ;Scale value of the beginning formula, affects the DE accuracy
+ScalesOneCoordinateEachIteration1=每次迭代缩放一个坐标；-1 镜像，0 压平
+;scales one coordinate each iteration; -1 mirrors it, 0 flattens it
 ScalesTheMaximumLengthOfThe=缩放要计算的环境光线的最大长度。\n大于 1 的值使阴影更有深度，\n小于 1 的值使阴影更局部化。
 ;Scales the maximum length of the ambient rays to be calculated.\nUse a value bigger than 1 to give more depth to the shadows,\nvalues below 1 gives more local shadows.
 ScanPreview=扫描预览
@@ -3135,6 +3489,8 @@ SecantSearchForTheSurface=用割线法搜索表面
 ;Secant search for the surface
 SecantSearchmode=割线搜索模式：
 ;Secant searchmode:
+Second=第二
+;second
 SecondFocusPointIfDifferentFrom=第二个焦点，若与第一个不同，\n则得到一条焦线而非一个焦点。\n（物理上不太真实，但很实用）\s
 ;Second focus point, if different from the first one\nyou get a focus line instead of a focus point.\n(physically not very realistic, but good to have)\s
 SeeAlsoTheMapColoringOptions=另请参阅主窗口"着色"选项卡中的贴图着色选项。
@@ -3177,6 +3533,8 @@ SessionsAndCrashes=会话和崩溃
 ;Sessions and crashes
 Set=设置
 ;Set
+SetItUpNowTheFormulas=现在设置吗？公式留在原来的槽位：第一部分使用{}，第二部分使用{}，以 min 连接（两个物体都显示）。
+;Set it up now? The formulas stay in their slots: the first part takes {}, the second part {}, joined with min (both objects).
 SetLightfuncToCosine=光照函数设为余弦
 ;Set lightfunc to cosine
 SetTheMapsOrientationRelativeTo=将贴图方向设为相对于物体。\n在动画中使用，可将光源固定到场景上。
@@ -3185,6 +3543,8 @@ SetTheVisualThemeOfThe=设置应用程序的视觉主题
 ;Set the visual theme of the application
 SetTo0=设为 0
 ;set to 0
+SetUpDECombination=设置 DE 组合
+;Set up DE combination
 SetsAutomaticallyTheCorrespondendingLightFunctio=计算阴影时，自动将对应的光照函数\n设为余弦。\n余弦和二次余弦函数与阴影配合效果良好。
 ;Sets automatically the correspondending light function to cosine,\nwhen the shadow is calculated.\nThe cosine and the quadratic cosine function works well with the shadow.
 SettingTheVisualTheme=设置视觉主题
@@ -3193,12 +3553,18 @@ ShadersCompiling=正在编译着色器
 ;shaders compiling
 ShadowsAndAO=阴影和 AO
 ;shadows and AO
+Share=分享
+;Share
 ShareRenderingBetweenYourComputersThrough=通过共享文件夹在您的多台计算机之间分担渲染
 ;Share rendering between your computers through a shared folder
+ShareThePictureItsParametersAs=分享：图像、参数文本文件和帖子文本，可直接发到群组
+;Share: the picture, its parameters as a text file and the text of a post, ready for a group
 ShareThisComputerRenderTheJobs=共享本机：渲染文件夹中的任务，并把我的任务交给集群
 ;Share this computer: render the jobs of the folder, and give mine to the swarm
 SharedFolder=共享文件夹：
 ;Shared folder:
+SharedInThePostTextIs=已保存到文件夹“{}”；帖子文本已复制到剪贴板。
+;Saved in the folder "{}"; the post text is on the clipboard.
 SharingButNoOtherComputerIs=已共享，但集群中暂无其他计算机：渲染仅在本机运行
 ;Sharing, but no other computer is in the swarm yet: renders run on this computer alone
 SharingStopped=共享已停止：{}
@@ -3265,6 +3631,10 @@ Sliding=平移
 ;Sliding
 SlidingWalkingStep=平移+行走步长：
 ;Sliding+Walking step:
+Slot=槽位 {}
+;slot {}
+SlotsTo=槽位 {} 到 {}
+;slots {} to {}
 SmoothDEcomb=平滑 DEcomb：
 ;Smooth DEcomb:
 SmoothImageOnLoad=加载时平滑图像
@@ -3279,6 +3649,10 @@ SmoothSolidWithEdges=带边线的平滑实体
 ;Smooth Solid with Edges
 SoftClipping=软裁剪：
 ;Soft clipping:
+SoftDepthKeepsTheGlowSee=柔和深度让光晕保持半透明，同时显示哪个表面在前面
+;Soft depth keeps the glow see-through but shows which surface is in front
+SoftDepthRecommended=柔和深度（推荐）
+;Soft depth (recommended)
 SoftensTheHardShadowsTheValue=柔化硬阴影。该值相对于光源大小，值越大阴影越柔和。
 ;Softens the hard shadows. The value is relative to the size of the lightsource, a bigger value leads to a softer shadow.
 SofterHS=更柔和的硬阴影
@@ -3317,6 +3691,8 @@ StartBatchRendering=开始批量渲染
 ;Start batch rendering
 StartFrom=起点
 ;Start from
+StartFromAnExampleOpenOne=从示例开始：打开一个，一点一点地改参数。
+;Start from an example: open one and change the values a little at a time.
 StartIndex=起始索引：
 ;Start index:
 StartRendering=开始渲染
@@ -3329,6 +3705,8 @@ StartRenderingAnimationImages=开始渲染动画图像
 ;Start rendering animation images
 StartRenderingSlices=开始渲染切片
 ;Start rendering slices
+StartWithoutThem=不迁移直接开始
+;Start without them
 StartsRenderingAllSelectedM3PFiles=开始渲染所有选中的 M3P 文件
 ;Starts rendering all selected M3P files
 Statistics=统计
@@ -3339,18 +3717,28 @@ StepRelax=步长放宽：
 ;Step relax:
 StepcountForBinarySearch=二分查找\n步数：
 ;Stepcount for \nbinary search:
+StepsAndNoise=步长与噪点
+;Steps and noise
+StepsAndNoise2=步长与噪点...
+;Steps and noise...
 StepwidthLimiter=步长限制器：
 ;Stepwidth limiter:
 Stereo=立体
 ;Stereo
 StereoComposingPreview=立体：正在合成预览
 ;stereo: composing preview
+StereoCurrentSettings=立体（当前设置）
+;Stereo (current settings)
 StereoPairsCannotBeRenderedWith=立体图像对无法分块渲染。请先关闭分块。
 ;Stereo pairs cannot be rendered with tiles. Turn tiling off first.
+StereoPointsInS=立体 {}：{} 个点，用时 {} 秒
+;Stereo {}: {} points in {} s
 StereoRenderingLeftEye=立体：正在渲染左眼
 ;stereo: rendering left eye
 StereoRenderingRightEye=立体：正在渲染右眼
 ;stereo: rendering right eye
+StereoSettingsMustBePositiveNumbers=图像宽度、屏幕距离和最小距离必须为正数，才能保存立体设置。
+;Image Width, Screen Distance, and Minimal Distance must be positive numbers before the stereo settings can be saved.
 StickThisWindowToTheLeft=将此窗口吸附到左侧
 ;Stick this window to the left side
 StickThisWindowToTheRight=将此窗口吸附到右侧
@@ -3367,6 +3755,8 @@ StopRenderingTheAnimation=停止渲染动画。
 ;Stop rendering the animation.
 StopTheCurrentCalculation=停止当前计算。
 ;Stop the current calculation.
+Stopped=已停止。
+;Stopped.
 Stopping=正在停止...
 ;Stopping...
 StoppingThisComputerFinishesThePart=正在停止：本机将完成正在渲染的部分
@@ -3387,6 +3777,8 @@ StrengthOfDynamicFog=动态雾的强度。
 ;Strength of dynamic fog.
 StrengthSizeFractalUnitsAndFineness=起伏的强度、大小（分形单位）和精细度（0.2 平滑到 0.8 粗糙）
 ;Strength, size (fractal units) and fineness (0.2 smooth to 0.8 grainy) of the relief
+StretchesTheSpaceEachIterationAround=每次迭代拉伸空间；2 或 3 左右得到经典形状，负号使其镜像，1 到 1.5 之间会使其融化
+;stretches the space each iteration; around 2 or 3 gives the classic shape, a minus sign mirrors it, values between 1 and 1.5 melt it
 StretchesUpperAndLowerPartsMaybe=拉伸上下部分，对在完整球面选项中使用普通图像可能有用。
 ;Stretches upper and lower parts, maybe useful for a common image in full sphere option.
 SubframeCountMultiplicator=子帧数\n乘数：
@@ -3397,6 +3789,8 @@ SubframesToRender=之间渲染的子帧数
 ;Subframes to render
 SubframesToRenderBetween=之间渲染的  \n子帧数：
 ;Subframes to  \nrender between:
+SubsurfaceLightLower=次表面光照
+;subsurface light
 SubtractAnAmountOfDEstopFrom=从下一步光线步长中减去一部分 DEstop，建议在 DEstop 值较大时使用。
 ;Subtract an amount of DEstop from next raystep, recommended on high DEstop values.
 SupportNetworkRendering=支持网络渲染
@@ -3431,12 +3825,22 @@ SwitchBackToTheDefaultTheme=切换回默认主题
 ;Switch back to the default theme
 TakeTheEntryOutOfThe=从历史记录中移除该记录（已计算图像的参数和缩略图会被删除；其他文件保留在原处）
 ;Take the entry out of the history (a calculated picture's parameters and thumbnail are deleted; other files stay where they are)
+TakesOnlyTheColorsFromThe=只从剪贴板上的参数（例如从帖子中复制的）读取颜色。
+;Takes only the colors from the parameters on the clipboard (copied from a post, for example).
+TakesOnlyTheColorsTheSurface=只从参数文件（.m3p、.m3i、文本）或光照文件（.m3l）读取颜色（表面调色板、其透明度和内部颜色）：光源、分形和视角保持不变。
+;Takes only the colors (the surface palette, its transparency and the inside colors) from a parameter file (.m3p, .m3i, text) or a light file (.m3l): the lights, the fractal and the view stay as they are.
 TargetMapSlot=目标贴图槽
 ;Target Map Slot
 TargetMapSlotUseThisNumber=目标贴图槽。在分形中使用此编号作为贴图（例如作为高度图），即可得到动画贴图
 ;Target Map Slot. Use this number as map in your fractal, e. g. as heightmap, in order to have an animated map
 Template=模板：
 ;Template:
+TextureExport=纹理导出...
+;Texture export...
+TextureExport2=纹理导出
+;Texture export
+ThatIsThisCopysOwnFolder=这是本副本自己的文件夹。请选择您以前使用的副本所在的文件夹。
+;That is the folder of this copy. Choose the folder of the copy you used before.
 TheAmazingBoxAkaMandboxFormula='Amazing Box'，又名 Mandbox 公式，由 TGlad 在 fractalforums.com 发明。\n\n一次迭代的公式如下：\n\nx = abs(x+Fold) - abs(x-Fold) - x\ny = abs(y+Fold) - abs(y-Fold) - y\nz = abs(z+Fold) - abs(z-Fold) - z\nrr = x*x + y*y + z*z\nif rr < sqr(Min_R) then m = Scale/sqr(Min_R) else\nif rr < 1 then m = Scale/rr else m = Scale\nx = x * m + Cx\ny = y * m + Cy\nz = z * m + Cz
 ;The 'Amazing Box' aka Mandbox formula, invented by TGlad at fractalforums.com.\n\nThe formula for one iteration looks like this:\n\nx = abs(x+Fold) - abs(x-Fold) - x\ny = abs(y+Fold) - abs(y-Fold) - y\nz = abs(z+Fold) - abs(z-Fold) - z\nrr = x*x + y*y + z*z\nif rr < sqr(Min_R) then m = Scale/sqr(Min_R) else\nif rr < 1 then m = Scale/rr else m = Scale\nx = x * m + Cx\ny = y * m + Cy\nz = z * m + Cz
 TheAmountOfAddedDiffuseAnd=漫反射与高光颜色之和大于 1，\n是否将其缩小以获得更真实的着色？
@@ -3455,10 +3859,14 @@ TheBTracer2CacheFormatIsNot2=不支持 BTracer2 缓存格式，网格未保存�
 ;The BTracer2 cache format is not supported, the mesh was not saved.
 TheBackgroundImageCouldNotBe=无法加载背景图像。
 ;The background image could not be loaded.
+TheBackgroundPictureWasCopiedInto=背景图片 {} 已复制到贴图文件夹：{}
+;The background picture {} was copied into the maps folder: {}
 TheBailoutValueForEscapetimeFormulas=逃逸时间公式的逃逸值。\n如果迭代时 3D 值超过此值，\n则当前点不属于该物体。
 ;The bailout value for escapetime formulas.\nIf the 3d value exceeds this value while iterating,\nthe current point does not belong to the object.
 TheBlurRadiusWillBeLimited=模糊半径将被限制在此值以内。\n当某些图像区域的半径变得非常大时可加快渲染。
 ;The blur radius will be limited at this value.\nCan speedup rendering when the radius becomes very huge in some image parts.
+TheBoxFoldSLimitWhat=盒折叠的界限：超出的部分被折回；1 是经典的盒子，越小折得越多
+;the box fold's limit: what lies beyond is mirrored back; 1 is the classic box, smaller folds more
 TheCalculationFailed=计算失败：{}
 ;The calculation failed: {}
 TheCalculationFailedLower=计算失败
@@ -3469,12 +3877,18 @@ TheCameraFliesOnIntoThe=相机持续飞入分形内部，缩放随与它的距�
 ;The camera flies on into the fractal, the zoom following the distance to it, and steers through its gaps; a keyframe every half second (Catmull-Rom). It ends early at a dead end, at the limit of double precision or when it leaves the fractal
 TheCameraLeftTheFractal=相机离开了分形
 ;the camera left the fractal
+TheCentreAsAPartOf=中心，以图像宽度和高度的比例表示；0.5 为正中
+;The centre as a part of the picture's width and height; 0.5 is the middle
 TheChosenValueOverAllFrames=所选数值在动画所有帧上的变化：上下拖动关键帧的方块，或点击它并输入数值
 ;The chosen value over all frames of the animation: drag a keyframe's square up or down, or click it and type its value
+TheColourAsHexadecimalRGBAs=以十六进制 RGB 表示的颜色，格式为 #RRGGBB（# 可省略；#RGB 也可以）
+;The color as hexadecimal RGB, as #RRGGBB (the # is optional; #RGB works too)
 TheColourOfDeepWaterThe=深水的颜色：水自身的光，也是水下物体随深度变成的颜色（点击更改）
 ;The colour of deep water: the water's own light, and the colour what lies under it turns to with depth (click to change)
 TheCommandLineProgramMb3dWas=在本程序所在位置找不到命令行程序 mb3d：请重新安装本程序。
 ;The command line program mb3d was not found next to this program: install the program again.
+TheDIFSFormulasHereOnlyTransform=这里的 dIFS 公式（{}）只变换空间：移动、旋转、折叠或重复空间。dIFS 链在它们之后还需要一个真正绘制形状的 dIFS 形状公式，例如 boxIFS、cylinderIFS 或 HeightMapIFS。
+;The dIFS formulas here ({}) only transform space: they move, turn, fold or repeat it. A dIFS chain also needs a dIFS shape formula after them that draws something, such as boxIFS, cylinderIFS or HeightMapIFS.
 TheDefaultNumberingIncludes2Numbers=默认编号包含 2 个数字，分为 X 和 Y。\n选择此项后，编号只有一个数字，\n在每列中递增并延续到下一行。
 ;The default numbering includes 2 numbers, seperated in X and Y.\nIf you choose this option, the numbering is only one number,\nincreasing in each column and follows on the next row.
 TheDefaultOutputIsWhiteFor=默认输出中物体为白色，外部区域为黑色。\n选择此项可反转颜色。
@@ -3493,6 +3907,8 @@ TheEntriesUnderTheirDaysA=记录按日期排列；打开某一天（点击它）
 ;The entries under their days; a day's entries and pictures show when it is opened (a click on it)
 TheEntryCouldNotBeRemoved=无法移除该记录。
 ;The entry could not be removed.
+TheExponentOfTheBulb8=球体的指数；8 得到经典的 Mandelbulb，2 很平滑，更高的值褶皱更多
+;the exponent of the bulb; 8 gives the classic Mandelbulb, 2 is smooth, higher values give more folds
 TheFileIsNotThereAny=该文件已不存在。
 ;The file is not there any more.
 TheFileM3fAlreadyExistsDo=文件 <{}.m3f> 已存在。是否覆盖？
@@ -3503,10 +3919,20 @@ TheFirstFocusPointTheValue=（第一个）焦点。\n该值相对于观察者的
 ;The (first) focus point.\nThe value is relative to the viewers Zstart value,\nnormalized to the imagewidth.
 TheFlyThroughCannotStartHere=无法在此开始穿越飞行：{}
 ;The fly-through cannot start here: {}
+TheFoldSOffsetOnOne=折叠在某一轴上的偏移；1 是原始形状，其他值会移动各个副本
+;the fold's offset on one axis; 1 is the plain shape, other values shift the copies
 TheFolderDoesNotExistOr=文件夹不存在（或无法访问）
 ;the folder does not exist (or is not reachable)
+TheFolderOfYourEarlierCopy=您以前的 mb3d-rs 副本所在的文件夹
+;The folder of your earlier copy of mb3d-rs
+TheFormulaAloneAtItsDefault=仅此公式，取默认值
+;The formula alone, at its default values
+TheFormulaBookEveryFormulaIn=公式手册：用文字介绍每个公式，附图片、参数说明和示例文件
+;The formula book: every formula in words, with a picture, its values explained and example files
 TheFormulaNameShouldStartWith=公式名称应以“JIT”开头，以便与基于 ASM 的公式区分
 ;The formula name should start with "JIT" in order to distinguish those formulas from the ASM-based formulas
+TheFourthCoordinateThisStartsIt=第四坐标：这让它从偏离 0 的位置开始；4D 旋转会转动它
+;the fourth coordinate: this starts it away from 0; the 4D rotation turns it
 TheFractalIsInNoneOf=分形不在任何一个视图中。
 ;The fractal is in none of the views.
 TheFractalOfTheMainWindow=把主窗口的分形导出为高斯泼溅，以便在 Blender（5.3 及以上）和其他泼溅查看器中从各个方向观看。它从多个方向计算，每个像素都成为一个带有自身颜色的泼溅点。
@@ -3527,6 +3953,8 @@ TheImageSizeChangedCalculateThe=图像尺寸已更改：请重新计算图像
 ;the image size changed: calculate the image again
 TheItsTrapModeDependsOn=its.trap 模式取决于"着色"选项卡中计算时所用的选项。
 ;The its.trap mode depends on the calculated option in the "Coloring" tab.
+TheJuliaConstantOfThisFormula=仅此公式的 Julia 常数；场景的 Julia 模式在公式窗口中
+;the Julia constant of this formula alone; the scene's Julia mode is in the Formulas window
 TheLastKeyframe=最后一个关键帧
 ;The last keyframe
 TheLastSessionCrashed=上次会话崩溃了：{}。更多信息见“日志”窗口（标题栏中的图标）。
@@ -3535,6 +3963,8 @@ TheLastSessionDidNotEnd=上次会话未正常结束（卡死、被终止或崩�
 ;The last session did not end properly (it froze, was killed or crashed): {}. What it did last is in the log (the Log window, the icon in the title bar).
 TheMainEditorIsStillRendering=主编辑器仍在渲染。请先停止它或等待其完成。
 ;The main editor is still rendering. Please stop it first or wait until it is done.
+TheMainPassCanMarchWith=主通道可以用极细的光线步长行进，而阴影、遮蔽和反射保持正常步长：细步长只在看得见的地方花费时间。随参数保存。
+;The main pass can march with a very fine ray step while the shadows, the occlusion and the reflections keep a normal one: the fine step then costs time only where it shows. Kept with the parameters.
 TheMainWindowSView=主窗口的视图
 ;The main window's view
 TheMapOptionsCalculatesXY=映射选项根据特定向量计算球面映射的 x,y 坐标，\n这也会改变通常基于平滑迭代的\n第一颜色选择。\n您必须重新计算图像才能看到\n这些选项更改的结果。
@@ -3551,12 +3981,24 @@ TheNewestJobSoFarRendered=目前最新的任务：已渲染的部分、进行中
 ;The newest job so far: rendered parts, parts under way (with their progress), missing parts
 TheParametersDoNotMatchThe=参数已与未完成的计算不再匹配：请按“计算 3D”重新计算。
 ;The parameters do not match the unfinished calculation any more: press "Calculate 3D" to calculate them.
+ThePartOfAStepOverWhich=0 到 1：相邻复制相互渐变所占一级的比例；0 保留硬边
+;0 to 1: the part of a step over which neighbouring copies crossfade; 0 leaves hard edges
+ThePartOfTheDECombination=DE 组合的{}部分把 dIFS 公式（{}）和其他公式（{}）混在一起。每个部分只能计算一类：请把 dIFS 公式放在一个部分，其他公式放在另一个部分（公式窗口的“DEcombinate”选项卡设置第二部分从哪里开始）。
+;The {} part of the DE combination mixes dIFS formulas ({}) with others ({}). Each part calculates one kind only: put the dIFS formulas in one part and the others in the other part (the "DEcombinate" tab of the Formula window sets where the second part starts).
 ThePictureDoesNotMatchIts=图像与其计算不匹配：请重新计算。
 ;The picture does not match its calculation: calculate it again.
+ThePictureRepeatedInItself=如埃舍尔的《版画画廊》那样，图像在自身中不断重复：对整幅图像的最后一道处理，随参数一起保存
+;The picture repeated in itself, as in Escher's Print Gallery: a last pass over the whole picture, saved with the parameters
 ThePictureSFinishingAfterAll=在所有其他处理之后对图片的修饰：曝光、强光周围的辉光、胶片色调映射、调色、暗角和色边
 ;The picture's finishing after all other passes: exposure, glow around bright light, filmic tone mapping, colour grading, a vignette and colour fringes
 ThePlaneSColourClickTo=平面的颜色（点击更改）
 ;The plane's colour (click to change)
+ThePreviewIsTheCalculatedPicture=预览是缩小后的已计算图像。"立即绘制"以全尺寸绘制该效应；效应随参数保存，并用于动画帧。
+;The preview is the calculated picture at a reduced size. Paint now paints the effect at full size; it is saved with the parameters and used for animation frames.
+TheRadiiAsPartsOfThe=半径，以图像短边的比例表示：两半径之间的环是保留下来的图像部分
+;The radii as parts of the picture's shorter side: the ring between them is the part of the picture kept
+TheRadiusOfTheSphericalFold=球折叠内球的半径；内部会被放大；0.5 是经典值，0 则关闭
+;the radius of the spherical fold's inner sphere; what lies inside is blown up; 0.5 is the classic value, 0 switches it off
 TheRotationIsPerformedAroundThe=旋转围绕中点 (Xmid, Ymid, Zmid) 进行
 ;The rotation is performed around the Midpoint (Xmid, Ymid, Zmid)
 TheRotationsArePerformedInA=旋转依次进行，先 XW 平面，最后 ZW 平面。
@@ -3567,10 +4009,14 @@ TheSelectionMustBeBiggerThan=选区的宽度和高度都必须大于 2 像素。
 ;The selection must be bigger than 2 pixels in width and height.
 TheSelectionMustBeBiggerThanLower=选区的宽度和高度都必须大于 2 像素
 ;the selection must be bigger than 2 pixels in width and height
+TheSettingsBackToTheirStart=设置恢复为初始值
+;The settings back to their starting values
 TheSharedFolderOfTheSwarm=集群的共享文件夹
 ;The shared folder of the swarm
 TheSineBulbWhereArbitraryPower=可使用任意幂值的正弦球茎，计算比整数幂慢。\n\nr  = sqrt(x*x + y*y + z*z)\nth = ArcTan2(y, x) * Float_power\nph = ArcSin(z/r) * Float_power\nr  = Power(r, Float_power)\nx  = r * cos(ph) * cos(th) + Cx\ny  = r * cos(ph) * sin(th) + Cy\nz  = Z_multiplier * r * sin(ph) + Cz
 ;The sine bulb where arbitrary power values can be used, the calculation is slower than of integer powers.\n\nr  = sqrt(x*x + y*y + z*z)\nth = ArcTan2(y, x) * Float_power\nph = ArcSin(z/r) * Float_power\nr  = Power(r, Float_power)\nx  = r * cos(ph) * cos(th) + Cx\ny  = r * cos(ph) * sin(th) + Cy\nz  = Z_multiplier * r * sin(ph) + Cz
+TheSizeOfTheBaseShape=基本形状的大小，以场景单位计
+;the size of the base shape, in scene units
 TheSizeOfTheCloudsFeatures=云形状的大小（分形单位）及其颜色（点击）
 ;The size of the clouds' features in fractal units, and their colour (click)
 TheSizeOfTheTiles=图块的大小
@@ -3591,10 +4037,16 @@ TheViewIsFilledWithThe=画面已被分形填满
 ;the view is filled with the fractal
 TheViewShowsOnlySky=画面中只有天空
 ;the view shows only sky
+TheWallThicknessOfAHollow=空心形状的壁厚
+;the wall thickness of a hollow shape
 Themes=主题
 ;Themes
 ThereIsAFileAlready=文件 {} 已存在。
 ;There is a file {} already.
+TheseCouldNotBeMovedAnd=以下内容无法移动，仍在旧文件夹“{}”中：{}
+;These could not be moved and are still in the old folder "{}": {}
+TheseParametersUseTheFormulaWhich=这些参数使用了公式“{}”，但这里没有安装。\n\n公式是以 .m3f 结尾的文件。获取 {}.m3f（它通常和参数一起分享，在群组的文件中或公式包里），并放入其中一个公式文件夹：\n{}\n\n然后重新打开或粘贴参数。
+;These parameters use the formula "{}", which is not installed here.\n\nFormulas are files ending in .m3f. Get {}.m3f (it is often shared together with the parameters, in a group's files or in a formula pack) and put it into one of the formula folders:\n{}\n\nThen open or paste the parameters again.
 ThingsToAskTheAssistant=可以向助手提的请求
 ;Things to ask the assistant
 ThisComputer=本机：
@@ -3605,12 +4057,18 @@ ThisFileAlreadyExistsDoYou=此文件已存在。确定要覆盖吗？
 ;This file already exists. Do you really want to overwrite it?
 ThisIsAAbsoluteOffsetIn=这是旋转后的分形体在 x 方向上的绝对偏移。
 ;This is a absolute offset in x direction of the rotated bulb.
+ThisIsANewCopyOf=这是 mb3d-rs 的一个新副本。它旁边是您以前使用的副本，位于文件夹“{}”中。\n\nmb3d-rs 的每个副本都把您的东西保存在自己的文件夹里：您的设置、图片的历史记录、保存的参数、添加的贴图、大图渲染和网格。所以它们在这里看起来不见了。\n\n迁移过来：您的设置会被复制，您制作的一切会移到这个副本中。旧副本仍可启动，只是没有您的文件；以后可以删除它的文件夹。\n其他文件夹…：自己选择旧副本所在的文件夹。\n不迁移直接开始：这个副本不带它们开始，以后不会再询问。
+;This is a new copy of mb3d-rs. Next to it is the copy you used before, in the folder "{}".\n\nEvery copy of mb3d-rs keeps your things in its own folder: your settings, the History of your pictures, the parameters you saved, the maps you added, your Big renders and meshes. That is why they seem to be missing here.\n\nBring them over: your settings are copied, and everything you made moves into this copy. The old copy still starts, without your files; you can delete its folder later.\nAnother folder…: choose the folder of your earlier copy yourself.\nStart without them: this copy starts without them, and you will not be asked again.
+ThisIsMyFirst=这是我的第一份
+;This is my first
 ThisRenderIsRunningRightNow=此渲染正在运行。
 ;This render is running right now.
 ThisRenderKeepsNoImage=此渲染不保留图片。
 ;This render keeps no image.
 ThisRenderKeptNoParameters=此渲染未保留参数。
 ;This render kept no parameters.
+ThisSceneMixesTwoKindsOf=这个场景在一条公式链中混用了两类公式：\n- dIFS 公式（{}）直接根据距离构建形状，\n- 其他公式（{}）是逐步迭代的分形（逃逸时间）。\n一条链无法同时计算这两类。\n\n要同时显示两者，请用 DE 组合把它们连接起来：第一部分计算一类，第二部分计算另一类，两个物体再合并（min：两个物体都显示，max：只显示重叠的地方，smooth：带柔和的接缝）。它就是公式窗口顶部的“DEcombinate”选项卡。
+;This scene mixes two kinds of formulas in one formula chain:\n- dIFS formulas ({}) build a shape straight from distances,\n- the others ({}) are fractals iterated step by step (escape time).\nOne chain cannot calculate both kinds at once.\n\nTo show both, join them with a DE combination: the first part calculates one kind, the second part the other, and the two objects are joined (min: both objects, max: only where they overlap, smooth: with a soft seam). It is the "DEcombinate" tab at the top of the Formula window.
 ThisSessionLive=本次会话（实时）
 ;This session (live)
 ThreadPriority=线程\n优先级
@@ -3621,6 +4079,8 @@ ThreadsForJobs0AllCores=任务线程数（0 = 全部核心）：
 ;Threads for jobs (0 = all cores):
 ThresholdTo0=阈值降至 0：
 ;Threshold to 0:
+TickRepeatThePictureIn=勾选"在图像中重复图像自身"即可在已计算的图像上看到效应。
+;Tick "Repeat the picture in itself" to see the effect on the calculated picture.
 TilNextUpdate=..距下次更新
 ;..til next update
 TileCountHorizontal=图块数量，水平：
@@ -3639,6 +4099,8 @@ TileXYLower=图块 X={} Y={}
 ;tile X={} Y={}
 TileXYSaved=图块 X={} Y={} 已保存。
 ;Tile X={} Y={} saved.
+TileableMirroredToTwiceTheSize=可平铺：镜像到两倍大小，每条边都无缝
+;Tileable: mirrored to twice the size, seamless at every edge
 Tiles=块
 ;tiles
 Tiles2=图块
@@ -3653,6 +4115,8 @@ Tiling=分块：
 ;Tiling:
 TimeNeeded=所需时间：
 ;Time needed:
+Title=标题：
+;Title:
 ToCalculateABetterHardShadow=用于计算更好的硬阴影，仅在只选中 1 个硬阴影时有效！
 ;To calculate a better hard shadow, only if 1 HS selected!
 ToClipboard=到剪贴板
@@ -3689,12 +4153,16 @@ TracingObject=正在跟踪对象...
 ;Tracing object...
 TrackRenderingStatusAcrossTheFile=通过文件系统跟踪渲染状态，使多个实例可以渲染同一文件序列而不覆盖其他节点的工作
 ;Track rendering status across the file system so that multiple instances can render the same sequence of files without overwriting the work of the other nodes
+TransformationsOnlyInCombination=变换（仅用于组合）
+;Transformations (only in combination)
 Transparency=透明
 ;Transparency
 TransparencyIntensity=透明强度
 ;Transparency intensity
 TransparencySpecular=透明 + 高光
 ;Transparency + Specular
+Transparent=透明
+;Transparent
 TransparentBackground=透明背景
 ;Transparent background
 TrigonometricFunctions={ 三角函数 }
@@ -3705,8 +4173,14 @@ TurnOnOffTheJuliaMode=打开/关闭 Julia 模式
 ;Turn on/off the julia mode
 Turned=旋转：
 ;Turned:
+TurnsOfTheSpiralPerStep=每一级缩小对应的螺旋圈数：0 为同心复制，1 为埃舍尔螺旋，2 更陡，负值反向
+;Turns of the spiral per shrink step: 0 concentric copies, 1 Escher's spiral, 2 a steeper one, negative the other way round
 Turntable=转盘
 ;Turntable
+TweakOfParametersBy=改编自 {} 的参数
+;Tweak of parameters by {}
+TwistTurns=扭转（圈数）:
+;Twist (turns):
 Type=类型：
 ;Type:
 Type2=类型
@@ -3729,6 +4203,8 @@ UncheckToNotOverwriteImagesThat=取消勾选则不覆盖已计算好的图像。
 ;Uncheck to not overwrite images that has already been calculated.\nThe filename must be equal (same output format, index and 'left' or 'right'\nsuffix in stereo mode).
 UnderWay=, {} 进行中
 ;, {} under way
+Undo=撤销:
+;Undo:
 UnfinishedCalculation=未完成的计算
 ;Unfinished calculation
 UnfinishedRender=未完成的渲染
@@ -3757,6 +4233,8 @@ UseAmbientShadowsFromOriginalM3I=使用原始 M3I 文件的环境阴影
 ;Use ambient shadows from original M3I file
 UseDefaultOrientation=使用默认方向
 ;Use default orientation
+UseInTheFormulasWindow=在公式窗口中使用
+;Use in the Formulas window
 UseItInAnimationsToFix=在动画中使用，可将光源固定到场景上。
 ;Use it in animations to fix the lights to the scenery.
 UseOnlyAsSecondOptionIf=仅在法线（用于光照的表面方向）看起来很糟糕时作为第二选择使用。
@@ -3785,6 +4263,8 @@ Value=值：
 ;Value:
 ValueNotGuilty=数值无效
 ;Value not guilty
+Values=参数：
+;Values:
 ValuesHaveAFractionFieldThat=// 值的小数部分字段不为 0。
 ;// values have a fraction field that is not 0.
 VaryDEstopOnFOV=DEstop 随 FOV 变化：
@@ -3845,6 +4325,10 @@ WarningMustRecalculateTheWholeImage=警告：撤销需重新计算整幅图像�
 ;Warning: Must recalculate the whole image to undo it!
 WarningsAndErrors=警告和错误
 ;Warnings and errors
+WasCopiedIntoTheMapsFolder={} 已作为贴图 {} 复制到贴图文件夹：{}
+;{} was copied into the maps folder as map {}: {}
+WatchThe4DRotationFormulasWindow=留意 4D 旋转（公式窗口）：它会彻底改变形状。
+;Watch the 4D rotation (Formulas window): it changes the shape completely.
 Water=水：
 ;Water:
 WavefrontOBJObj=Wavefront OBJ (*.obj)
@@ -3877,6 +4361,10 @@ White=白色
 ;white
 WhiteOutside=外部为白色
 ;White outside
+WhoseParametersYouStartedFromGroups=你是在谁的参数基础上创作的：群组要求注明原作者（例如：Tweak of "Pipe Organ" by Marije）
+;Whose parameters you started from: groups ask to credit the artist (for example: Tweak of "Pipe Organ" by Marije)
+WhyTheCalculationCannotStart=无法开始计算的原因
+;Why the calculation cannot start
 Width=宽度：
 ;Width:
 Windows=窗口
@@ -3895,10 +4383,14 @@ Wrap1=wrap1
 ;wrap1
 Wrap2=wrap2
 ;wrap2
+WriteTheMaps=写出贴图
+;Write the maps
 WritesTheEnglishTextsAsA=以此名称将英文文本写入一个新的语言文件；用文本编辑器翻译后，再按"重新加载"
 ;Writes the English texts as a new language file of this name; translate them with a text editor, then press Reload
 WritesThePictureAsItIs=将图像按当前状态（未完成的行作为背景）写入 .m3i 文件
 ;Writes the picture as it is now (the rows not done as background) as a .m3i file
+Written0=已写出：{0}
+;Written: {0}
 WrittenTranslateTheTextsRightOf=已写入：{}\n请用文本编辑器翻译 "=" 右侧的文本，然后按"重新加载"。
 ;Written: {}\nTranslate the texts right of the "=" with a text editor, then press Reload.
 XAngle=X 角度：
@@ -3947,6 +4439,8 @@ YouWantToDelete=您要删除：\n{}
 ;You want to delete:\n{}
 YourAuthorNameStoredInThe=您的作者名（保存在参数中）：
 ;Your author name (stored in the parameters):
+YourFilesFromTheEarlierVersion=您在旧版本中的文件
+;Your files from the earlier version
 YourOwnLanguageItsName=您自己的语言（其名称）：
 ;Your own language (its name):
 Ypos=Y 位置
@@ -3985,6 +4479,8 @@ Zoom=缩放：
 ;Zoom:
 Zoom2=缩放
 ;Zoom
+ZoomsThroughOneShrinkStep=缩放一级：1 与 0 看起来相同。从 0 到 1 做动画即得到无尽缩放
+;Zooms through one shrink step: 1 looks as 0. Animate it from 0 to 1 for an endless zoom
 Zpos=Z 位置
 ;Zpos
 Zrot=Z 旋转

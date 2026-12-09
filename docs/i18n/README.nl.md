@@ -128,6 +128,7 @@ kunt u zelf verder controleren:
   | ![Visuele thema's op 100 %](../img/themes_100.png) | ![Visuele thema's op 150 %](../img/themes_150.png) |
 
   </details>
+* **Gloeipunten (experimenteel):** *Gloeipunten…* op het tabblad Internal tekent het huidige beeld als miljoenen gloeiende lichtpunten in plaats van een massief oppervlak, ook als stereopaar, in een eigen venster (het hoofdbeeld blijft zoals het is). *Baansporen* tekent de punten die elke baan van de formule of hybride bezoekt, een 3D-Buddhabrot; de *dIFS-gloeischil* tekent een gloeiende schil van punten rond een dIFS-vorm. Dit zijn geen fractal flames (Apophysis, JWildFire). Op de opdrachtregel: `mb3d orbit-trails` en `mb3d glow-shell`. Bijgedragen door SRathinaGiri.
 * **Acht uiterlijken** voor de vensters, allemaal themabestanden die u kunt kopiëren en
   aanpassen: twee bootsen de uiterlijken van MB3D na, zes zijn nieuw.
 
@@ -181,11 +182,16 @@ kunt u zelf verder controleren:
   `data.bin` van een eerdere versie als `.m3i`), en open het hier of in
   Mandelbulb3D, zonder conversie. (Monte Carlo-renders houden hun
   eigen gegevens bij; de `.m3c` van een pass wordt geschreven met `--m3c`.)
+* **Positie en rotatie in eigen bestanden**: *Opslaan* en *Laden* in de panelen Positie en Rotatie van het hoofdvenster bewaren de positie (`.m3xyz`) of rotatie (`.m3r`) van het beeld in een klein tekstbestand, om die naar een andere scène te brengen; de rest van die scène blijft zoals die is. Een idee van Geoffrey N. Barnes.
+* **Andere programma's kunnen de engine gebruiken** (`mb3d serve`, experimenteel): een programma in welke taal dan ook start mb3d en vraagt het om beelden als JSON-regels: een parameterbestand of formule openen, de instellingen en de eigen waarden van een formule wijzigen, het beeld met zijn diepte berekenen, met voortgang en stoppen. mb3d blijft tussen de beelden draaien, zodat het volgende meteen begint, en blijft offline. [docs/API.md](../API.md) beschrijft de verzoeken en hetzelfde als Rust-bibliotheek. Modules voor Python en JavaScript en een C-bibliotheek staan in [mb3d-bindings](https://github.com/thr32423/mb3d-bindings); in een [notebook](https://mybinder.org/v2/gh/thr32423/mb3d-bindings/main?urlpath=lab%2Ftree%2Fnotebook%2Fmb3d.ipynb) zijn ze online te proberen, zonder iets te installeren.
+
+  <a href="../img/api_explorer.png"><img src="../img/api_explorer_small.png" width="300" alt="Een pagina in de browser draait een fractal die mb3d erachter berekent"></a>
+
 * **Sneltoetsen voor de vensters**: een toetscombinatie haalt het hoofdvenster,
   de Navigator, de Animatiemaker, Formules, Belichting, Nabewerking of het
   Monte Carlo-venster vanuit elk venster naar voren (Ctrl+1 tot Ctrl+7), en
   Ctrl+W sluit het venster waarin u zit (op macOS Cmd). Stel uw eigen sneltoetsen in onder *Voork. > Sneltoetsen*: klik op een veld en
-  druk de toetsen in; Backspace haalt een sneltoets weg.
+  druk de toetsen in; Backspace haalt een sneltoets weg. In het hoofdvenster opent Ctrl+O parameters, slaat Ctrl+S ze op, slaat Ctrl+Shift+S de afbeelding op, berekent of stopt F5, en gaan Ctrl+Z / Ctrl+Y terug en vooruit door de berekende parameters.
 * **De interface in uw taal**: elke tekst van de vensters komt
   uit een taalbestand; er worden twaalf talen meegeleverd, en het programma schrijft het
   bestand van een nieuwe taal voor u om te vertalen.
@@ -503,6 +509,7 @@ kunt u zelf verder controleren:
   of een animatie. Zie
   [Renderen op meerdere computers](#rendering-on-several-computers-the-swarm).
 * **Formules en maps van de community**: 129 formules en 154 maps die de officiële repository niet heeft, uit het Mandelbulb3D 1.99.37-pakket dat Machina Infinitum gratis aanbiedt om te downloaden. De formules zijn van Edgar Malinovsky, gnj, DarkBeam (Luca GN), bugman, Aexion, Buddhi, pupukuusikko, Jos Leys, Knighty, trafassel, Nrx, Eiffie, Quasihedron, Inigo Quilez, Yannis Picart, Jotero en anderen wier bestanden geen auteur noemen; `M3Formulas/CREDITS-community.md` noemt de auteur van elke formule (`teapot.m3f` van DarkBeam valt onder CC BY-SA 3.0). De maps komen uit de verzameling van DarkBeam, onder zijn voorwaarden (vrij te gebruiken, niet ongewijzigd te verkopen), met afbeeldingen die CmdrChaos, Fractales75, Nic022 en UndeadAcademy op DeviantArt deelden; de maps 3046–3048 zijn van Kronpano (`M3Maps/CREDITS-community.md`). De 608 lichtinstellingen in `M3Lights` komen uit hetzelfde pakket; hun bestanden noemen geen maker (`M3Lights/CREDITS-community.md`).
+* **Maps van Geoffrey N. Barnes**: 61 maps (nummers 10001–13015) die hij voor mb3d-rs maakte: naadloze kleurtexturen, patronen, doolhoven, ringen en schakelingen (`M3Maps/CREDITS-barnes.md`).
 * **Ideeën uit Mandelbulb3D SE**: Glenn Olanders Mandelbulb3D SE, een macOS-app gebouwd op mb3d-rs, gaf twee ideeën: elke shader van de grafische kaart in de tests controleren zonder grafische kaart, en Stop die het schilderen van een afbeelding meteen beëindigt.
 * **Een nieuwe formule, PseudoKleinian:** de "Kleiniaanse architectuur" van
   zalen, bogen en bollen als één formule met een eigen exacte afstand.
@@ -554,10 +561,12 @@ kunt u zelf verder controleren:
   **Stereo ▸ Stereopaar renderen** rendert eerst de afbeelding voor het linkeroog en dan die voor het
   rechteroog met de stereo-instellingen van het tabblad, en toont ze naast elkaar in het
   hoofdvenster. Ze staan klaar om parallel te kijken (linkerafbeelding
-  links); **Kruislings voorbeeld** verwisselt ze om scheel te kijken. Het is een
-  voorvertoning: belichting en kleuren
-  kunnen achteraf niet worden veranderd zonder opnieuw te renderen, en het werkt
-  niet met tegels. De knoppen voor de afzonderlijke ooghelften zijn er nog steeds.
+  links); **Kruislings voorbeeld** verwisselt ze om scheel te kijken. Een wijziging in
+  het belichtingsvenster schildert beide ogen meteen opnieuw, zonder opnieuw
+  te renderen (spiegelingen en scherptediepte vragen een nieuwe render, een
+  heel groot paar ook); het werkt niet met tegels. **Stereo-instellingen
+  opslaan** bewaart Kruislings voorbeeld en de drie afstanden voor de
+  volgende programmastart. De knoppen voor de afzonderlijke ooghelften zijn er nog steeds.
   
   <a href="../img/stereo_pair.jpg"><img src="../img/stereo_pair.jpg" width="760" alt="Een stereopaar van Hydra van Dainbramage, naast elkaar om parallel te kijken"></a>
 
@@ -823,6 +832,37 @@ kunt u zelf verder controleren:
   `finish_contrast`, `finish_saturation`, `finish_warmth`, `vignette`,
   `chromatic`. Bij een grote render uit losse tegelafbeeldingen gloeit elke
   tegel op zichzelf.
+
+  </details>
+* **Het Droste-effect**: de afbeelding herhaald in zichzelf, zoals in Eschers *Prentententoonstelling*, langs Eschers spiraal of als concentrische kopieën, en een eindeloze zoom wanneer de fase wordt geanimeerd.
+
+  <a href="../img/droste.jpg"><img src="../img/droste.jpg" width="760" alt="Het voorbeeld Dodeca Torus mix zoals berekend, en met het Droste-effect: de fractal draait spiraalsgewijs in zichzelf naar het midden"></a>
+
+  <details><summary>Meer lezen</summary>
+
+  Venster Post processing, sectie *Finishing*, knop *Droste-effect...*:
+  het venster toont de berekende afbeelding verkleind met het effect, live.
+  Vink *De afbeelding in zichzelf herhalen* aan, klik of sleep in het
+  voorbeeld om het middelpunt te zetten, draai het muiswiel erboven voor de
+  buitenstraal (met Shift de binnenstraal), en *Nu tekenen* tekent het op
+  volle grootte. De ring tussen de twee stralen is het enige deel van de
+  afbeelding dat blijft: hij wordt naar het midden en naar buiten herhaald,
+  steeds kleiner en steeds groter. Een *draaiing* van 1 voegt de kopieën
+  langs Eschers spiraal aaneen, 0 geeft concentrische kopieën; de
+  *overvloeiing* mengt naburige kopieën waar de binnenrand van de ring zijn
+  buitenrand raakt; de *fase* zoomt door één stap, en de afbeelding bij fase
+  1 is die bij fase 0, zodat een animatie van de fase van 0 tot 1 een
+  naadloze eindeloze zoom is uit één berekende afbeelding. Het werkt het best
+  met een object in het midden van de afbeelding of een blik in een gat; een
+  horizon door de ring toont de randen van de kopieën. Scènesleutels
+  `droste = middelpunt x, middelpunt y, binnenstraal, buitenstraal` (delen
+  van de afbeeldingsgrootte, of `off`), `droste_twist`, `droste_phase`,
+  `droste_blend`; ze worden met de parameters opgeslagen en tussen keyframes
+  overvloeid. Het effect heeft de hele afbeelding nodig, dus de tegels van
+  een Big Render en de aanzichten van de Bulb Tracer krijgen het niet; een
+  360-panorama heeft het niet. De wiskunde is van Bart de Smit en Hendrik
+  Lenstra (2003), de regelaars van het filter volgen Josh Sommers en Tom
+  Beddard.
 
   </details>
 * **Een fijn reliëf op het oppervlak**: ruw, steen (ribbels en barsten) of
@@ -1401,7 +1441,7 @@ onderbroken animatie verdergaat en meerdere computers er één kunnen delen.
   zodat ze hun waarden doorgeven in de registers van de processor.
   Samen met een snellere lus over de formules (op elk systeem) kosten CPU-renders
   van de 80 voorbeeldbestanden 20 % minder tijd dan in v0.2.74
-  (bij sommige tot 60 %), met afbeeldingen die bit voor bit gelijk zijn. Een scène houdt de gecompileerde hybride alleen als die
+  (bij sommige tot 60 %), met afbeeldingen die bit voor bit gelijk zijn. Beide delen van een DE-combinatie worden gecompileerd, elk als eigen functie (eerder alleen het eerste: twee objecten naast elkaar renderen sinds v0.3.3 tot 27 % sneller). Een scène houdt de gecompileerde hybride alleen als die
   sneller blijkt; `MB3D_NO_JIT=1` schakelt het uit. Op macOS staat het
   ook aan, maar wordt het daar nog getest: `./jit_check.sh` in de uitgepakte
   map controleert het (het vergelijkt

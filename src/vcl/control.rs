@@ -181,6 +181,8 @@ pub struct Control {
     pub width: i32,
     pub height: i32,
     pub align: Align,
+    /// its place among the controls docked to the same side, for equal positions
+    pub(crate) align_rank: u32,
     pub anchors: u8,
     /// distance to the parent's right / bottom edge at design time
     pub(crate) anchor_r: i32,
@@ -234,6 +236,9 @@ pub struct Control {
     pub down: bool,
     pub group_index: i32,
     pub allow_all_up: bool,
+    /// a SpeedButton that clicks when pressed and again and again while
+    /// held (as the arrows of an UpDown; not in the VCL)
+    pub auto_repeat: bool,
     pub flat: bool,
     pub glyph: Option<Bitmap>,
     pub num_glyphs: i32,
@@ -245,8 +250,13 @@ pub struct Control {
 
     // ---- lists
     pub items: Vec<String>,
-    /// a small picture before each item (a list box; empty: none)
+    /// a small picture before each item (a list box; empty: none); a
+    /// list view shown as tiles (`tile`): each tile's picture
     pub item_images: Vec<bitmap::Bitmap>,
+    /// a list view shown as tiles (not in Delphi's forms: the file dialog
+    /// that chooses a picture): the size of a tile's picture box.  The
+    /// rows' first cells are the captions.
+    pub tile: Option<(i32, i32)>,
     pub item_index: i32,
     pub item_height: i32,
     pub top_index: i32,
@@ -380,6 +390,7 @@ impl Control {
             width: 0,
             height: 0,
             align: Align::None,
+            align_rank: 0,
             anchors: AK_LEFT | AK_TOP,
             anchor_r: 0,
             anchor_b: 0,
@@ -424,6 +435,7 @@ impl Control {
             down: false,
             group_index: 0,
             allow_all_up: false,
+            auto_repeat: false,
             flat: false,
             glyph: None,
             num_glyphs: 1,
@@ -434,6 +446,7 @@ impl Control {
             modal_result: 0,
             items: Vec::new(),
             item_images: Vec::new(),
+            tile: None,
             item_index: -1,
             item_height: 13,
             top_index: 0,
@@ -943,6 +956,12 @@ pub fn from_obj(o: &Obj, theme: &Theme, parent_font: Option<&Font>) -> Control {
     }
     if k == Kind::UpDown {
         c.width = c.width.max(1);
+        // (the VCL's default is udVertical; until 0.3.13 an UpDown without
+        // Orientation was taken as horizontal and drawn the other way
+        // round, so udHorizontal ones showed up/down arrows too)
+        if ident(o, "Orientation").is_none() {
+            c.vertical = true;
+        }
     }
     if k == Kind::StringGrid {
         if c.cols.is_empty() {

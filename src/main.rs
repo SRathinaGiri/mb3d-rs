@@ -1,5 +1,6 @@
 //! Command line front end: `mb3d [options] [scene.m3s]`
 
+use mb3d::sync::Locked;
 use mb3d::formulas::Formula;
 use mb3d::scene::Scene;
 use std::io::Write;
@@ -17,18 +18,25 @@ USAGE:
     mb3d voxel FILE [OPTIONS]                                      voxel slices (PNG stack)
     mb3d mesh FILE -o mesh.obj|.ply|.stl [OPTIONS]                 triangle mesh
     mb3d splat FILE -o splats.ply [OPTIONS]                        Gaussian splats (Blender, splat viewers)
+    mb3d orbit-trails FILE [-o image.png] [OPTIONS]                luminous density of formula paths
+    mb3d glow-shell FILE [-o image.png] [OPTIONS]                  luminous density around dIFS shapes
     mb3d mutagen FILE [-o DIR] [OPTIONS]                           random variations
     mb3d montecarlo FILE [-o image.png] [OPTIONS]                  path traced image
     mb3d swarm worker DIR | list DIR                               share rendering through a shared folder
     mb3d resume [--clear [KEY]] [--m3i KEY FILE]                   unfinished renders kept for continuing
+    mb3d serve                                                     the engine for other programs (JSON lines)
     mb3d vr360 FILE.mp4|FILE.jpg [-o OUT] [--stereo mono|tb|lr]    mark a 360 video or photo for VR players
+    mb3d benchmark [--cpu]                                         the fixed benchmark scene, a result to post
     (mb3d animate --help, mb3d batch --help, ...)
 
 SCENE_FILE is an INI-style scene description (.m3s; --save-scene writes one), a
-Mandelbulb3D parameter file (.m3p), image file (.m3i, parameters only) or a
-text file containing MB3D text parameters (Mandelbulb3Dv18{...}).
+Mandelbulb3D parameter file (.m3p), image file (.m3i, parameters only), a
+text file containing MB3D text parameters (Mandelbulb3Dv18{...}) or a
+Mandelbulber settings file (.fract: the camera and the formulas both
+programs share; what was not carried over is listed).
 Without a scene file the preset for --formula is rendered (run without any
 arguments, mb3d renders the \"Integer Power\" preset to mb3d.png).
+An option's value follows it (--width 800) or is joined with = (--width=800).
 
 OPTIONS:
     -f, --formula <NAME>     Built-in formula preset (default: \"Integer Power\")
@@ -110,11 +118,15 @@ fn main() -> ExitCode {
     // or an animation running unwatched), without a session lock
     mb3d::log::init("cli", false);
     mb3d::log::session_start("mb3d");
+    if std::env::var("MB3D_360_CAMERA_TAG").is_ok_and(|v| v.trim() == "0") {
+        mb3d::vr::set_camera_tag(false);
+    }
     let r = run();
     // a shader still compiling in the background is finished and cached
-    // before the program ends (see gpu::wait_compiles)
+    // before the program ends, however long it takes (see
+    // gpu::wait_compiles); MB3D_COMPILE_WAIT_SECS limits the wait
     #[cfg(feature = "gpu")]
-    mb3d::gpu::wait_compiles(std::time::Duration::from_secs(120));
+    mb3d::gpu::wait_compiles(mb3d::gpu::compile_wait_limit());
     match r {
         Ok(()) => {
             mb3d::log::end("the run ended");
@@ -146,6 +158,68 @@ fn usage_err(msg: &str) -> String {
     msg.to_string()
 }
 
+/// The arguments with `--name=value` written as `--name value`, as
+/// most programs take them (the options here read their value from the
+/// next argument).
+fn split_equals(args: impl Iterator<Item = String>) -> Vec<String> {
+    let mut out = Vec::new();
+    for a in args {
+        match a.strip_prefix("--").and_then(|r| r.split_once('=')) {
+            Some((n, v)) if !n.is_empty() && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') => {
+                out.push(format!("--{n}"));
+                out.push(v.to_string());
+            }
+            _ => out.push(a),
+        }
+    }
+    out
+}
+
+/// An option the command does not know: one line with it, the nearest
+/// option of the command's help when one is near (a typing slip), and the
+/// command that lists them all (the whole help after the error scrolled
+/// the error away).
+fn unknown_option(o: &str, usage: &str, help: &str) -> String {
+    match nearest_option(o, usage) {
+        Some(n) => usage_err(&format!("unknown option {o} (did you mean {n}?); {help} lists the options")),
+        None => usage_err(&format!("unknown option {o}; {help} lists the options")),
+    }
+}
+
+/// The long option of `usage` nearest to `o`: at most two letters
+/// different, or `o` the beginning of exactly one of them.
+fn nearest_option(o: &str, usage: &str) -> Option<String> {
+    let mut opts: Vec<&str> = Vec::new();
+    for (i, _) in usage.match_indices("--") {
+        let rest = &usage[i + 2..];
+        let n = rest.find(|c: char| !(c.is_ascii_alphanumeric() || c == '-')).unwrap_or(rest.len());
+        if n > 0 && !opts.contains(&&usage[i..i + 2 + n]) {
+            opts.push(&usage[i..i + 2 + n]);
+        }
+    }
+    let o = o.split('=').next().unwrap_or(o);
+    let dist = |a: &str, b: &str| -> usize {
+        let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+        let mut row: Vec<usize> = (0..=b.len()).collect();
+        for i in 1..=a.len() {
+            let mut prev = row[0];
+            row[0] = i;
+            for j in 1..=b.len() {
+                let cur = row[j];
+                row[j] = (prev + (a[i - 1] != b[j - 1]) as usize).min(row[j] + 1).min(row[j - 1] + 1);
+                prev = cur;
+            }
+        }
+        row[b.len()]
+    };
+    let best = opts.iter().map(|p| (dist(o, p), *p)).filter(|(d, _)| *d <= 2).min_by_key(|(d, _)| *d);
+    if let Some((_, p)) = best {
+        return Some(p.to_string());
+    }
+    let starting: Vec<&&str> = opts.iter().filter(|p| o.len() >= 4 && p.starts_with(o)).collect();
+    (starting.len() == 1).then(|| starting[0].to_string())
+}
+
 /// A scene or parameter file could not be read (exit status 3).
 fn input_err(e: impl std::fmt::Display) -> String {
     EXIT.store(3, Ordering::Relaxed);
@@ -156,6 +230,24 @@ fn input_err(e: impl std::fmt::Display) -> String {
 fn output_err(path: &str, e: impl std::fmt::Display) -> String {
     EXIT.store(4, Ordering::Relaxed);
     format!("{path}: {e}")
+}
+
+/// Writes MB3D parameters as a file (`m3p`) and as text parameters
+/// (`text`, under `title`), each where a path is given.
+fn save_params(raw: &[u8], title: &str, m3p: Option<&str>, text: Option<&str>, quiet: bool) -> Result<(), String> {
+    if let Some(f) = m3p {
+        std::fs::write(f, raw).map_err(|e| output_err(&f, e))?;
+        if !quiet {
+            mb3d::elog!("  wrote parameters {f}");
+        }
+    }
+    if let Some(f) = text {
+        std::fs::write(f, mb3d::m3p::raw_to_text(raw, title)).map_err(|e| output_err(&f, e))?;
+        if !quiet {
+            mb3d::elog!("  wrote text parameters {f}");
+        }
+    }
+    Ok(())
 }
 
 /// Writes a result file; "-" writes it to the standard output (pipes).
@@ -169,14 +261,11 @@ fn write_out(path: &str, data: &[u8]) -> Result<(), String> {
     r.map_err(|e| output_err(path, e))
 }
 
-/// Writes an 8 bit RGB picture as PNG (to the standard output for "-").
-fn write_png(path: &str, w: usize, h: usize, rgb: &[u8]) -> Result<(), String> {
-    let l = path.to_ascii_lowercase();
-    if l.ends_with(".jpg") || l.ends_with(".jpeg") {
-        // (a 360 photo: mb3d vr360 adds the Photo Sphere XMP)
-        return write_out(path, &mb3d::jpeg::encode(w, h, rgb, 95));
-    }
-    write_out(path, &mb3d::png::encode_rgb(w, h, rgb))
+/// Writes an 8 bit RGB picture of `sc` as PNG, or JPEG for a .jpg / .jpeg
+/// name (to the standard output for "-"); a 360 panorama gets the tags of
+/// 360 photos ([`mb3d::vr::encode_picture_for`]).
+fn write_png(path: &str, sc: &mb3d::Scene, w: usize, h: usize, rgb: &[u8]) -> Result<(), String> {
+    write_out(path, &mb3d::vr::encode_picture_for(sc, std::path::Path::new(path), w, h, rgb, 95))
 }
 
 const VR360_USAGE: &str = "\
@@ -190,7 +279,10 @@ equirectangular video (YouTube, Meta Quest, VLC show it as a sphere): mono, or
 stereo with the eyes top-bottom (tb, the left eye on top: mb3d animate --vr
 with --stereo pair) or side by side (lr). A JPEG of a 360 panorama (2:1) gets
 the Photo Sphere XMP (Facebook, Google Photos and photo viewers show it as a
-360 photo; stereo 360 photos are not a thing they take).
+360 photo; stereo 360 photos are not a thing they take) and the EXIF camera of a
+360 camera (Make RICOH, Model RICOH THETA S), the tag Facebook's upload goes
+by. Rendered 360 panoramas (optic=2, 2:1) get both tags in JPEG and PNG files;
+MB3D_360_CAMERA_TAG=0 leaves the camera tag out.
 
 The file is changed in place unless -o names another. The name tag that
 players without metadata go by (_360, _360_TB) is up to you.
@@ -199,6 +291,26 @@ OPTIONS:
     -o, --output <FILE>   Write the result there (default: the file itself)
         --stereo <S>      mono (default), tb or lr (videos)
 ";
+
+/// `mb3d benchmark`: the fixed scene on the processor and the card, the
+/// result as text.
+fn bench_cmd(argv: &[String]) -> Result<(), String> {
+    let mut card = true;
+    for a in argv {
+        match a.as_str() {
+            "-h" | "--help" => {
+                println!("mb3d benchmark [--cpu]\n\nRenders the benchmark scene (Integer Power, 640 x 512, 120 iterations, the main pass)\non the processor and, unless --cpu is given, on the graphics card, and prints the\ntimes with the processor's and the card's names, as a result to post.");
+                return Ok(());
+            }
+            "--cpu" => card = false,
+            o => return Err(usage_err(&format!("unknown option {o}"))),
+        }
+    }
+    args_read();
+    let r = mb3d::bench::run(card, &|s| mb3d::elog!("  {s} ..."), &|| false)?;
+    println!("{}", r.text());
+    Ok(())
+}
 
 fn vr360_cmd(argv: &[String]) -> Result<(), String> {
     let (mut file, mut out, mut st) = (None::<String>, None::<String>, mb3d::vr::Stereo::Mono);
@@ -274,7 +386,7 @@ fn resumed_note(ck: Option<&mb3d::checkpoint::Store>, what: &str, quiet: bool) {
 fn run() -> Result<(), String> {
     #[cfg(feature = "gpu")]
     mb3d::gpu::set_enabled(mb3d::gpu::default_on());
-    let all: Vec<String> = std::env::args().skip(1).collect();
+    let all: Vec<String> = split_equals(std::env::args().skip(1));
     // no arguments at all: render the default preset (with a hint to the help)
     if all.is_empty() {
         mb3d::elog!("no scene file: rendering the \"Integer Power\" preset to mb3d.png (mb3d --help shows the options)");
@@ -285,15 +397,19 @@ fn run() -> Result<(), String> {
         Some("voxel") | Some("voxels") => return voxel_cmd(&all[1..]),
         Some("mesh") => return mesh_cmd(&all[1..]),
         Some("splat") | Some("splats") => return splat_cmd(&all[1..]),
+        Some("orbit-trails") => return orbit_trails_cmd(&all[1..]),
+        Some("glow-shell") => return glow_shell_cmd(&all[1..]),
         Some("mutagen") => return mutagen_cmd(&all[1..]),
         Some("montecarlo") | Some("mc") => return mc_cmd(&all[1..]),
         Some("swarm") => return swarm_cmd(&all[1..]),
         Some("resume") => return resume_cmd(&all[1..]),
         Some("mcp") => return mcp_cmd(&all[1..]),
+        Some("serve") => return serve_cmd(&all[1..]),
         Some("vr360") | Some("vr") => return vr360_cmd(&all[1..]),
+        Some("benchmark") | Some("bench") => return bench_cmd(&all[1..]),
         _ => {}
     }
-    let mut args = std::env::args().skip(1);
+    let mut args = all.clone().into_iter();
     let mut formula: Option<String> = None;
     let mut scene_file: Option<String> = None;
     let mut output = "mb3d.png".to_string();
@@ -377,7 +493,7 @@ fn run() -> Result<(), String> {
             "--swarm" => swarm = Some(val(&a)?),
             "-q" | "--quiet" => quiet = true,
             s if resume_option(s) => {}
-            s if s.starts_with('-') => return Err(format!("unknown option {s}\n\n{USAGE}")),
+            s if s.starts_with('-') => return Err(unknown_option(s, USAGE, "mb3d --help")),
             s => scene_file = Some(s.to_string()),
         }
     }
@@ -392,33 +508,42 @@ fn run() -> Result<(), String> {
                 || std::fs::read(f).map(|d| String::from_utf8_lossy(&d).contains("Mandelbulb3Dv")).unwrap_or(false)
         })
         .unwrap_or(false);
-    if is_m3p && formula.is_some() {
-        return Err(usage_err("-f/--formula is for presets and scene files (not for MB3D parameters: use --set)"));
+    // a Mandelbulber settings file: what it shares with MB3D
+    let is_fract = scene_file
+        .as_deref()
+        .map(|f| mb3d::mandelbulber::is_fract(f, &std::fs::read_to_string(f).unwrap_or_default()))
+        .unwrap_or(false);
+    if (is_m3p || is_fract) && formula.is_some() {
+        return Err(usage_err("-f/--formula is for presets and scene files (not for MB3D or Mandelbulber parameters: use --set)"));
     }
     let raw_copy = is_m3p && overrides.is_empty() && scale.is_none();
     if raw_copy && (save_text.is_some() || save_m3p.is_some()) {
         let path = scene_file.clone().unwrap();
         let (raw, title) = mb3d::m3p::read_raw(std::path::Path::new(&path)).map_err(input_err)?;
-        if let Some(f) = &save_m3p {
-            std::fs::write(f, &raw).map_err(|e| output_err(&f, e))?;
-            if !quiet {
-                mb3d::elog!("  wrote parameters {f}");
-            }
-        }
-        if let Some(f) = &save_text {
-            let title = title.unwrap_or_else(|| {
-                std::path::Path::new(&path).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()
-            });
-            std::fs::write(f, mb3d::m3p::raw_to_text(&raw, &title)).map_err(|e| output_err(&f, e))?;
-            if !quiet {
-                mb3d::elog!("  wrote text parameters {f}");
-            }
-        }
+        let title = title.unwrap_or_else(|| {
+            std::path::Path::new(&path).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()
+        });
+        save_params(&raw, &title, save_m3p.as_deref(), save_text.as_deref(), quiet)?;
         if !render_too {
             return Ok(());
         }
     }
-    let mut scene = if is_m3p {
+    let mut scene = if is_fract {
+        let path = scene_file.clone().unwrap();
+        let text = std::fs::read_to_string(&path).map_err(|e| input_err(format!("{path}: {e}")))?;
+        let im = mb3d::mandelbulber::import(&text).map_err(|e| input_err(format!("{path}: {e}")))?;
+        if !quiet {
+            mb3d::elog!("loaded {path} ({}x{})", im.scene.width, im.scene.height);
+            for n in &im.notes {
+                mb3d::elog!("  note: {n}");
+            }
+        }
+        let mut s = im.scene;
+        if let Some(f) = scale {
+            s.scale_image(f);
+        }
+        s.apply(&overrides.join("\n")).map_err(input_err)?
+    } else if is_m3p {
         let path = scene_file.clone().unwrap();
         let m = mb3d::m3p::load(std::path::Path::new(&path)).map_err(input_err)?;
         if !quiet {
@@ -473,22 +598,11 @@ fn run() -> Result<(), String> {
     if !raw_copy && (save_text.is_some() || save_m3p.is_some()) {
         // a scene: encode it as MB3D parameters
         let raw = mb3d::m3p::write(&scene);
-        if let Some(f) = &save_m3p {
-            std::fs::write(f, &raw).map_err(|e| output_err(&f, e))?;
-            if !quiet {
-                mb3d::elog!("  wrote parameters {f}");
-            }
-        }
-        if let Some(f) = &save_text {
-            let title = scene_file
-                .as_deref()
-                .and_then(|p| std::path::Path::new(p).file_stem().map(|s| s.to_string_lossy().into_owned()))
-                .unwrap_or_else(|| "mb3d-rs".into());
-            std::fs::write(f, mb3d::m3p::raw_to_text(&raw, &title)).map_err(|e| output_err(&f, e))?;
-            if !quiet {
-                mb3d::elog!("  wrote text parameters {f}");
-            }
-        }
+        let title = scene_file
+            .as_deref()
+            .and_then(|p| std::path::Path::new(p).file_stem().map(|s| s.to_string_lossy().into_owned()))
+            .unwrap_or_else(|| "mb3d-rs".into());
+        save_params(&raw, &title, save_m3p.as_deref(), save_text.as_deref(), quiet)?;
         if !render_too {
             return Ok(());
         }
@@ -559,7 +673,7 @@ fn run() -> Result<(), String> {
         let (w, h) = (eyes[0].1, eyes[0].2);
         let (rgb, ow, oh) = mb3d::render::compose_stereo(&eyes[0].0, &eyes[1].0, w, h, layout);
         let rgb = denoised(rgb, ow, oh, denoise);
-        write_png(&output, ow, oh, &rgb)?;
+        write_png(&output, &scene, ow, oh, &rgb)?;
     } else if let Some(tl) = scene.tiling {
         if let Some(dir) = &swarm {
             // the picture in tiles with the swarm, put together here
@@ -600,7 +714,7 @@ fn run() -> Result<(), String> {
             } else {
                 let (rgb, w, h) = if aa > 1 { mb3d::render::downsample(&rgb, fw, fh, aa) } else { (rgb, fw, fh) };
                 let rgb = denoised(rgb, w, h, denoise);
-                write_png(&output, w, h, &rgb)?;
+                write_png(&output, &fs, w, h, &rgb)?;
             }
             if let Some(d) = depth {
                 write_depth(&d, &full, fw, fh, aa)?;
@@ -671,7 +785,7 @@ fn run() -> Result<(), String> {
                 (res.rgb, res.width, res.height)
             };
             let rgb = denoised(rgb, ow, oh, denoise);
-            write_png(&output, ow, oh, &rgb)?;
+            write_png(&output, &scene, ow, oh, &rgb)?;
         }
         if let (Some(d), Some(g)) = (depth, &res.gbuffer) {
             write_depth(&d, g, res.width, res.height, down)?;
@@ -790,7 +904,7 @@ fn render_single(
             (res.rgb.clone(), res.width, res.height)
         };
         let rgb = denoised(rgb, ow, oh, denoise);
-        write_png(&output, ow, oh, &rgb)?;
+        write_png(output, scene, ow, oh, &rgb)?;
     }
     if let Some(d) = depth {
         write_depth(&d, &res.gbuffer, res.width, res.height, aa)?;
@@ -823,13 +937,25 @@ OPTIONS:
         --max-pixels <N>     Pictures above N pixels only with the user's agreement
                              (default 8294400 = 3840 x 2160)
         --max-minutes <N>    Stop a calculation after N minutes (default 10)
-        --formulas <DIR>     Directory with .m3f formula files
-        --maps <DIR>         Directory with maps
+        --formulas <DIR>     Directory with .m3f formula files (searched before
+                             the formula folder of the desktop program's ini)
+        --maps <DIR>         Directory with maps (searched before the maps
+                             folder of the desktop program's ini)
 ";
 
 /// `mb3d mcp`: the tools for AI assistants (see mcp.rs).
 fn mcp_cmd(argv: &[String]) -> Result<(), String> {
     let mut opt = mb3d::mcp::Options::default();
+    // the formula and maps folders the user set in the desktop program, as
+    // it searches them: otherwise a map number finds the shipped map of
+    // that number, not the user's (issue 40); --formulas and --maps go first
+    #[cfg(feature = "gui")]
+    {
+        use mb3d::app::ini;
+        let ini = ini::Ini::load();
+        mb3d::formulas::add_formula_dir(ini.dir(ini::DIR_FORMULAS));
+        mb3d::maps::add_map_dir(ini.dir(ini::DIR_MAPS));
+    }
     let mut it = argv.iter();
     while let Some(a) = it.next() {
         let mut val = || it.next().cloned().ok_or_else(|| format!("{a} needs a value"));
@@ -848,7 +974,13 @@ fn mcp_cmd(argv: &[String]) -> Result<(), String> {
                     Err(e) => println!("Claude (desktop app): {e}"),
                 }
                 println!();
-                println!("Claude Code: run this command once in a terminal{}:", if remove { " to take mb3d out" } else { "" });
+                let (inst, _) = mb3d::mcp::claude_code_status();
+                if !inst && !remove {
+                    println!("Claude Code is not installed. To use it, install it {} with:", if cfg!(windows) { "in PowerShell" } else { "in a terminal" });
+                    println!("    {}", mb3d::mcp::claude_code_install());
+                    println!("and open a new {} window.", if cfg!(windows) { "PowerShell" } else { "terminal" });
+                }
+                println!("Claude Code: run this command once in {}{}:", if cfg!(windows) { "PowerShell or Command Prompt" } else { "a terminal" }, if remove { " to take mb3d out" } else { "" });
                 println!("    {}", mb3d::mcp::claude_code_command(remove, &exe)?);
                 if !remove {
                     println!("then start a new Claude Code session and ask, for example: \"Show me a preview of the last picture I rendered in mb3d.\"");
@@ -860,11 +992,49 @@ fn mcp_cmd(argv: &[String]) -> Result<(), String> {
             "--max-minutes" => opt.max_secs = val()?.parse::<u64>().map_err(|_| "bad --max-minutes value".to_string())? * 60,
             "--formulas" => mb3d::formulas::add_formula_dir(val()?.into()),
             "--maps" => mb3d::maps::add_map_dir(val()?.into()),
-            s => return Err(format!("unknown option {s}\n\n{MCP_USAGE}")),
+            s => return Err(unknown_option(s, MCP_USAGE, "mb3d mcp --help")),
         }
     }
     args_read();
     mb3d::mcp::serve(opt)
+}
+
+const SERVE_USAGE: &str = "\
+mb3d serve - the engine for programs in other languages (experimental)
+
+USAGE:
+    mb3d serve [OPTIONS]
+
+A program starts `mb3d serve` and talks to it through its standard input and
+output: a request per line as JSON, an answer per line (docs/API.md). The
+process keeps the scenes, the graphics card and the compiled formulas between
+requests. Nothing listens on the network.
+
+OPTIONS:
+        --cpu                Calculate on the processor only
+        --formulas <DIR>     A further folder with formula files (.m3f)
+        --maps <DIR>         A further folder with map pictures
+    -h, --help               This help";
+
+/// `mb3d serve`: the engine for other programs (see serve.rs).
+fn serve_cmd(argv: &[String]) -> Result<(), String> {
+    let mut it = argv.iter();
+    while let Some(a) = it.next() {
+        let mut val = || it.next().cloned().ok_or_else(|| format!("{a} needs a value"));
+        match a.as_str() {
+            "-h" | "--help" => {
+                println!("{SERVE_USAGE}");
+                return Ok(());
+            }
+            "--cpu" => use_gpu(false),
+            "--gpu" => use_gpu(true),
+            "--formulas" => mb3d::formulas::add_formula_dir(val()?.into()),
+            "--maps" => mb3d::maps::add_map_dir(val()?.into()),
+            s => return Err(unknown_option(s, SERVE_USAGE, "mb3d serve --help")),
+        }
+    }
+    args_read();
+    mb3d::serve::serve()
 }
 
 /// `mb3d resume`: the unfinished renders kept for continuing.
@@ -886,7 +1056,7 @@ fn resume_cmd(args: &[String]) -> Result<(), String> {
                 mb3d::elog!("wrote {file}: {}", e.summary());
                 return Ok(());
             }
-            s => return Err(format!("unknown option {s}\n\n{RESUME_USAGE}")),
+            s => return Err(unknown_option(s, RESUME_USAGE, "mb3d resume --help")),
         }
     }
     let list = mb3d::checkpoint::list();
@@ -1242,7 +1412,7 @@ fn animate(argv: &[String]) -> Result<(), String> {
             "--formulas" => mb3d::formulas::add_formula_dir(args.next().ok_or("--formulas needs a value")?.into()),
             "--maps" => mb3d::maps::add_map_dir(args.next().ok_or("--maps needs a value")?.into()),
             s if resume_option(s) => {}
-            s if s.starts_with('-') => return Err(format!("unknown option {s}\n\n{ANIMATE_USAGE}")),
+            s if s.starts_with('-') => return Err(unknown_option(s, ANIMATE_USAGE, "mb3d animate --help")),
             s => files.push(s.to_string()),
         }
     }
@@ -1527,10 +1697,10 @@ fn animate(argv: &[String]) -> Result<(), String> {
     let finished = std::sync::atomic::AtomicUsize::new(0);
     let progress = |f: usize, d: usize, t: usize| {
         if !quiet && tty && (d % 8 == 0 || d == t) {
-            let secs = started.lock().unwrap().entry(f).or_insert_with(Instant::now).elapsed().as_secs_f64();
+            let secs = started.locked().entry(f).or_insert_with(Instant::now).elapsed().as_secs_f64();
             let frac = d as f64 / t.max(1) as f64;
             let after = total.saturating_sub(finished.load(std::sync::atomic::Ordering::Relaxed) + at_once).div_ceil(at_once);
-            let left = item_left(&items_m.lock().unwrap(), frac, secs, after).map(|l| format!(" · {}", left_str(l))).unwrap_or_default();
+            let left = item_left(&items_m.locked(), frac, secs, after).map(|l| format!(" · {}", left_str(l))).unwrap_or_default();
             eprint!("\r  {} {:5.1}%{left}          ", label(f), 100.0 * frac);
             let _ = std::io::stderr().flush();
         }
@@ -1541,7 +1711,7 @@ fn animate(argv: &[String]) -> Result<(), String> {
         match r {
             Ok(mb3d::frames::FrameResult::Written { path, seconds, continued }) => {
                 done += 1;
-                let mut items = items_m.lock().unwrap();
+                let mut items = items_m.locked();
                 items.done(seconds);
                 if !quiet {
                     let left = items.per_item().filter(|_| after > 0).map(|p| format!("  · {}", left_str(p * after.div_ceil(at_once) as f64))).unwrap_or_default();
@@ -1646,41 +1816,7 @@ fn left_str(secs: f64) -> String {
     }
 }
 
-#[cfg(feature = "gui")]
-use mb3d::app::eta::ItemsLeft;
-
-/// The windows' `ItemsLeft` (items of about the same cost one after
-/// another: frames, tiles, passes) for the build without them.
-#[cfg(not(feature = "gui"))]
-#[derive(Default)]
-struct ItemsLeft {
-    per: Option<f64>,
-    n: u32,
-}
-
-#[cfg(not(feature = "gui"))]
-impl ItemsLeft {
-    fn done(&mut self, secs: f64) {
-        self.n += 1;
-        let w = 1.0 / self.n.min(4) as f64;
-        self.per = Some(self.per.map_or(secs, |p| p + (secs - p) * w));
-    }
-
-    fn per_item(&self) -> Option<f64> {
-        self.per
-    }
-
-    fn left(&self, g: f64, secs: f64, measured: Option<f64>, after: usize) -> Option<f64> {
-        let total = match (measured, self.per) {
-            (Some(m), Some(p)) => {
-                let a = g.clamp(0.0, 1.0) / (g.clamp(0.0, 1.0) + 0.08);
-                a * m + (1.0 - a) * p
-            }
-            (m, p) => m.or(p)?,
-        };
-        Some((total - secs).max(0.0) + after as f64 * self.per.unwrap_or(total))
-    }
-}
+use mb3d::items_left::ItemsLeft;
 
 /// The time left in the running item and `after` more: its progress `f`
 /// after `secs` at a steady pace, blended with the finished items' time.
@@ -1777,7 +1913,7 @@ fn batch(argv: &[String]) -> Result<(), String> {
             "--formulas" => mb3d::formulas::add_formula_dir(val()?.into()),
             "--maps" => mb3d::maps::add_map_dir(val()?.into()),
             s if resume_option(s) => {}
-            s if s.starts_with('-') => return Err(format!("unknown option {s}\n\n{BATCH_USAGE}")),
+            s if s.starts_with('-') => return Err(unknown_option(s, BATCH_USAGE, "mb3d batch --help")),
             s => inputs.push(s.to_string()),
         }
     }
@@ -2016,7 +2152,7 @@ fn voxel_cmd(argv: &[String]) -> Result<(), String> {
             "--formulas" => mb3d::formulas::add_formula_dir(val()?.into()),
             "--maps" => mb3d::maps::add_map_dir(val()?.into()),
             s if resume_option(s) => {}
-            s if s.starts_with('-') => return Err(format!("unknown option {s}\n\n{VOXEL_USAGE}")),
+            s if s.starts_with('-') => return Err(unknown_option(s, VOXEL_USAGE, "mb3d voxel --help")),
             s => file = Some(s.to_string()),
         }
     }
@@ -2122,6 +2258,10 @@ OPTIONS:
         --rotate <X,Y,Z>     Turn the cube (degrees)
         --bounds <X0,X1,Y0,Y1,Z0,Z1>  Only this part of the cube (0..100 each)
         --close              Close the mesh at the bounds (for 3D printing)
+        --islands <PCT>      Drop the loose pieces smaller than PCT percent of the
+                             largest piece's triangles (the flying parts)
+        --decimate <PCT>     Reduce the mesh to PCT percent of its vertices
+                             (vertex clustering)
         --colors             Vertex colours from the palette
         --smooth <N>         Taubin smoothing passes afterwards
     -s, --set <KEY=VALUE>    Change a scene key (may be repeated)
@@ -2169,13 +2309,15 @@ fn mesh_cmd(argv: &[String]) -> Result<(), String> {
             "--close" => mp.close = true,
             "--colors" | "--colours" => mp.colors = true,
             "--smooth" => mp.smooth = num(val()?, "--smooth")?.clamp(0.0, 1000.0) as u32,
+            "--islands" => mp.islands = num(val()?, "--islands")?.clamp(0.0, 100.0),
+            "--decimate" => mp.decimate = num(val()?, "--decimate")?.clamp(0.1, 100.0),
             "-s" | "--set" => overrides.push(val()?),
             "-t" | "--threads" => threads = val()?.parse().map_err(|_| "bad --threads value".to_string())?,
             "-q" | "--quiet" => quiet = true,
             "--formulas" => mb3d::formulas::add_formula_dir(val()?.into()),
             "--maps" => mb3d::maps::add_map_dir(val()?.into()),
             s if resume_option(s) => {}
-            s if s.starts_with('-') => return Err(format!("unknown option {s}\n\n{MESH_USAGE}")),
+            s if s.starts_with('-') => return Err(unknown_option(s, MESH_USAGE, "mb3d mesh --help")),
             s => file = Some(s.to_string()),
         }
     }
@@ -2218,6 +2360,246 @@ fn mesh_cmd(argv: &[String]) -> Result<(), String> {
             mesh.vertices.len(),
             mesh.faces.len(),
             if open == 0 { ", closed".to_string() } else { format!(", {open} of {e} edges open") },
+            fmt_dur(t0.elapsed().as_secs_f64())
+        );
+    }
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// mb3d glow-shell
+
+const GLOW_SHELL_USAGE: &str = "\
+mb3d glow-shell - experimental luminous density around a dIFS shape
+
+USAGE:
+    mb3d glow-shell FILE [-o image.png] [OPTIONS]
+
+Random points in the scene's visible volume are evaluated with the real dIFS
+distance function. Points close to the surface form a soft, translucent shell,
+integrated through the scene view and coloured with its palette.
+This is surface-density rendering, not a JWildFire chaos game.
+
+OPTIONS:
+    -o, --output <FILE>      Output PNG (default: glow-shell.png)
+    -W, --width <N>          Width (default 960)
+    -H, --height <N>         Height (default 540)
+        --quality <LEVEL>    draft, normal or high (sets samples and filter)
+        --samples <N>        Volume samples (default 2000000)
+        --seed <N>           Repeatable random seed (default 1)
+        --thickness <F>      Shell width as part of view height; 0 = auto (default 0)
+        --depth <F>          Sampled depth relative to view height (default 1)
+        --exposure <F>       Lift faint density (default 5; 0.01..100)
+        --glow <F>           Emitted-light bloom strength (default 1; 0 disables)
+        --filter <F>         Sample softness in pixels (default 1.15; 0.5..4)
+        --occlusion <MODE>   transparent, soft (default), or opaque
+        --color-shift <DEG>  Rotate the palette
+        --depth-color <F>    Palette change through the volume (default 0.16)
+        --saturation <F>     Palette saturation (default 1; 0 = grey)
+        --uniform            Disable adaptive near-surface sampling
+    -t, --threads <N>        CPU workers (default: all cores)
+    -s, --set <KEY=VALUE>    Change a scene key (may be repeated)
+    -q, --quiet              No progress output
+        --formulas <DIR>     Directory with .m3f formula files
+        --maps <DIR>         Directory with maps
+";
+
+fn glow_shell_cmd(argv: &[String]) -> Result<(), String> {
+    let mut opt = mb3d::glow_shell::GlowShellParams::default();
+    let mut file: Option<String> = None;
+    let mut output = "glow-shell.png".to_string();
+    let mut overrides: Vec<String> = Vec::new();
+    let mut quiet = false;
+    let mut args = argv.iter();
+    while let Some(a) = args.next() {
+        let mut val = || args.next().cloned().ok_or_else(|| format!("{a} needs a value"));
+        let integer = |s: String, what: &str| s.parse::<usize>().map_err(|_| format!("bad {what} value"));
+        let number = |s: String, what: &str| s.parse::<f64>().map_err(|_| format!("bad {what} value"));
+        match a.as_str() {
+            "-h" | "--help" => { print!("{GLOW_SHELL_USAGE}"); return Ok(()); }
+            "-o" | "--output" => output = val()?,
+            "-W" | "--width" => opt.width = integer(val()?, "width")?.clamp(2, 16_384),
+            "-H" | "--height" => opt.height = integer(val()?, "height")?.clamp(2, 16_384),
+            "--quality" => match val()?.as_str() {
+                "draft" => { opt.samples = 250_000; opt.filter = 1.5; }
+                "normal" => { opt.samples = 2_000_000; opt.filter = 1.15; }
+                "high" => { opt.samples = 8_000_000; opt.filter = 0.9; }
+                q => return Err(format!("--quality: {q}? (draft, normal or high)")),
+            },
+            "--samples" => opt.samples = integer(val()?, "sample count")?.clamp(1, 1_000_000_000),
+            "--seed" => opt.seed = val()?.parse().map_err(|_| "bad --seed value".to_string())?,
+            "--thickness" => {
+                let v = val()?;
+                // Keep accepting the older "auto" spelling in scripts, but
+                // present this as a numeric option: zero selects estimation.
+                opt.thickness = if v.eq_ignore_ascii_case("auto") {
+                    0.0
+                } else {
+                    let thickness = number(v, "thickness")?;
+                    if thickness <= 0.0 { 0.0 } else { thickness.clamp(0.00001, 1.0) }
+                };
+            }
+            "--depth" => opt.depth = number(val()?, "depth")?.clamp(0.01, 8.0),
+            "--exposure" => opt.exposure = number(val()?, "exposure")?.clamp(0.01, 100.0) as f32,
+            "--glow" => opt.glow = number(val()?, "glow")?.clamp(0.0, 5.0) as f32,
+            "--filter" => opt.filter = number(val()?, "filter")?.clamp(0.5, 4.0) as f32,
+            "--occlusion" => {
+                let v = val()?;
+                opt.occlusion = mb3d::glow_shell::DepthOcclusion::parse(&v)
+                    .ok_or_else(|| format!("--occlusion: {v}? (transparent, soft or opaque)"))?;
+            }
+            "--color-shift" => opt.color_shift = (number(val()?, "color shift")? / 360.0) as f32,
+            "--depth-color" => opt.depth_color = number(val()?, "depth color")?.clamp(-2.0, 2.0) as f32,
+            "--saturation" => opt.saturation = number(val()?, "saturation")?.clamp(0.0, 3.0) as f32,
+            "--uniform" => opt.adaptive = false,
+            "-t" | "--threads" => opt.threads = integer(val()?, "thread count")?.clamp(1, 128),
+            "-s" | "--set" => overrides.push(val()?),
+            "-q" | "--quiet" => quiet = true,
+            "--formulas" => mb3d::formulas::add_formula_dir(val()?.into()),
+            "--maps" => mb3d::maps::add_map_dir(val()?.into()),
+            s if s.starts_with('-') => return Err(unknown_option(s, GLOW_SHELL_USAGE, "mb3d glow-shell --help")),
+            s if file.is_none() => file = Some(s.to_string()),
+            s => return Err(format!("more than one parameter file given ('{s}')")),
+        }
+    }
+    let file = file.ok_or_else(|| format!("no parameter file given\n\n{GLOW_SHELL_USAGE}"))?;
+    args_read();
+    if !output.to_ascii_lowercase().ends_with(".png") {
+        return Err(format!("{output}: use .png"));
+    }
+    let scene = load_for_export(&file, &overrides, quiet)?;
+    if !quiet {
+        mb3d::elog!("dIFS glow shell: {}x{}, {} samples, seed {}", opt.width, opt.height, opt.samples, opt.seed);
+    }
+    let tty = std::io::IsTerminal::is_terminal(&std::io::stderr());
+    let progress = |i: usize, n: usize| {
+        if !quiet && tty {
+            eprint!("\r  {:5.1}%", 100.0 * i as f64 / n as f64);
+            let _ = std::io::stderr().flush();
+        }
+    };
+    let t0 = Instant::now();
+    let image = mb3d::glow_shell::render(&scene, &opt, &progress)?;
+    mb3d::png::write_rgb(&output, image.width, image.height, &image.rgb).map_err(|e| output_err(&output, e))?;
+    if !quiet {
+        mb3d::elog!(
+            "\r  {} near-surface samples, thickness {:.6}, in {}, wrote {output}",
+            image.accepted,
+            image.thickness,
+            fmt_dur(t0.elapsed().as_secs_f64())
+        );
+    }
+    Ok(())
+}
+
+const ORBIT_TRAILS_USAGE: &str = "\
+mb3d orbit-trails - experimental MB3D formula paths as luminous density
+
+USAGE:
+    mb3d orbit-trails FILE [-o image.png] [OPTIONS]
+
+This draws the points each orbit visits (a 3D Buddhabrot). It is not a
+fractal flame renderer and does not read JWildFire .flame files.
+It samples the volume shown by the scene, runs the scene's formulas and hybrid
+order, projects every visited vector through the scene's view, and tone maps
+the accumulated density with the scene palette.
+
+OPTIONS:
+    -o, --output <FILE>      Output PNG (default: orbit-trails.png)
+    -W, --width <N>          Width (default 960)
+    -H, --height <N>         Height (default 540)
+        --quality <LEVEL>    draft, normal or high (sets samples and filter)
+        --samples <N>        Starting points (default 750000; more is smoother)
+        --steps <N>          Orbit iterations (default: scene iterations)
+        --burn <N>           Do not draw the first N vectors (default 4)
+        --seed <N>           Repeatable random seed (default 1)
+        --depth <F>          Seed-volume depth (default 0 = view plane; 1 = full box)
+        --exposure <F>       Lift faint paths (default 3; 0.01..100)
+        --glow <F>           Emitted-light bloom strength (default 1; 0 disables)
+        --core <F>           Bounded-orbit brightness (default 0.02; 0..1)
+        --filter <F>         Sample softness in pixels (default 0.8; 0.5..4)
+        --color-shift <DEG>  Rotate the palette
+        --depth-color <F>    Palette change with orbit depth (default 0.08)
+        --saturation <F>     Palette saturation (default 1; 0 = grey)
+    -t, --threads <N>        CPU workers (default: all cores)
+    -s, --set <KEY=VALUE>    Change a scene key (may be repeated)
+    -q, --quiet              No progress output
+        --formulas <DIR>     Directory with .m3f formula files
+        --maps <DIR>         Directory with maps
+";
+
+fn orbit_trails_cmd(argv: &[String]) -> Result<(), String> {
+    let mut opt = mb3d::orbit_trails::OrbitTrailsParams::default();
+    let mut file: Option<String> = None;
+    let mut output = "orbit-trails.png".to_string();
+    let mut overrides: Vec<String> = Vec::new();
+    let mut quiet = false;
+    let mut args = argv.iter();
+    while let Some(a) = args.next() {
+        let mut val = || args.next().cloned().ok_or_else(|| format!("{a} needs a value"));
+        let integer = |s: String, what: &str| s.parse::<usize>().map_err(|_| format!("bad {what} value"));
+        let number = |s: String, what: &str| s.parse::<f32>().map_err(|_| format!("bad {what} value"));
+        match a.as_str() {
+            "-h" | "--help" => {
+                print!("{ORBIT_TRAILS_USAGE}");
+                return Ok(());
+            }
+            "-o" | "--output" => output = val()?,
+            "-W" | "--width" => opt.width = integer(val()?, "width")?.clamp(2, 16_384),
+            "-H" | "--height" => opt.height = integer(val()?, "height")?.clamp(2, 16_384),
+            "--quality" => match val()?.as_str() {
+                "draft" => { opt.samples = 150_000; opt.filter = 1.3; }
+                "normal" => { opt.samples = 750_000; opt.filter = 0.8; }
+                "high" => { opt.samples = 3_000_000; opt.filter = 0.65; }
+                q => return Err(format!("--quality: {q}? (draft, normal or high)")),
+            },
+            "--samples" => opt.samples = integer(val()?, "sample count")?.clamp(1, 1_000_000_000),
+            "--steps" => opt.iterations = Some(integer(val()?, "step count")?.clamp(1, 10_000) as i32),
+            "--burn" => opt.burn = integer(val()?, "burn count")?.clamp(0, 10_000) as i32,
+            "--seed" => opt.seed = val()?.parse().map_err(|_| "bad --seed value".to_string())?,
+            "--depth" => opt.depth = number(val()?, "depth")?.clamp(0.0, 4.0) as f64,
+            "--exposure" => opt.exposure = number(val()?, "exposure")?.clamp(0.01, 100.0),
+            "--glow" => opt.glow = number(val()?, "glow")?.clamp(0.0, 5.0),
+            "--core" => opt.core = number(val()?, "core")?.clamp(0.0, 1.0),
+            "--filter" => opt.filter = number(val()?, "filter")?.clamp(0.5, 4.0),
+            "--color-shift" => opt.color_shift = number(val()?, "color shift")? / 360.0,
+            "--depth-color" => opt.depth_color = number(val()?, "depth color")?.clamp(-2.0, 2.0),
+            "--saturation" => opt.saturation = number(val()?, "saturation")?.clamp(0.0, 3.0),
+            "-t" | "--threads" => opt.threads = integer(val()?, "thread count")?.clamp(1, 128),
+            "-s" | "--set" => overrides.push(val()?),
+            "-q" | "--quiet" => quiet = true,
+            "--formulas" => mb3d::formulas::add_formula_dir(val()?.into()),
+            "--maps" => mb3d::maps::add_map_dir(val()?.into()),
+            s if s.starts_with('-') => return Err(unknown_option(s, ORBIT_TRAILS_USAGE, "mb3d orbit-trails --help")),
+            s if file.is_none() => file = Some(s.to_string()),
+            s => return Err(format!("more than one parameter file given ('{s}')")),
+        }
+    }
+    let file = file.ok_or_else(|| format!("no parameter file given\n\n{ORBIT_TRAILS_USAGE}"))?;
+    args_read();
+    if !output.to_ascii_lowercase().ends_with(".png") {
+        return Err(format!("{output}: use .png"));
+    }
+    let scene = load_for_export(&file, &overrides, quiet)?;
+    if !quiet {
+        mb3d::elog!("orbit trails: {}x{}, {} samples, seed {}", opt.width, opt.height, opt.samples, opt.seed);
+    }
+    let tty = std::io::IsTerminal::is_terminal(&std::io::stderr());
+    let progress = |i: usize, n: usize| {
+        if !quiet && tty {
+            eprint!("\r  {:5.1}%", 100.0 * i as f64 / n as f64);
+            let _ = std::io::stderr().flush();
+        }
+    };
+    let t0 = Instant::now();
+    let image = mb3d::orbit_trails::render(&scene, &opt, &progress)?;
+    mb3d::png::write_rgb(&output, image.width, image.height, &image.rgb).map_err(|e| output_err(&output, e))?;
+    if !quiet {
+        mb3d::elog!(
+            "\r  {} paths plotted ({} escaped, {} bounded) in {}, wrote {output}",
+            image.plotted,
+            image.escaped,
+            image.bounded,
             fmt_dur(t0.elapsed().as_secs_f64())
         );
     }
@@ -2296,7 +2678,7 @@ fn splat_cmd(argv: &[String]) -> Result<(), String> {
             "-q" | "--quiet" => quiet = true,
             "--formulas" => mb3d::formulas::add_formula_dir(val()?.into()),
             "--maps" => mb3d::maps::add_map_dir(val()?.into()),
-            s if s.starts_with('-') => return Err(format!("unknown option {s}\n\n{SPLAT_USAGE}")),
+            s if s.starts_with('-') => return Err(unknown_option(s, SPLAT_USAGE, "mb3d splat --help")),
             s => file = Some(s.to_string()),
         }
     }
@@ -2407,7 +2789,7 @@ fn mutagen_cmd(argv: &[String]) -> Result<(), String> {
             "-q" | "--quiet" => quiet = true,
             "--formulas" => mb3d::formulas::add_formula_dir(val()?.into()),
             "--maps" => mb3d::maps::add_map_dir(val()?.into()),
-            s if s.starts_with('-') => return Err(format!("unknown option {s}\n\n{MUTAGEN_USAGE}")),
+            s if s.starts_with('-') => return Err(unknown_option(s, MUTAGEN_USAGE, "mb3d mutagen --help")),
             s => file = Some(s.to_string()),
         }
     }
@@ -2553,7 +2935,7 @@ fn mc_cmd(argv: &[String]) -> Result<(), String> {
             "--formulas" => mb3d::formulas::add_formula_dir(val()?.into()),
             "--maps" => mb3d::maps::add_map_dir(val()?.into()),
             s if resume_option(s) => {}
-            s if s.starts_with('-') => return Err(format!("unknown option {s}\n\n{MC_USAGE}")),
+            s if s.starts_with('-') => return Err(unknown_option(s, MC_USAGE, "mb3d montecarlo --help")),
             s => file = Some(s.to_string()),
         }
     }
@@ -2648,7 +3030,7 @@ fn mc_cmd(argv: &[String]) -> Result<(), String> {
             rgb = mb3d::denoise::dct_denoise(&rgb, img.width, img.height, sigma, n);
         }
         mb3d::finish::apply_rgb8(&mut rgb, img.width, img.height, scene.finish_for_camera().as_ref());
-        write_png(&out, img.width, img.height, &rgb)
+        write_png(&out, &scene, img.width, img.height, &rgb)
     };
     if let Some(dir) = &swarm {
         if is_m3c {
@@ -2823,7 +3205,7 @@ fn swarm_cmd(argv: &[String]) -> Result<(), String> {
             "-q" | "--quiet" => quiet = true,
             "--formulas" => mb3d::formulas::add_formula_dir(val()?.into()),
             "--maps" => mb3d::maps::add_map_dir(val()?.into()),
-            s if s.starts_with('-') => return Err(format!("unknown option {s}\n\n{SWARM_USAGE}")),
+            s if s.starts_with('-') => return Err(unknown_option(s, SWARM_USAGE, "mb3d swarm --help")),
             s => words.push(s.to_string()),
         }
     }
@@ -2842,6 +3224,21 @@ fn swarm_cmd(argv: &[String]) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn options_with_equals_and_unknown_ones() {
+        let a = |v: &[&str]| split_equals(v.iter().map(|s| s.to_string()));
+        assert_eq!(a(&["--width=800", "-H", "600", "--set=iterations = 33", "scene.m3p", "-o", "a=b.png"]), ["--width", "800", "-H", "600", "--set", "iterations = 33", "scene.m3p", "-o", "a=b.png"]);
+        // not an option name: kept as it is
+        assert_eq!(a(&["--=x", "--a b=c"]), ["--=x", "--a b=c"]);
+        assert_eq!(nearest_option("--widht", USAGE).as_deref(), Some("--width"));
+        assert_eq!(nearest_option("--iterations=5", USAGE).as_deref(), Some("--iterations"));
+        assert_eq!(nearest_option("--transp", USAGE).as_deref(), Some("--transparent"));
+        assert_eq!(nearest_option("--zzzzzzzz", USAGE), None);
+        let e = unknown_option("--widht", USAGE, "mb3d --help");
+        assert_eq!(e, "unknown option --widht (did you mean --width?); mb3d --help lists the options");
+        assert!(!e.contains('\n'));
+    }
 
     #[test]
     fn time_left_of_the_items() {
