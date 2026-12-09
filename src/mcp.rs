@@ -178,9 +178,17 @@ Experimental speed-ups (not in MB3D, change the picture a little, off by default
   dynamic fog), occlusion_half = on (DE occlusion at half resolution, that stage up to 4x faster),
   cone_march = on (a coarse ray per block of pixels starts every pixel's march, the march up to
   60 % faster in open scenes, about a fifth on average on the processor).
-Two objects (not in MB3D): with de_combination (min = union, max = intersection, ...), the
-  second hybrid part placed apart: part2_position = x, y, z; part2_rotation = degrees x, y, z;
-  part2_scale (1 = as is).
+DE combination (MB3D's DEcombinate; `alternate` hybrids when the key is missing): the formula
+  slots form two parts whose distances are combined. de_combination = min (union), max
+  (intersection), max_inverted (part 1 minus part 2), smooth_linear / smooth (rounded union,
+  decomb_smooth = radius), mix (part 1 iterates first, then part 2, which must be dIFS (such
+  as HeightMapIFS), shapes the point it left: the surface of part 2 bent by part 1; decomb_mix_pow
+  scales its distance, decomb_mix_color 0 both / 1 part 1 / 2 part 2 colours). Slots, counted
+  from 1: decomb_end1 = last slot of part 1; decomb_start2, decomb_end2 = part 2;
+  decomb_repeat2 = slot part 2 repeats from; decomb_iterations2 = part 2's max iterations.
+  Keep the slots when changing formulas: moving a formula to another slot changes the parts.
+Two objects (not in MB3D): with de_combination, the second part placed apart:
+  part2_position = x, y, z; part2_rotation = degrees x, y, z; part2_scale (1 = as is).
 HDR lighting: background_image = a .hdr picture (with background_direct = false) lights a
   montecarlo render; its sun becomes a light with soft shadows.
 Formulas ([formula N], up to 6, an alternating hybrid)

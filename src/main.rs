@@ -937,13 +937,25 @@ OPTIONS:
         --max-pixels <N>     Pictures above N pixels only with the user's agreement
                              (default 8294400 = 3840 x 2160)
         --max-minutes <N>    Stop a calculation after N minutes (default 10)
-        --formulas <DIR>     Directory with .m3f formula files
-        --maps <DIR>         Directory with maps
+        --formulas <DIR>     Directory with .m3f formula files (searched before
+                             the formula folder of the desktop program's ini)
+        --maps <DIR>         Directory with maps (searched before the maps
+                             folder of the desktop program's ini)
 ";
 
 /// `mb3d mcp`: the tools for AI assistants (see mcp.rs).
 fn mcp_cmd(argv: &[String]) -> Result<(), String> {
     let mut opt = mb3d::mcp::Options::default();
+    // the formula and maps folders the user set in the desktop program, as
+    // it searches them: otherwise a map number finds the shipped map of
+    // that number, not the user's (issue 40); --formulas and --maps go first
+    #[cfg(feature = "gui")]
+    {
+        use mb3d::app::ini;
+        let ini = ini::Ini::load();
+        mb3d::formulas::add_formula_dir(ini.dir(ini::DIR_FORMULAS));
+        mb3d::maps::add_map_dir(ini.dir(ini::DIR_MAPS));
+    }
     let mut it = argv.iter();
     while let Some(a) = it.next() {
         let mut val = || it.next().cloned().ok_or_else(|| format!("{a} needs a value"));
